@@ -445,11 +445,11 @@ export const colors = [
 ]
 
 export function parseColor(color) {
-  let textColor = `!text-${color}-600`
+  let textColor = `!text-ink-${color}-6`
   if (color == 'black') {
     textColor = '!text-ink-gray-9'
   } else if (['gray', 'green'].includes(color)) {
-    textColor = `!text-${color}-700`
+    textColor = `!text-ink-${color}-7`
   }
 
   return textColor

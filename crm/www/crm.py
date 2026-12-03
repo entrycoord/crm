@@ -14,6 +14,7 @@ from frappe.utils import cint, get_system_timezone
 from crm.automation.events import HAS_AUTOMATION_ENGINE
 from crm.telemetry import capture
 from crm.utils.boot_extensions import collect_boot_extensions
+from crm.utils.head_stylesheets import collect_head_stylesheets
 
 no_cache = 1
 
@@ -29,6 +30,9 @@ def get_context():
 	frappe.db.commit()  # page renders are GET, not auto-committed  # nosemgrep
 	context = frappe._dict()
 	context.boot = get_boot()
+	# Other apps add stylesheets (e.g. a theme) through the `crm_head_stylesheets`
+	# hook; crm.html renders them after the CRM's own CSS.
+	context.head_stylesheets = collect_head_stylesheets(frappe.get_hooks("crm_head_stylesheets"))
 	if frappe.session.user != "Guest":
 		capture("active_site", "crm")
 	return context
