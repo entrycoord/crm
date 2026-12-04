@@ -115,6 +115,11 @@
         />
       </div>
       <template v-else>
+        <LoadOlderEmails
+          v-if="hasOlderEmails && !isNewestFirst"
+          :loading="loadingOlderEmails"
+          @load="loadOlderEmails"
+        />
         <div
           v-for="(activity, i) in activities"
           :key="activity.name"
@@ -445,6 +450,11 @@
             </div>
           </div>
         </div>
+        <LoadOlderEmails
+          v-if="hasOlderEmails && isNewestFirst"
+          :loading="loadingOlderEmails"
+          @load="loadOlderEmails"
+        />
       </template>
     </div>
     <div
@@ -514,6 +524,7 @@
 <script setup>
 import ActivityHeader from '@/components/Activities/ActivityHeader.vue'
 import EmailArea from '@/components/Activities/EmailArea.vue'
+import LoadOlderEmails from '@/components/Activities/LoadOlderEmails.vue'
 import CommentArea from '@/components/Activities/CommentArea.vue'
 import CallArea from '@/components/Activities/CallArea.vue'
 import NoteArea from '@/components/Activities/NoteArea.vue'
@@ -558,7 +569,7 @@ import { useTimelinePreferences } from '@/composables/useTimelinePreferences'
 import { whatsappEnabled } from '@/composables/whatsapp'
 import { useDocument } from '@/data/document'
 import { useTelemetry } from '@framework/ui/telemetry'
-import { Button, createResource, toast } from 'frappe-ui'
+import { Button, call as callMethod, createResource, toast } from 'frappe-ui'
 import { useElementVisibility } from '@vueuse/core'
 import {
   ref,
@@ -633,8 +644,8 @@ const all_activities = createResource({
   params: { name: props.docname },
   cache: ['activity', props.docname],
   auto: true,
-  transform: ([versions, calls, notes, tasks, attachments]) => {
-    return { versions, calls, notes, tasks, attachments }
+  transform: ([versions, calls, notes, tasks, attachments, emails]) => {
+    return { versions, calls, notes, tasks, attachments, emails }
   },
   onSuccess: () =>
     nextTick(() => {
@@ -645,6 +656,33 @@ const all_activities = createResource({
     toast.error(error.messages?.[0] || __('Failed to load activities'))
   },
 })
+
+// The server sends the newest emails; the rest is loaded page by page, from the older end of the timeline
+const loadingOlderEmails = ref(false)
+const hasOlderEmails = computed(
+  () =>
+    !!all_activities.data?.emails?.has_more &&
+    ['Activity', 'Emails'].includes(title.value),
+)
+
+async function loadOlderEmails() {
+  const { limit, page_size } = all_activities.data.emails
+  const params = {
+    name: props.docname,
+    emails_limit: (limit || 0) + (page_size || 50),
+  }
+  loadingOlderEmails.value = true
+  try {
+    const data = await callMethod('crm.api.activities.get_activities', params)
+    // later reloads (new email, socket update) keep the larger page
+    all_activities.update({ params })
+    all_activities.setData(data)
+  } catch (error) {
+    toast.error(error.messages?.[0] || __('Failed to load older emails'))
+  } finally {
+    loadingOlderEmails.value = false
+  }
+}
 
 const showWhatsappTemplates = ref(false)
 

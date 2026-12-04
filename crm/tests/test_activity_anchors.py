@@ -35,7 +35,7 @@ class TestActivityAnchors(CRMTestCase):
 		self.assert_anchors(get_activities(self.deal))
 
 	def assert_anchors(self, timeline):
-		activities, _calls, notes, _tasks, _attachments = timeline
+		activities, _calls, notes, _tasks, _attachments, _emails = timeline
 		names = {(a["activity_type"], a.get("name")) for a in activities}
 
 		self.assertIn(("comment", self.comment), names)

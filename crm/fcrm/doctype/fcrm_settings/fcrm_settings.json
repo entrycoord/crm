@@ -17,6 +17,12 @@
   "activity_timeline_section",
   "crm_timeline_timestamp_format",
   "crm_timeline_sort_order",
+  "timeline_emails_page_size",
+  "email_section",
+  "expose_recipients",
+  "calls_and_contacts_section",
+  "prefill_call_log",
+  "show_contact_labels",
   "currency_tab",
   "currency",
   "exchange_rate_provider_section",
@@ -176,6 +182,44 @@
    "fieldtype": "Select",
    "label": "Timeline Sort Order",
    "options": "Oldest First\nNewest First"
+  },
+  {
+   "default": "50",
+   "description": "How many emails the timeline of a lead or deal loads at first, and with each \"Show older emails\" click. 0 loads all of them at once",
+   "fieldname": "timeline_emails_page_size",
+   "fieldtype": "Int",
+   "label": "Timeline Emails Per Page"
+  },
+  {
+   "fieldname": "email_section",
+   "fieldtype": "Section Break",
+   "label": "Email"
+  },
+  {
+   "default": "1",
+   "description": "List all recipients in the To header of emails sent from a lead or deal, so every recipient sees who else got it. Off: each recipient sees only their own address (Cc stays visible)",
+   "fieldname": "expose_recipients",
+   "fieldtype": "Check",
+   "label": "Show All Recipients in To Header"
+  },
+  {
+   "fieldname": "calls_and_contacts_section",
+   "fieldtype": "Section Break",
+   "label": "Calls and Contacts"
+  },
+  {
+   "default": "1",
+   "description": "A new call log gets the number of the lead or deal in the number field of the called party, the current user as the caller, and a user picker that also searches by email and phone. An incoming call swaps the two sides. Only fields that are on the Call Log Quick Entry layout and still empty are filled",
+   "fieldname": "prefill_call_log",
+   "fieldtype": "Check",
+   "label": "Prefill New Call Logs"
+  },
+  {
+   "default": "1",
+   "description": "Show and edit a short label (for example \"accounting\") next to each email address and phone number of a contact, and show it when picking email recipients. Needs the \"label\" custom field on Contact Email and Contact Phone",
+   "fieldname": "show_contact_labels",
+   "fieldtype": "Check",
+   "label": "Label Contact Emails and Phones"
   },
   {
    "default": "0",

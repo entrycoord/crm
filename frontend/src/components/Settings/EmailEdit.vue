@@ -61,6 +61,30 @@
           </div>
         </template>
       </div>
+      <!-- hidden when the Email Account has no signature fields (customised away) -->
+      <div v-if="hasSignatureFields" class="flex flex-col gap-2">
+        <FormControl
+          v-model="state.add_signature"
+          type="checkbox"
+          name="add_signature"
+          :label="__('Add signature')"
+        />
+        <p class="text-ink-gray-4 text-p-sm">
+          {{
+            __(
+              'If enabled, the signature below is added to emails sent from this account.',
+            )
+          }}
+        </p>
+        <RichTextField
+          v-if="state.add_signature"
+          editor-class="prose-sm min-h-28 max-w-full border rounded-b-6 border-t-0 p-2 border-outline-elevation-2"
+          :content="state.signature"
+          :placeholder="__('Write the signature of this account here.')"
+          :fixed-menu="true"
+          @change="(val) => (state.signature = val)"
+        />
+      </div>
       <ErrorMessage v-if="error" class="ml-1" :message="error" />
     </div>
     <!-- action buttons -->
@@ -86,6 +110,7 @@
 import { computed, reactive, ref } from 'vue'
 import { call, toast } from 'frappe-ui'
 import EmailProviderIcon from './EmailProviderIcon.vue'
+import RichTextField from '@/components/RichTextField.vue'
 import {
   emailIcon,
   allServices,
@@ -117,7 +142,11 @@ const state = reactive({
   default_incoming: props.accountData.default_incoming || false,
   create_lead_from_incoming_email:
     props.accountData.create_lead_from_incoming_email || false,
+  add_signature: Boolean(props.accountData.add_signature),
+  signature: props.accountData.signature || '',
 })
+
+const hasSignatureFields = 'add_signature' in props.accountData
 
 // the banner shows only when a help URL is configured
 const { helpUrl, hasHelp } = useHelpUrl()
@@ -143,6 +172,10 @@ async function updateAccount() {
   if (error.value) return
   const old = { ...props.accountData }
   const updatedEmailAccount = { ...state }
+  if (!hasSignatureFields) {
+    delete updatedEmailAccount.add_signature
+    delete updatedEmailAccount.signature
+  }
 
   const nameChanged =
     old.email_account_name !== updatedEmailAccount.email_account_name
@@ -189,7 +222,10 @@ const isDirty = computed(() => {
     state.default_incoming !== props.accountData.default_incoming ||
     state.create_lead_from_incoming_email !==
       props.accountData.create_lead_from_incoming_email ||
-    state.frappe_mail_site !== props.accountData.frappe_mail_site
+    state.frappe_mail_site !== props.accountData.frappe_mail_site ||
+    (hasSignatureFields &&
+      (state.add_signature !== Boolean(props.accountData.add_signature) ||
+        state.signature !== (props.accountData.signature || '')))
   )
 })
 

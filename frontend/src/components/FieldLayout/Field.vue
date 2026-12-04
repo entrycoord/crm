@@ -150,6 +150,7 @@
       :value="data[field.fieldname] && getUser(data[field.fieldname]).full_name"
       :doctype="field.options"
       :filters="field.filters"
+      :query="userSearchQuery"
       :placeholder="getPlaceholder(field)"
       :hideMe="true"
       @change="(v) => fieldChange(v, field)"
@@ -171,6 +172,10 @@
             {{ getUser(option.value).full_name }}
           </div>
         </Tooltip>
+        <!-- the call log user search also gives the email and the phone -->
+        <div v-if="userSearchQuery" class="truncate text-sm text-ink-gray-5">
+          {{ [option.value, option.description].filter(Boolean).join(' · ') }}
+        </div>
       </template>
     </Link>
     <Combobox
@@ -385,6 +390,10 @@ import {
 import { isFetchedFromLink } from '@/utils/fetchFrom'
 import { usersStore } from '@/stores/users'
 import { useDocument } from '@/data/document'
+import {
+  CALL_LOG_USER_QUERY,
+  callLogPrefillEnabled,
+} from '@/composables/useCallLogPrefill'
 import { injectEnrichedFieldnames } from '@/data/enrichedFields'
 
 import {
@@ -410,6 +419,16 @@ const isGridRow = inject('isGridRow')
 // Provided by the Data tab, and empty for any other record, so the icon
 // never shows in a modal's fields (Quick Entry, layout preview).
 const enrichedFieldnames = injectEnrichedFieldnames(doctype, docname)
+
+// The users of a call log are found by name, email or phone (FCRM Settings "prefill_call_log")
+const userSearchQuery = computed(() =>
+  callLogPrefillEnabled.value &&
+  unref(doctype) === 'CRM Call Log' &&
+  ['Link', 'User'].includes(props.field.fieldtype) &&
+  props.field.options === 'User'
+    ? CALL_LOG_USER_QUERY
+    : '',
+)
 const isEnriched = computed(
   () =>
     !preview &&

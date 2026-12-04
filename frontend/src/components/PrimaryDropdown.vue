@@ -69,6 +69,7 @@ const props = defineProps({
   validate: { type: Function, default: null },
   onCreate: { type: Function, default: null },
   label: { type: String, default: '' },
+  labelEnabled: { type: Boolean, default: false },
 })
 
 // Drafted here, never in the parent's doc, so an incomplete value can't leak
@@ -78,10 +79,12 @@ const draft = ref(null)
 function addDraft() {
   draft.value = {
     value: '',
+    label: '',
+    labelEnabled: props.labelEnabled,
     selected: false,
     onSave: async (option) => {
       // On failure the draft stays, so the value remains editable
-      const created = await props.onCreate?.(option.value)
+      const created = await props.onCreate?.(option.value, option.label)
       if (created) draft.value = null
       return created
     },

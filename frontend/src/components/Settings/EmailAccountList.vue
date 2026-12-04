@@ -81,6 +81,7 @@ const emailAccounts = createListResource({
       account.create_lead_from_incoming_email = Boolean(
         account.create_lead_from_incoming_email,
       )
+      account.add_signature = Boolean(account.add_signature)
     })
   },
 })

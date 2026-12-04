@@ -55,7 +55,8 @@
         onClick: async () => {
           await deleteAttachedFiles()
           showEmailBox = false
-          newEmailEditor.subject = subject
+          newEmailEditor.resetSubject()
+          newEmailEditor.resetSignature()
           newEmailEditor.toEmails = doc.email ? [doc.email] : []
           newEmailEditor.ccEmails = []
           newEmailEditor.bccEmails = []
@@ -109,13 +110,14 @@ import EmailEditor from '@/components/EmailEditor.vue'
 import CommentBox from '@/components/CommentBox.vue'
 import CommentIcon from '@/components/Icons/CommentIcon.vue'
 import Email2Icon from '@/components/Icons/Email2Icon.vue'
-import { isContentEmpty, htmlToText } from '@/utils'
+import { isContentEmpty } from '@/utils'
 import { createDialog } from '@/utils/dialogs'
 import { usersStore } from '@/stores/users'
 import { useStorage, useWindowSize } from '@vueuse/core'
 import { useTelemetry } from '@framework/ui/telemetry'
-import { call, createResource, toast } from 'frappe-ui'
+import { call, toast } from 'frappe-ui'
 import { ref, watch, computed } from 'vue'
+import { withoutSignature } from '@/utils/emailSignature'
 
 const props = defineProps({
   doctype: { type: String, default: 'CRM Lead' },
@@ -134,12 +136,6 @@ const showCommentBox = ref(false)
 const newEmail = useStorage(
   `emailBoxContent-${getUser().email}-${props.doctype}-${doc.value.name}`,
   '',
-)
-// A restored draft already carries its signature; this flag (persisted with the
-// draft) stops setSignature from prepending another one on every reopen/reload.
-const signatureAdded = useStorage(
-  `emailSignatureAdded-${getUser().email}-${props.doctype}-${doc.value.name}`,
-  false,
 )
 const newComment = useStorage(
   `commentBoxContent-${getUser().email}-${props.doctype}-${doc.value.name}`,
@@ -211,38 +207,10 @@ const subject = computed(() => {
   return `${prefix} (#${doc.value.name})`
 })
 
-const signature = createResource({
-  url: 'crm.api.get_user_signature',
-  cache: 'user-email-signature',
-  auto: true,
-})
-
-function setSignature(editor) {
-  if (!signature.data || signatureAdded.value) return
-  const sig = signature.data.replace(/\n/g, '<br>')
-  let emailContent = editor.getHTML()
-  emailContent = emailContent.startsWith('<p></p>')
-    ? emailContent.slice(7)
-    : emailContent
-  editor.commands.setContent(sig + emailContent)
-  editor.commands.focus('start')
-  signatureAdded.value = true
-}
-
-// Clearing the draft (send / discard) resets the guard so the next fresh
-// compose gets its signature again.
-watch(newEmail, (value) => {
-  if (!value) signatureAdded.value = false
-})
-
 watch(
   () => showEmailBox.value,
   (value) => {
-    if (value) {
-      let editor = newEmailEditor.value.editor
-      editor.commands.focus()
-      setSignature(editor)
-    }
+    if (value) newEmailEditor.value.editor.commands.focus()
   },
 )
 
@@ -270,6 +238,7 @@ async function sendMail(sendAfter = null) {
   let fromEmail = newEmailEditor.value.fromEmail || getUser().email
   let recipients = newEmailEditor.value.toEmails
   let subject = newEmailEditor.value.subject
+  let inReplyTo = newEmailEditor.value.inReplyTo
   let cc = newEmailEditor.value.ccEmails || []
   let bcc = newEmailEditor.value.bccEmails || []
 
@@ -289,6 +258,11 @@ async function sendMail(sendAfter = null) {
     sender: fromEmail,
     sender_full_name: getUser()?.full_name || undefined,
     send_after: sendAfter || undefined,
+    // the email this one answers, so mail clients keep it in the same conversation
+    in_reply_to: inReplyTo || undefined,
+    // the server adds the signature (once); the editor body never holds it
+    signature_mode: newEmailEditor.value.signatureMode || 'default',
+    email_template: newEmailEditor.value.emailTemplate || undefined,
   })
 }
 
@@ -385,6 +359,8 @@ async function afterSend(sending) {
   }
   newEmail.value = ''
   attachments.value = []
+  newEmailEditor.value?.resetSubject()
+  newEmailEditor.value?.resetSignature()
   reload.value = true
   emit('scroll')
   return true
@@ -437,15 +413,9 @@ function openEmailBox() {
   showEmailBox.value = true
 }
 
-// A composer holding only the signature counts as empty
-const hasDraft = computed(() => {
-  const text = (html) => htmlToText(html || '').replace(/\s+/g, '')
-  const content = text(newEmail.value)
-  return (
-    !!attachments.value.length ||
-    (!!content && content !== text(signature.data))
-  )
-})
+const hasDraft = computed(
+  () => !!attachments.value.length || !isContentEmpty(newEmail.value),
+)
 
 // Puts a cancelled scheduled email back in the composer
 function restoreDraft(draft) {
@@ -457,9 +427,10 @@ function restoreDraft(draft) {
           .filter(Boolean)
       : []
   const editor = newEmailEditor.value
-  // The draft already carries its signature
-  signatureAdded.value = true
-  editor.subject = draft.subject
+  editor.restoreSubject({
+    subject: draft.subject,
+    inReplyTo: draft.in_reply_to,
+  })
   editor.toEmails = split(draft.recipients)
   editor.ccEmails = split(draft.cc)
   editor.bccEmails = split(draft.bcc)
@@ -467,7 +438,7 @@ function restoreDraft(draft) {
   editor.bcc = !!editor.bccEmails.length
   editor.replyAddresses = [draft.sender?.match(/<(.+)>/)?.[1] || draft.sender]
   attachments.value = draft.attachments
-  newEmail.value = draft.content
+  newEmail.value = withoutSignature(draft.content)
   openEmailBox()
 }
 

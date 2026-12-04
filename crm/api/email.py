@@ -38,8 +38,66 @@ def cancel_scheduled_email(name: str):
 		"recipients": communication.recipients,
 		"cc": communication.cc,
 		"bcc": communication.bcc,
+		"in_reply_to": communication.in_reply_to,
 		"attachments": attachments,
 	}
+
+
+@frappe.whitelist()
+def get_own_email_addresses():
+	"""Addresses of every Email Account of the site (shared mailboxes included), so that reply-all can leave them out
+	of the recipients: a mail to ourselves would come back as a new incoming mail. Empty when the lookup fails."""
+	try:
+		return [a for a in frappe.get_all("Email Account", pluck="email_id") if a]
+	except Exception:
+		frappe.log_error(title="CRM: could not list the Email Account addresses")
+		return []
+
+
+@frappe.whitelist()
+def get_thread_target(doctype: str, name: str):
+	"""The email a new message on this record continues: its name and subject, or None without a thread."""
+	if doctype not in ("CRM Lead", "CRM Deal"):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	frappe.has_permission(doctype, "read", name, throw=True)
+
+	target = find_thread_target(doctype, name)
+	return {"name": target.name, "subject": target.subject} if target else None
+
+
+def find_thread_target(doctype: str, name: str):
+	"""Newest sent or received email of the record that can be replied to.
+
+	Frappe builds In-Reply-To from the Message-ID, so only an email with one can anchor a thread.
+	A deal also continues the thread of the lead it was converted from.
+	"""
+	references = [(doctype, name)]
+	if doctype == "CRM Deal":
+		lead = frappe.db.get_value("CRM Deal", name, "lead")
+		# a user can have access to the deal but not the lead it came from
+		if lead and frappe.has_permission("CRM Lead", "read", lead):
+			references.append(("CRM Lead", lead))
+
+	candidates = []
+	for reference_doctype, reference_name in references:
+		candidates += frappe.get_all(
+			"Communication",
+			filters={
+				"reference_doctype": reference_doctype,
+				"reference_name": reference_name,
+				"communication_type": "Communication",
+				"communication_medium": "Email",
+				"message_id": ["is", "set"],
+			},
+			fields=["name", "subject", "communication_date", "creation", "delivery_status"],
+			order_by="communication_date desc, creation desc",
+			limit=10,
+		)
+
+	# a scheduled email has not gone out yet, so nobody can answer it
+	candidates = [c for c in candidates if c.delivery_status != "Scheduled"]
+	candidates.sort(key=lambda c: get_datetime(c.communication_date or c.creation), reverse=True)
+	return candidates[0] if candidates else None
 
 
 @frappe.whitelist()

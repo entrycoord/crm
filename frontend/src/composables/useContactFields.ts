@@ -1,5 +1,10 @@
 import { call, toast } from 'frappe-ui'
 import { validateEmail, validatePhone } from '@/utils'
+import {
+  contactLabelSupport,
+  loadContactLabelSupport,
+  saveContactLabel,
+} from '@/composables/useContactLabels'
 
 // Shared email/mobile/address side-panel field logic for Contact.vue (desktop)
 // and MobileContact.vue. Emails and phones render as `Dropdown` fields; new
@@ -10,8 +15,8 @@ interface ContactDoc {
   name: string
   email_id?: string
   mobile_no?: string
-  email_ids?: { name: string; email_id: string }[]
-  phone_nos?: { name: string; phone: string }[]
+  email_ids?: { name: string; email_id: string; label?: string }[]
+  phone_nos?: { name: string; phone: string; label?: string }[]
 }
 
 interface ContactDocument {
@@ -22,6 +27,8 @@ interface ContactDocument {
 interface DropdownOption {
   name: string
   value: string
+  label?: string
+  labelEnabled?: boolean
   selected: boolean
   onClick?: () => void
   onSave: (option: DropdownOption) => void
@@ -31,6 +38,8 @@ interface DropdownOption {
 type SidePanelField = Record<string, unknown> & { fieldname?: string }
 
 export function useContactFields(contact: ContactDocument) {
+  loadContactLabelSupport()
+
   // 'email' | 'mobile_no' (setAsPrimary) and 'email' | 'phone' (createNew)
   const isEmailField = (field: string) => field === 'email'
   const isEmailDoctype = (doctype: string) => doctype === 'Contact Email'
@@ -54,12 +63,13 @@ export function useContactFields(contact: ContactDocument) {
       )
   }
 
-  async function createNew(field: string, value: string) {
+  async function createNew(field: string, value: string, label?: string) {
     if (!value) return false
     const created = await call('crm.api.contact.create_new', {
       contact: contact.doc.name,
       field,
       value,
+      label,
     })
     if (created)
       reloadWithToast(
@@ -70,18 +80,39 @@ export function useContactFields(contact: ContactDocument) {
     return Boolean(created)
   }
 
+  // Saves what changed in a row: its address or number, and its label when labels are on
   async function editOption(
     doctype: string,
-    name: string,
+    field: 'email' | 'phone',
+    option: DropdownOption,
+    original: { value: string; label?: string },
     fieldname: string,
-    value: string,
   ) {
-    const updated = await call('frappe.client.set_value', {
-      doctype,
-      name,
-      fieldname,
-      value,
-    })
+    let updated = true
+    if (option.value !== original.value) {
+      updated = Boolean(
+        await call('frappe.client.set_value', {
+          doctype,
+          name: option.name,
+          fieldname,
+          value: option.value,
+        }),
+      )
+    }
+    if (
+      updated &&
+      contactLabelSupport[field] &&
+      (option.label ?? '') !== (original.label ?? '')
+    ) {
+      updated = Boolean(
+        await saveContactLabel(
+          contact.doc.name,
+          field,
+          option.value,
+          option.label ?? '',
+        ),
+      )
+    }
     if (updated)
       reloadWithToast(
         isEmailDoctype(doctype)
@@ -110,10 +141,18 @@ export function useContactFields(contact: ContactDocument) {
     return (contact.doc?.email_ids || []).map((email) => ({
       name: email.name,
       value: email.email_id,
+      label: email.label || '',
+      labelEnabled: contactLabelSupport.email,
       selected: email.email_id === contact.doc.email_id,
       onClick: () => setAsPrimary('email', email.email_id),
       onSave: (option) =>
-        editOption('Contact Email', option.name, 'email_id', option.value),
+        editOption(
+          'Contact Email',
+          'email',
+          option,
+          { value: email.email_id, label: email.label },
+          'email_id',
+        ),
       onDelete: async (option) => {
         contact.doc.email_ids = contact.doc.email_ids?.filter(
           (e) => e.name !== option.name,
@@ -127,10 +166,18 @@ export function useContactFields(contact: ContactDocument) {
     return (contact.doc?.phone_nos || []).map((phone) => ({
       name: phone.name,
       value: phone.phone,
+      label: phone.label || '',
+      labelEnabled: contactLabelSupport.phone,
       selected: phone.phone === contact.doc.mobile_no,
       onClick: () => setAsPrimary('mobile_no', phone.phone),
       onSave: (option) =>
-        editOption('Contact Phone', option.name, 'phone', option.value),
+        editOption(
+          'Contact Phone',
+          'phone',
+          option,
+          { value: phone.phone, label: phone.label },
+          'phone',
+        ),
       onDelete: async (option) => {
         contact.doc.phone_nos = contact.doc.phone_nos?.filter(
           (p) => p.name !== option.name,
@@ -153,8 +200,10 @@ export function useContactFields(contact: ContactDocument) {
         fieldtype: 'Dropdown',
         itemPlaceholder: 'john@doe.com',
         validate: validateEmailOption,
+        labelEnabled: contactLabelSupport.email,
         options: emailOptions(),
-        onCreate: (value: string) => createNew('email', value),
+        onCreate: (value: string, label?: string) =>
+          createNew('email', value, label),
       }
     }
     if (field.fieldname === 'mobile_no') {
@@ -163,8 +212,10 @@ export function useContactFields(contact: ContactDocument) {
         read_only: false,
         fieldtype: 'Dropdown',
         validate: validatePhoneOption,
+        labelEnabled: contactLabelSupport.phone,
         options: phoneOptions(),
-        onCreate: (value: string) => createNew('phone', value),
+        onCreate: (value: string, label?: string) =>
+          createNew('phone', value, label),
       }
     }
     if (field.fieldname === 'address') {

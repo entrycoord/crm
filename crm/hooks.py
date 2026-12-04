@@ -243,6 +243,8 @@ override_doctype_class = {
 extend_doctype_class = {
 	"Data Import": ["crm.overrides.data_import.DataImportListView"],
 	"Assignment Rule": ["crm.overrides.assignment_rule.CRMAssignmentRule"],
+	# FCRM Settings "expose_recipients"; v15 has no extend_doctype_class, so it keeps Frappe's behaviour there
+	"Communication": ["crm.overrides.communication.CRMCommunication"],
 }
 
 # Frappe v15 has no extend_doctype_class
@@ -267,6 +269,9 @@ doc_events = {
 		"on_update": ["crm.api.todo.on_update"],
 	},
 	"Communication": {
+		"before_insert": ["crm.overrides.communication.thread_to_threadable"],
+		# after every before_insert, so the sender and Email Account chosen there are final
+		"before_validate": ["crm.api.signature.sign_communication"],
 		"after_insert": [
 			"crm.utils.on_communication_insert",
 			"crm.automation.events.on_communication",
@@ -431,6 +436,7 @@ after_migrate = [
 	"crm.fcrm.doctype.fcrm_settings.fcrm_settings.after_migrate",
 	"crm.api.whatsapp.add_roles",
 	"crm.install.add_default_scripts",
+	"crm.install.add_contact_label_custom_fields",
 	"crm.install.add_web_form_custom_fields",
 	"crm.domain_enrichment.install.seed_default_rules_and_mappings",
 ]

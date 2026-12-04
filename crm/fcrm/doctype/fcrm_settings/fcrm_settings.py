@@ -36,10 +36,14 @@ class FCRMSettings(Document):
 		dropdown_items: DF.Table[CRMDropdownItem]
 		enable_forecasting: DF.Check
 		event_notifications: DF.Table[EventNotifications]
+		expose_recipients: DF.Check
 		favicon: DF.Attach | None
+		prefill_call_log: DF.Check
 		service_provider: DF.Literal[
 			"frankfurter.app", "fawazahmed-exchange-api", "exchangerate.host", "exchangerate-api"
 		]
+		show_contact_labels: DF.Check
+		timeline_emails_page_size: DF.Int
 		update_timestamp_on_new_communication: DF.Check
 	# end: auto-generated types
 

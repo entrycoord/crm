@@ -23,23 +23,39 @@
       </template>
 
       <!-- v-if, not v-show: Vue drops directives on TextInput's fragment root -->
-      <div v-if="!editMode" class="truncate">
-        {{ localOption.value }}
+      <div v-if="!editMode" class="min-w-0">
+        <div class="truncate">{{ localOption.value }}</div>
+        <div v-if="option.label" class="truncate text-sm text-ink-gray-5">
+          {{ option.label }}
+        </div>
       </div>
       <!-- -mx-2 -my-1 cancel the input's own box so it sits where the read-mode
            text does, inside the row's padding; the forms base layer gives the
            input a white background until it is cleared -->
-      <TextInput
-        v-else
-        ref="inputRef"
-        v-model="localOption.value"
-        size="sm"
-        variant="ghost"
-        class="-mx-2 -my-1 [&_input]:bg-transparent"
-        :placeholder="placeholder"
-        @blur.stop="saveOption"
-        @keydown.enter.stop="(e) => e.target.blur()"
-      />
+      <div v-else ref="editRef" class="flex min-w-0 flex-col gap-1">
+        <TextInput
+          ref="inputRef"
+          v-model="localOption.value"
+          size="sm"
+          variant="ghost"
+          class="-mx-2 -my-1 [&_input]:bg-transparent"
+          :placeholder="placeholder"
+          @blur.stop="onEditBlur"
+          @keydown.enter.stop="(e) => e.target.blur()"
+        />
+        <!-- Only when the contact labels are on and the label field exists -->
+        <TextInput
+          v-if="option.labelEnabled"
+          v-model="localOption.label"
+          size="sm"
+          variant="ghost"
+          class="-mx-2 [&_input]:bg-transparent"
+          :placeholder="__('Label (optional)')"
+          :maxlength="140"
+          @blur.stop="onEditBlur"
+          @keydown.enter.stop="(e) => e.target.blur()"
+        />
+      </div>
 
       <template #suffix>
         <!-- Left visible on touch, which has no hover to reveal them -->
@@ -111,6 +127,7 @@ watch(
 const editMode = ref(false)
 const isNew = ref(false)
 const inputRef = ref(null)
+const editRef = ref(null)
 const errorMessage = ref('')
 const saving = ref(false)
 
@@ -153,6 +170,13 @@ const cancelEdit = () => {
     return
   }
   localOption.value = props.option.value
+  localOption.label = props.option.label
+}
+
+// Moving from the value to the label input is no end of editing
+const onEditBlur = (e) => {
+  if (editRef.value?.contains(e.relatedTarget)) return
+  saveOption()
 }
 
 const saveOption = async () => {
@@ -173,7 +197,7 @@ const saveOption = async () => {
   saving.value = true
   try {
     const saved = await props.option.onSave(
-      { ...props.option, value },
+      { ...props.option, value, label: (localOption.label || '').trim() },
       isNew.value,
     )
     // A failed save stays editable instead of showing the value as saved

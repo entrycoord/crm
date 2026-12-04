@@ -82,6 +82,9 @@
                     <div class="text-base-medium">{{ option.label }}</div>
                     <div class="text-sm text-ink-gray-5">
                       {{ option.value }}
+                      <span v-if="option.hint" class="text-ink-gray-6">
+                        · {{ option.hint }}
+                      </span>
                     </div>
                   </div>
                 </ComboboxItem>
@@ -177,7 +180,9 @@ if (effectiveMode.value === 'contacts') {
         const fullName = option[0]
         const email = option[1]
         const name = option[2]
-        return { label: fullName || name || email, value: email }
+        // the label of the address, when the contact labels are on
+        const hint = option[3] || ''
+        return { label: fullName || name || email, value: email, hint }
       })
       if (props.existingEmails?.length) {
         allData = allData.filter((o) => !props.existingEmails.includes(o.value))

@@ -255,6 +255,14 @@
                       >
                         <Email2Icon class="h-4 w-4" />
                         {{ contact.email }}
+                        <ContactLabel
+                          :contact="contact.name"
+                          field="email"
+                          :value="contact.email"
+                          :label="contact.email_label"
+                          :supported="contactLabelSupport.email"
+                          @saved="dealContacts.reload()"
+                        />
                       </div>
                       <div
                         v-if="contact.mobile_no"
@@ -262,6 +270,14 @@
                       >
                         <PhoneIcon class="h-4 w-4" />
                         {{ contact.mobile_no }}
+                        <ContactLabel
+                          :contact="contact.name"
+                          field="phone"
+                          :value="contact.mobile_no"
+                          :label="contact.mobile_label"
+                          :supported="contactLabelSupport.phone"
+                          @saved="dealContacts.reload()"
+                        />
                       </div>
                       <div
                         v-if="!contact.email && !contact.mobile_no"
@@ -348,6 +364,11 @@ import LoadingIndicator from '@/components/Icons/LoadingIndicator.vue'
 import ActivityIcon from '@/components/Icons/ActivityIcon.vue'
 import EmailIcon from '@/components/Icons/EmailIcon.vue'
 import Email2Icon from '@/components/Icons/Email2Icon.vue'
+import ContactLabel from '@/components/ContactLabel.vue'
+import {
+  contactLabelSupport,
+  loadContactLabelSupport,
+} from '@/composables/useContactLabels'
 import CommentIcon from '@/components/Icons/CommentIcon.vue'
 import DetailsIcon from '@/components/Icons/DetailsIcon.vue'
 import PhoneIcon from '@/components/Icons/PhoneIcon.vue'
@@ -913,6 +934,8 @@ async function setPrimaryContact(contact) {
     toast.success(__('Primary Contact Set'))
   }
 }
+
+loadContactLabelSupport()
 
 const dealContacts = createResource({
   url: 'crm.fcrm.doctype.crm_deal.api.get_deal_contacts',

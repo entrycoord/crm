@@ -82,6 +82,16 @@ import { usersStore } from '@/stores/users'
 import { showQuickEntryModal, quickEntryProps } from '@/composables/modals'
 import { isMobileView } from '@/composables/settings'
 import { setupCustomizations } from '@/utils'
+import {
+  callLogPrefillEnabled,
+  loadCallLogPrefillSetting,
+} from '@/composables/useCallLogPrefill'
+import { sessionStore } from '@/stores/session'
+import {
+  callLogPrefill,
+  layoutFieldnames,
+  recordPhone,
+} from '@/utils/callLogPrefill'
 
 import { Dialog, call, createResource, toast } from 'frappe-ui'
 import { ref, computed, watch, nextTick, onMounted } from 'vue'
@@ -114,6 +124,44 @@ const layout = createResource({
   params: { doctype: props.doctype, type: 'Quick Entry' },
   auto: true,
 })
+
+// A new call log gets the number of its record and the current user (FCRM Settings "prefill_call_log")
+const prefillsCallLog = computed(
+  () =>
+    props.doctype === 'CRM Call Log' &&
+    !props.docname &&
+    callLogPrefillEnabled.value,
+)
+let appliedPrefill = {}
+const warnedFields = new Set()
+
+function prefillCallLog() {
+  if (!prefillsCallLog.value || !layout.data || !document.doc) return
+  const { user } = sessionStore()
+  const { changes, applied, missing } = callLogPrefill({
+    doc: document.doc,
+    applied: appliedPrefill,
+    fieldnames: layoutFieldnames(layout.data),
+    phone: recordPhone(props.defaults.reference_doc),
+    user,
+  })
+  for (const field of missing) {
+    if (warnedFields.has(field)) continue
+    warnedFields.add(field)
+    console.warn(
+      `Call log prefill skipped: "${field}" is not on the Call Log Quick Entry layout`,
+    )
+  }
+  appliedPrefill = applied
+  for (const [field, value] of Object.entries(changes)) {
+    document.doc[field] = value
+  }
+}
+
+if (props.doctype === 'CRM Call Log') loadCallLogPrefillSetting()
+watch([() => layout.data, callLogPrefillEnabled], prefillCallLog)
+// the call type decides which side gets the number and which the user
+watch(() => document.doc?.type, prefillCallLog)
 
 const error = ref(null)
 const editMode = computed(() => Boolean(document.doc?.name))
@@ -204,6 +252,7 @@ onMounted(async () => {
     ...document.doc,
     ...props.defaults,
   }
+  prefillCallLog()
   await triggerOnRender()
 })
 </script>

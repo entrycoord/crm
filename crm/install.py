@@ -23,6 +23,7 @@ def after_install(force=False):
 	add_property_setter()
 	add_email_template_custom_fields()
 	add_email_account_custom_field()
+	add_contact_label_custom_fields()
 	add_web_form_custom_fields()
 	add_default_industries()
 	add_default_lead_sources()
@@ -327,6 +328,33 @@ def add_email_account_custom_field():
 		)
 
 		frappe.clear_cache(doctype="Email Account")
+
+
+def add_contact_label_custom_fields():
+	"""A short label per email address and phone number of a contact (FCRM Settings "show_contact_labels")."""
+	fields = {
+		"Contact Email": ("email_id", "Email label"),
+		"Contact Phone": ("phone", "Phone label"),
+	}
+	custom_fields = {
+		doctype: [
+			{
+				"fieldname": "label",
+				"fieldtype": "Data",
+				"label": label,
+				"insert_after": insert_after,
+				"in_list_view": 1,
+				"length": 140,
+			}
+		]
+		for doctype, (insert_after, label) in fields.items()
+		if not frappe.get_meta(doctype).has_field("label")
+	}
+	if custom_fields:
+		click.secho("* Installing Custom Fields in Contact Email and Contact Phone")
+		create_custom_fields(custom_fields)
+		for doctype in custom_fields:
+			frappe.clear_cache(doctype=doctype)
 
 
 def add_web_form_custom_fields():

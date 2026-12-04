@@ -143,7 +143,7 @@ class TestOrgHierarchy(FrappeTestCase):
 
 		frappe.set_user("rep1@hier.test")
 		try:
-			activities, calls, notes, tasks, attachments = get_activities(deal.name)
+			activities, calls, notes, tasks, attachments, _emails = get_activities(deal.name)
 		finally:
 			frappe.set_user("Administrator")
 

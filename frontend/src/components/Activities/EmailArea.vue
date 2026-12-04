@@ -91,6 +91,7 @@ import AttachmentItem from '@/components/AttachmentItem.vue'
 import EmailContent from '@/components/Activities/EmailContent.vue'
 import TimelineTimestamp from '@/components/Activities/TimelineTimestamp.vue'
 import { createDialog } from '@/utils/dialogs'
+import { buildReplyRecipients, replyAddressesOf } from '@/utils/emailThreading'
 import { Badge, Dropdown, call, dayjsLocal, toast } from 'frappe-ui'
 import { reactive, computed, ref } from 'vue'
 
@@ -203,44 +204,23 @@ function reply(email, reply_all = false) {
   emailBox.openEmailBox()
   let editor = emailBox.editor
   let message = email.content
-  let recipients = email.recipients.split(',').map((r) => r.trim())
-  let replyAddresses = []
-  for (let addresses of [email.sender, email.recipients, email.cc, email.bcc]) {
-    if (!addresses) continue
-    for (let address of addresses.split(',')) {
-      replyAddresses.push(address.trim())
-    }
-  }
-  editor.replyAddresses = replyAddresses
-  editor.toEmails = [email.sender]
-  editor.cc = editor.bcc = false
-  editor.ccEmails = []
-  editor.bccEmails = []
-
-  if (!email.subject.startsWith('Re:')) {
-    editor.subject = `Re: ${email.subject}`
-  } else {
-    editor.subject = email.subject
-  }
-
-  if (reply_all) {
-    let cc = email.cc?.split(',').map((r) => r.trim())
-    let bcc = email.bcc?.split(',').map((r) => r.trim())
-
-    if (cc?.length) {
-      recipients = recipients.filter((r) => !cc?.includes(r))
-      cc.push(...recipients)
-    } else {
-      cc = recipients
-    }
-
-    editor.cc = !!cc?.length
-    editor.bcc = !!bcc?.length
-
-    // An email without cc/bcc gives undefined here; the composer needs arrays
-    editor.ccEmails = cc || []
-    editor.bccEmails = bcc || []
-  }
+  // Addresses are parsed, not split at commas: a name like "Doe, John" or a group stays intact
+  let recipients = buildReplyRecipients({
+    sender: email.sender,
+    recipients: email.recipients,
+    cc: email.cc,
+    bcc: email.bcc,
+    replyAll: reply_all,
+    ownAddresses: editor.ownAddresses,
+  })
+  editor.replyAddresses = replyAddressesOf(email)
+  editor.toEmails = recipients.to
+  editor.ccEmails = recipients.cc
+  editor.bccEmails = recipients.bcc
+  editor.cc = !!recipients.cc.length
+  editor.bcc = !!recipients.bcc.length
+  // Answering this email: the message continues its thread under "Re: <subject>"
+  editor.startReply({ name: props.activity.name, subject: email.subject })
 
   let repliedMessage = `<blockquote>${message}</blockquote>`
   let draft = draftBeforeQuote(editor.editor)

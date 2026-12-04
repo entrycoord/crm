@@ -235,17 +235,25 @@ class SendEmailToRecord(AutomationAction):
 			raise AutomationParamError(_("{0} has no email address").format(doc.doctype if doc else ""))
 		subject, message = self._content(doc, params)
 		sender = params.get("sender")
-		sent = make(
-			doctype=doc.doctype,
-			name=doc.name,
-			subject=subject,
-			content=message,
-			recipients=recipient,
-			communication_type="Communication",
-			send_email=True,
-			sender=sender or None,
-			sender_full_name=frappe.db.get_value("User", sender, "full_name") if sender else None,
-		)
+		# an automated email gets the signature of the outgoing account (email_signature_provider, see
+		# docs/levelezes/l2-signature-contract.md); without a provider nothing is added
+		previous_context = frappe.flags.get("email_signature_context")
+		frappe.flags.email_signature_context = "automated"
+		try:
+			sent = make(
+				doctype=doc.doctype,
+				name=doc.name,
+				subject=subject,
+				content=message,
+				recipients=recipient,
+				communication_type="Communication",
+				email_template=params.get("email_template") or None,
+				send_email=True,
+				sender=sender or None,
+				sender_full_name=frappe.db.get_value("User", sender, "full_name") if sender else None,
+			)
+		finally:
+			frappe.flags.email_signature_context = previous_context
 		return {
 			"detail": _("Emailed {0}: {1}").format(recipient, subject),
 			"communication": sent.get("name"),

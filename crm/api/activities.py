@@ -3,30 +3,71 @@ import json
 import frappe
 from bs4 import BeautifulSoup
 from frappe import _
-from frappe.desk.form.load import get_docinfo
+from frappe.desk.form.load import _get_communications, get_docinfo
 from frappe.query_builder import JoinType
 from frappe.translate import get_translated_doctypes
 from frappe.utils import get_datetime
 
 from crm.fcrm.doctype.crm_call_log.crm_call_log import parse_call_log
 
+DEFAULT_EMAILS_PAGE_SIZE = 50
+UNLIMITED_EMAILS = 2**31 - 1
+
 
 @frappe.whitelist()
-def get_activities(name: str):
+def get_activities(name: str, emails_limit: int | None = None):
+	"""Timeline of a lead or deal.
+
+	`emails_limit` is how many of the newest emails to load per record (lead and deal each);
+	by default one page of FCRM Settings "timeline_emails_page_size", 0 for all of them.
+	The last item of the result tells whether older emails are left and how big a page is.
+	"""
 	if frappe.db.exists("CRM Deal", name):
-		return get_deal_activities(name)
+		return get_deal_activities(name, emails_limit)
 	elif frappe.db.exists("CRM Lead", name):
-		return get_lead_activities(name)
+		return get_lead_activities(name, emails_limit)
 	else:
 		frappe.throw(_("Document not found"), frappe.DoesNotExistError)
 
 
-def get_deal_activities(name: str):
+def get_emails_page_size() -> int:
+	# the field is gone from the doctype (customised away): keep the default page
+	if not frappe.get_meta("FCRM Settings").has_field("timeline_emails_page_size"):
+		return DEFAULT_EMAILS_PAGE_SIZE
+	try:
+		page_size = frappe.db.get_single_value("FCRM Settings", "timeline_emails_page_size")
+	except Exception:
+		frappe.log_error(title="CRM: could not read FCRM Settings.timeline_emails_page_size")
+		return DEFAULT_EMAILS_PAGE_SIZE
+	# unset (field removed or not migrated yet) keeps the default; 0 means no paging
+	return DEFAULT_EMAILS_PAGE_SIZE if page_size is None else max(int(page_size), 0)
+
+
+def resolve_emails_limit(emails_limit: int | None, page_size: int) -> int:
+	"""Number of emails to load, UNLIMITED_EMAILS for all of them."""
+	limit = page_size if emails_limit is None else max(frappe.utils.cint(emails_limit), 0)
+	return limit or UNLIMITED_EMAILS
+
+
+def load_timeline_emails(docinfo, doctype: str, name: str, limit: int) -> bool:
+	"""Replace the 21 emails Frappe's docinfo carries with up to `limit`; True if older ones are left."""
+	communications = _get_communications(doctype, name, start=0, limit=limit + 1)
+	has_more = len(communications) > limit
+	communications = communications[:limit]
+	docinfo.communications = [c for c in communications if c["communication_type"] != "Automated Message"]
+	docinfo.automated_messages = [c for c in communications if c["communication_type"] == "Automated Message"]
+	return has_more
+
+
+def get_deal_activities(name: str, emails_limit: int | None = None):
 	if not frappe.has_permission("CRM Deal", "read", name):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 
+	page_size = get_emails_page_size()
+	limit = resolve_emails_limit(emails_limit, page_size)
 	get_docinfo("", "CRM Deal", name)
 	docinfo = frappe.response["docinfo"]
+	has_more_emails = load_timeline_emails(docinfo, "CRM Deal", name, limit)
 	deal_meta = frappe.get_meta("CRM Deal")
 	deal_fields = {
 		field.fieldname: {"label": field.label, "options": field.options} for field in deal_meta.fields
@@ -55,8 +96,11 @@ def get_deal_activities(name: str):
 		# a user can have access to the deal but not the lead it came from, so
 		# skip the lead's history instead of failing the whole timeline
 		if frappe.has_permission("CRM Lead", "read", lead):
-			activities, calls, notes, tasks, attachments = get_lead_activities(lead)
+			activities, calls, notes, tasks, attachments, lead_emails = get_lead_activities(
+				lead, emails_limit
+			)
 			activities = ungroup_note_activities(activities)
+			has_more_emails = has_more_emails or lead_emails["has_more"]
 
 	activities.append(
 		{
@@ -190,15 +234,26 @@ def get_deal_activities(name: str):
 	activities = handle_multiple_versions(activities)
 	activities = group_note_activities(activities)
 
-	return activities, calls, notes, tasks, attachments
+	return activities, calls, notes, tasks, attachments, emails_info(limit, page_size, has_more_emails)
 
 
-def get_lead_activities(name: str):
+def emails_info(limit: int, page_size: int, has_more: bool):
+	return {
+		"has_more": has_more,
+		"limit": None if limit == UNLIMITED_EMAILS else limit,
+		"page_size": page_size,
+	}
+
+
+def get_lead_activities(name: str, emails_limit: int | None = None):
 	if not frappe.has_permission("CRM Lead", "read", name):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 
+	page_size = get_emails_page_size()
+	limit = resolve_emails_limit(emails_limit, page_size)
 	get_docinfo("", "CRM Lead", name)
 	docinfo = frappe.response["docinfo"]
+	has_more_emails = load_timeline_emails(docinfo, "CRM Lead", name, limit)
 	lead_meta = frappe.get_meta("CRM Lead")
 	lead_fields = {
 		field.fieldname: {"label": field.label, "options": field.options} for field in lead_meta.fields
@@ -339,7 +394,7 @@ def get_lead_activities(name: str):
 	activities = handle_multiple_versions(activities)
 	activities = group_note_activities(activities)
 
-	return activities, calls, notes, tasks, attachments
+	return activities, calls, notes, tasks, attachments, emails_info(limit, page_size, has_more_emails)
 
 
 def get_attachments(doctype: str, name: str):

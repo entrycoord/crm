@@ -90,6 +90,8 @@ const props = defineProps({
   hideMe: { type: Boolean, default: false },
   variant: { type: String, default: 'subtle' },
   required: { type: Boolean, default: false },
+  // whitelisted method that replaces the standard search (see frappe.desk.search.search_link)
+  query: { type: String, default: '' },
 })
 
 const emit = defineEmits(['update:modelValue', 'change'])
@@ -143,12 +145,13 @@ watchDebounced(
 
 const options = createResource({
   url: 'frappe.desk.search.search_link',
-  cache: [props.doctype, text.value, props.hideMe, props.filters],
+  cache: [props.doctype, text.value, props.hideMe, props.filters, props.query],
   method: 'POST',
   params: {
     txt: text.value,
     doctype: props.doctype,
     filters: props.filters,
+    query: props.query || undefined,
   },
   transform: (data) => {
     let allData = data.map((option) => {
@@ -200,6 +203,7 @@ function reload(val, force = false) {
       txt: val,
       doctype: props.doctype,
       filters: props.filters,
+      query: props.query || undefined,
     },
   })
   options.reload()

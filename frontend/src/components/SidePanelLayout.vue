@@ -112,6 +112,7 @@
                           :validate="field.validate"
                           :onCreate="field.onCreate"
                           :label="field.label"
+                          :labelEnabled="Boolean(field.labelEnabled)"
                         />
                         <Checkbox
                           v-else-if="field.fieldtype == 'Check'"
