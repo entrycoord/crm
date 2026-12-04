@@ -470,25 +470,11 @@ const from = computed(() => {
 
 const replyAddresses = ref([])
 
-// Addresses of every Email Account of the site (shared mailboxes too): mail to one of them would come back
-// as a new incoming email
-const accountAddresses = ref([])
-async function loadAccountAddresses() {
-  try {
-    accountAddresses.value =
-      (await call('crm.api.email.get_own_email_addresses')) || []
-  } catch (error) {
-    // The user's own addresses still drop out of reply-all
-    console.warn('Could not list the Email Account addresses', error)
-  }
-}
-loadAccountAddresses()
-
-// Every address of the user and of the site's mailboxes; reply-all leaves them out of the recipients
+// The user's own addresses: reply leaves them out of the recipients. The site's mailboxes are filtered by the
+// server (crm.api.email.get_reply_all_recipients), their list is not sent to the browser.
 const ownAddresses = computed(() => [
   sessionUser,
   ...(user.doc?.user_emails || []).map((e) => e.email_id),
-  ...accountAddresses.value,
 ])
 
 watch(

@@ -1,3 +1,5 @@
+from email.utils import getaddresses
+
 import frappe
 from frappe import _
 from frappe.utils import get_datetime, now_datetime
@@ -44,14 +46,88 @@ def cancel_scheduled_email(name: str):
 
 
 @frappe.whitelist()
-def get_own_email_addresses():
-	"""Addresses of every Email Account of the site (shared mailboxes included), so that reply-all can leave them out
-	of the recipients: a mail to ourselves would come back as a new incoming mail. Empty when the lookup fails."""
-	try:
-		return [a for a in frappe.get_all("Email Account", pluck="email_id") if a]
-	except Exception:
-		frappe.log_error(title="CRM: could not list the Email Account addresses")
+def get_reply_all_recipients(communication: str, reply_all: bool = True):
+	"""To, Cc and Bcc for answering an email, without the addresses of the current user and of every Email Account
+	(shared mailboxes included), because a mail to ourselves would come back as a new incoming mail. Group addresses
+	(a distribution list) stay.
+
+	`reply_all` (default): everyone, i.e. its sender and recipients in To, Cc and Bcc kept. Otherwise a plain reply:
+	the sender, or the original recipients when the sender is one of our own addresses; no Cc or Bcc.
+
+	The server decides, so the address list of the site's mailboxes never reaches the browser. Needs the same right
+	as sending an email on the record the email belongs to (`email`, which core requires in `make` as well, so there
+	is no weaker fallback), and a System User: a portal user gets nothing.
+	"""
+	email = get_communication_for_reply(communication)
+	own = own_address_keys()
+
+	senders = parse_addresses(email.sender)
+	to = parse_addresses(email.recipients)
+	cc = parse_addresses(email.cc)
+	bcc = parse_addresses(email.bcc)
+
+	if not reply_all:
+		foreign_senders = [a for a in senders if a.lower() not in own]
+		answered = foreign_senders or [a for a in to if a.lower() not in own]
+		return {"to": unique_addresses(answered or senders), "cc": [], "bcc": []}
+
+	reply_to = unique_addresses([a for a in senders + to if a.lower() not in own])
+	# Our own email without anyone else to answer: send it to the sender again rather than to nobody
+	if not reply_to:
+		reply_to = unique_addresses(senders + to)
+	taken = {a.lower() for a in reply_to}
+	reply_cc = unique_addresses([a for a in cc if a.lower() not in own], taken)
+	taken |= {a.lower() for a in reply_cc}
+	reply_bcc = unique_addresses([a for a in bcc if a.lower() not in own], taken)
+	return {"to": reply_to, "cc": reply_cc, "bcc": reply_bcc}
+
+
+def get_communication_for_reply(name: str):
+	"""The Communication, once the user is allowed to email on the record it belongs to; else PermissionError."""
+	if frappe.session.user == "Guest" or frappe.get_cached_value("User", frappe.session.user, "user_type") != "System User":
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+
+	values = frappe.db.get_value(
+		"Communication",
+		name,
+		["reference_doctype", "reference_name", "sender", "recipients", "cc", "bcc"],
+		as_dict=True,
+	)
+	# one answer for "missing" and "not yours": the caller learns nothing about records it cannot use
+	if not values or not values.reference_doctype or not values.reference_name:
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	if not frappe.db.exists(values.reference_doctype, values.reference_name):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	frappe.has_permission(values.reference_doctype, "email", values.reference_name, throw=True)
+	return values
+
+
+def own_address_keys() -> set[str]:
+	"""Lower-cased addresses that reply-all must leave out: the current user's and every Email Account's."""
+	user = frappe.session.user
+	own = [user, frappe.db.get_value("User", user, "email")]
+	own += frappe.get_all("User Email", filters={"parent": user, "parenttype": "User"}, pluck="email_id")
+	own += frappe.get_all("Email Account", pluck="email_id")
+	return {a.strip().lower() for a in own if a and "@" in a}
+
+
+def parse_addresses(text: str | None) -> list[str]:
+	"""The addresses of an address list header; display names, quoted commas and group labels do not matter."""
+	if not text:
 		return []
+	return [a.strip() for _name, a in getaddresses([text]) if a and "@" in a]
+
+
+def unique_addresses(addresses: list[str], taken: set[str] | None = None) -> list[str]:
+	"""`addresses` without duplicates (case-insensitive), in order, and without the `taken` lower-cased ones."""
+	seen = set(taken or ())
+	unique = []
+	for address in addresses:
+		key = address.lower()
+		if key not in seen:
+			seen.add(key)
+			unique.append(address)
+	return unique
 
 
 @frappe.whitelist()

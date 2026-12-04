@@ -9,7 +9,6 @@ from crm.api.activities import get_activities
 from crm.api.email import (
 	cancel_scheduled_email,
 	find_thread_target,
-	get_own_email_addresses,
 	get_thread_target,
 )
 from crm.tests import CRMTestCase
@@ -111,30 +110,6 @@ class CRMEmailThreadingCase(CRMTestCase):
 			send_email=1,
 			**kwargs,
 		)["name"]
-
-
-class TestOwnEmailAddresses(CRMEmailThreadingCase):
-	def test_lists_the_address_of_every_email_account(self):
-		name = "CRM Own Address Test"
-		address = "crm-own-address-test@example.com"
-		frappe.get_doc(
-			{
-				"doctype": "Email Account",
-				"email_account_name": name,
-				"email_id": address,
-				"enable_outgoing": 1,
-				"smtp_server": "localhost",
-				"smtp_port": 25,
-				"password": "unused",
-			}
-		).insert(ignore_permissions=True)
-		self.addCleanup(frappe.delete_doc, "Email Account", name, force=True, ignore_permissions=True)
-
-		self.assertIn(address, get_own_email_addresses())
-
-	def test_empty_when_the_lookup_fails(self):
-		with patch("crm.api.email.frappe.get_all", side_effect=Exception("boom")):
-			self.assertEqual(get_own_email_addresses(), [])
 
 
 class TestThreadTarget(CRMEmailThreadingCase):

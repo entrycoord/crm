@@ -200,19 +200,42 @@ function deleteScheduled() {
   )
 }
 
-function reply(email, reply_all = false) {
-  emailBox.openEmailBox()
-  let editor = emailBox.editor
-  let message = email.content
+// Reply and reply all: the server leaves out the user's and the site's mailbox addresses (the browser never gets
+// that list), so an answer never goes to our own mailbox. If it cannot answer, only the user's own addresses are
+// left out, so the user may have to drop a mailbox by hand.
+async function replyRecipients(email, replyAll, ownAddresses) {
+  try {
+    const result = await call('crm.api.email.get_reply_all_recipients', {
+      communication: props.activity.name,
+      reply_all: replyAll ? 1 : 0,
+    })
+    return { to: result.to, cc: result.cc, bcc: result.bcc }
+  } catch (error) {
+    console.warn(
+      'Could not get the reply recipients from the server; leaving out only your own addresses',
+      error,
+    )
+  }
   // Addresses are parsed, not split at commas: a name like "Doe, John" or a group stays intact
-  let recipients = buildReplyRecipients({
+  return buildReplyRecipients({
     sender: email.sender,
     recipients: email.recipients,
     cc: email.cc,
     bcc: email.bcc,
-    replyAll: reply_all,
-    ownAddresses: editor.ownAddresses,
+    replyAll,
+    ownAddresses,
   })
+}
+
+async function reply(email, reply_all = false) {
+  emailBox.openEmailBox()
+  let recipients = await replyRecipients(
+    email,
+    reply_all,
+    emailBox.editor.ownAddresses,
+  )
+  let editor = emailBox.editor
+  let message = email.content
   editor.replyAddresses = replyAddressesOf(email)
   editor.toEmails = recipients.to
   editor.ccEmails = recipients.cc
