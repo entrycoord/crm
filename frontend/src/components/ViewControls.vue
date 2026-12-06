@@ -1345,8 +1345,9 @@ function moveKanbanCard(data, fields) {
     .then(() => {
       persistKanbanColumnOrder(data.kanban_columns)
     })
-    .catch(() => {
-      toast.error(__('Could not move the card. Reverting.'))
+    .catch((err) => {
+      // the reason the server gave (a validation rule, a status check) when there is one
+      toast.error(err?.messages?.[0] || __('Could not move the card. Reverting.'))
       revertKanbanCardMove(data)
     })
 }
