@@ -43,6 +43,7 @@
   "annual_revenue",
   "image",
   "converted",
+  "copied_from",
   "lead_score",
   "lead_temperature",
   "products_tab",
@@ -474,13 +475,22 @@
    "fieldtype": "Data",
    "label": "Facebook",
    "no_copy": 1
+  },
+  {
+   "fieldname": "copied_from",
+   "fieldtype": "Link",
+   "label": "Copied From",
+   "no_copy": 1,
+   "options": "CRM Lead",
+   "read_only": 1,
+   "search_index": 1
   }
  ],
  "grid_page_length": 50,
  "image_field": "image",
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-08-10 05:00:00.000000",
+ "modified": "2026-12-08 08:00:00.000000",
  "modified_by": "Administrator",
  "module": "FCRM",
  "name": "CRM Lead",

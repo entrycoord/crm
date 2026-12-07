@@ -34,10 +34,11 @@
             </template>
           </AttachmentItem>
         </div>
-        <div
-          class="flex justify-between gap-2 overflow-hidden border-t px-4 py-2.5 max-sm:flex-col"
-        >
-          <div class="flex min-w-0 items-center gap-1 overflow-x-auto">
+        <div class="flex flex-wrap justify-between gap-2 border-t px-4 py-2.5">
+          <div
+            class="flex min-w-0 flex-1 basis-64 flex-wrap items-center gap-1"
+            data-testid="composer-toolbar"
+          >
             <FileUploader
               :doctype="doctype"
               :docname="modelValue.name"
@@ -53,7 +54,7 @@
                 />
               </template>
             </FileUploader>
-            <EditorFixedMenu :items="fullToolbar" />
+            <EditorFixedMenu :items="fullToolbar" class="min-w-0 flex-wrap" />
             <IconPicker
               v-model="emoji"
               @update:modelValue="() => appendEmoji()"

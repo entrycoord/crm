@@ -7,11 +7,19 @@
       <LoadingIndicator class="h-6 w-6" />
       <span>{{ __('Loading...') }}</span>
     </div>
+    <div
+      v-else-if="problem"
+      class="m-3 flex items-start gap-2 rounded-lg border border-outline-amber-2 bg-surface-amber-1 p-3 text-p-sm text-ink-amber-3 sm:mx-10"
+      role="alert"
+    >
+      <LucideTriangleAlert class="mt-0.5 h-4 w-4 shrink-0" />
+      <span class="min-w-0">{{ problem }}</span>
+    </div>
     <EmptyState
       v-else-if="!rows.length"
       name="Quotations"
       :title="__('No quotations yet')"
-      :description="__('Create a quotation from this deal to see it here.')"
+      :description="emptyDescription"
       icon="file-text"
       top="30%"
     />
@@ -34,6 +42,45 @@
                 variant="subtle"
                 size="sm"
               />
+              <Tooltip
+                v-if="quotation.accepted"
+                :text="__('The quotation the customer accepted')"
+              >
+                <Badge
+                  :label="__('Accepted')"
+                  theme="green"
+                  variant="subtle"
+                  size="sm"
+                >
+                  <template #prefix>
+                    <LucideBadgeCheck class="h-3 w-3" />
+                  </template>
+                </Badge>
+              </Tooltip>
+              <Badge
+                v-if="quotation.crm_variant"
+                v-truncate-tip
+                :label="quotation.crm_variant"
+                theme="blue"
+                variant="outline"
+                size="sm"
+                class="min-w-0 max-w-40 truncate"
+              >
+                <template #prefix>
+                  <LucideTag class="h-3 w-3 shrink-0" />
+                </template>
+              </Badge>
+              <Tooltip
+                v-if="quotation.from_lead"
+                :text="__('Made on the lead this deal came from')"
+              >
+                <Badge
+                  :label="__('From the lead')"
+                  theme="gray"
+                  variant="outline"
+                  size="sm"
+                />
+              </Tooltip>
               <ArrowUpRightIcon
                 class="h-4 w-4 shrink-0 text-ink-gray-4 opacity-0 duration-200 group-hover:opacity-100"
               />
@@ -46,6 +93,12 @@
               </span>
               <span class="text-ink-gray-4">·</span>
               <span>{{ dateLabel(quotation) }}</span>
+              <template v-if="quotation.amended_from">
+                <span class="text-ink-gray-4">·</span>
+                <span class="min-w-0 truncate">
+                  {{ __('Revision of {0}', [quotation.amended_from]) }}
+                </span>
+              </template>
             </div>
           </div>
         </a>
@@ -65,26 +118,52 @@ import LoadingIndicator from '@/components/Icons/LoadingIndicator.vue'
 import { formatDate } from '@/utils'
 import { formatCurrency } from '@/utils/numberFormat.js'
 import { globalStore } from '@/stores/global'
-import { Badge, createResource } from 'frappe-ui'
+import { quotationGates } from '@/composables/erpnext'
+import { Badge, Tooltip, createResource } from 'frappe-ui'
 import { computed, onBeforeUnmount, onMounted } from 'vue'
+import LucideBadgeCheck from '~icons/lucide/badge-check'
+import LucideTag from '~icons/lucide/tag'
+import LucideTriangleAlert from '~icons/lucide/triangle-alert'
 
 const { $socket } = globalStore()
 
+// The quotations of a Lead or of a Deal (a Deal also lists those of its lead while quotations belong to leads)
 const props = defineProps({
-  deal: { type: String, required: true },
+  doctype: { type: String, default: 'CRM Deal' },
+  docname: { type: String, required: true },
 })
 
 const quotations = createResource({
-  url: 'crm.fcrm.doctype.erpnext_crm_settings.erpnext_crm_settings.get_deal_quotations',
-  params: { crm_deal: props.deal },
+  url: 'crm.fcrm.doctype.erpnext_crm_settings.erpnext_crm_settings.get_record_quotations',
+  params: { doctype: props.doctype, name: props.docname },
   auto: true,
 })
 
 const rows = computed(() => quotations.data || [])
 
-// live-refresh when a quotation for this deal is created/updated/deleted (same-site)
+const gate = computed(() => quotationGates.value[props.doctype] || {})
+
+// A half-set-up integration is said out loud instead of leaving an empty tab
+const problem = computed(() =>
+  gate.value.problem
+    ? __(
+        'Quotations on leads are not set up: the CRM Lead field of the quotation is missing. Save the ERPNext settings again to repair it.',
+      )
+    : '',
+)
+
+const emptyDescription = computed(() => {
+  if (props.doctype === 'CRM Lead')
+    return __('Create a quotation from this lead to see it here.')
+  if (!gate.value.create)
+    return __('The quotations made on the lead of this deal appear here.')
+  return __('Create a quotation from this deal to see it here.')
+})
+
+// live-refresh when a quotation of this lead/deal is created/updated/deleted (same-site)
 function onQuotationUpdate(data) {
-  if (data?.crm_deal === props.deal) quotations.reload()
+  const key = props.doctype === 'CRM Lead' ? 'crm_lead' : 'crm_deal'
+  if (data?.[key] === props.docname) quotations.reload()
 }
 onMounted(() => $socket.on('crm_quotation_update', onQuotationUpdate))
 onBeforeUnmount(() => $socket.off('crm_quotation_update', onQuotationUpdate))

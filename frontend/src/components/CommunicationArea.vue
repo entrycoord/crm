@@ -22,7 +22,18 @@
         :label="__('Reply')"
         :iconLeft="Email2Icon"
         @click="toggleEmailBox()"
-      />
+      >
+        <template v-if="draftCount" #suffix>
+          <Tooltip :text="__('Drafts of this record')">
+            <span
+              class="grid min-w-4 place-items-center rounded-full bg-surface-gray-7 px-1 text-[10px] leading-4 text-ink-white"
+              data-testid="reply-drafts-badge"
+            >
+              {{ draftCount }}
+            </span>
+          </Tooltip>
+        </template>
+      </Button>
       <Button
         variant="ghost"
         :label="__('Comment')"
@@ -51,20 +62,7 @@
         disabled: emailEmpty,
       }"
       :scheduleSend="scheduleEmail"
-      :discardButtonProps="{
-        onClick: async () => {
-          await deleteAttachedFiles()
-          showEmailBox = false
-          newEmailEditor.resetSubject()
-          newEmailEditor.resetSignature()
-          newEmailEditor.toEmails = doc.email ? [doc.email] : []
-          newEmailEditor.ccEmails = []
-          newEmailEditor.bccEmails = []
-          newEmailEditor.cc = false
-          newEmailEditor.bcc = false
-          newEmail = ''
-        },
-      }"
+      :discardButtonProps="{ onClick: discardEmail }"
       :editable="showEmailBox"
       :height="clampedEditorHeight"
       :doctype="doctype"
@@ -115,8 +113,14 @@ import { createDialog } from '@/utils/dialogs'
 import { usersStore } from '@/stores/users'
 import { useStorage, useWindowSize } from '@vueuse/core'
 import { useTelemetry } from '@framework/ui/telemetry'
-import { call, toast } from 'frappe-ui'
-import { ref, watch, computed } from 'vue'
+import { call, toast, Tooltip } from 'frappe-ui'
+import { ref, watch, computed, nextTick, onBeforeUnmount, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
+import { useRecordDrafts } from '@/email-drafts/useRecordDrafts'
+import {
+  emailDraftsEnabled,
+  loadEmailDraftConfig,
+} from '@/email-drafts/useEmailDraftConfig'
 import { withoutSignature } from '@/utils/emailSignature'
 
 const props = defineProps({
@@ -283,10 +287,13 @@ async function sendComment() {
   }
 }
 
-async function deleteAttachedFiles() {
+// `only`: the names of the files that may be deleted (the ones this session uploaded); the others stay on the record.
+// Without it every attached file goes, as it always did.
+async function deleteAttachedFiles(only = null) {
   if (!attachments.value || attachments.value.length === 0) return
 
   const deletePromises = attachments.value.map(async (file) => {
+    if (only && !only.has(file.name)) return
     try {
       await call('frappe.client.delete', {
         doctype: 'File',
@@ -304,6 +311,8 @@ async function deleteAttachedFiles() {
 
 async function submitEmail() {
   if (emailBlocked.value) return
+  // the box is about to be hidden and emptied: from now on it must not save, whatever it shows
+  newEmailEditor.value?.drafts.beforeSend()
   showEmailBox.value = false
   // toast.promise returns the toast id (not the promise), so await the send
   // itself — otherwise the reload below fires before the email is committed and
@@ -338,6 +347,7 @@ function scheduleEmail(sendAfter, label, confirmed) {
 }
 
 async function confirmSchedule(sendAfter, label) {
+  newEmailEditor.value?.drafts.beforeSend()
   showEmailBox.value = false
   const scheduling = sendMail(sendAfter)
   toast.promise(scheduling, {
@@ -352,15 +362,20 @@ async function confirmSchedule(sendAfter, label) {
 
 // Clears the draft and refreshes the timeline once the email is saved
 async function afterSend(sending) {
+  const drafts = newEmailEditor.value?.drafts
   try {
     await sending
   } catch {
+    // the text is still in the box: its draft is live again
+    drafts?.afterSendFailure()
     return false
   }
   newEmail.value = ''
   attachments.value = []
   newEmailEditor.value?.resetSubject()
   newEmailEditor.value?.resetSignature()
+  // sent first, deleted after: a failing delete is a warning, the draft stays (no silent retry)
+  drafts?.afterSendSuccess()
   reload.value = true
   emit('scroll')
   return true
@@ -391,6 +406,8 @@ function toggleEmailBox() {
   if (showCommentBox.value) {
     showCommentBox.value = false
   }
+  // hiding the box keeps the draft: save what was typed without waiting for the idle timer
+  if (showEmailBox.value) newEmailEditor.value?.drafts.flush()
   showEmailBox.value = !showEmailBox.value
 }
 
@@ -404,7 +421,10 @@ function toggleCommentBox() {
 // Callable from outside (e.g. the command palette); setting the exposed ref
 // from a parent doesn't write through to .value, so open via a method.
 function openCommentBox() {
-  if (showEmailBox.value) showEmailBox.value = false
+  if (showEmailBox.value) {
+    newEmailEditor.value?.drafts.flush()
+    showEmailBox.value = false
+  }
   showCommentBox.value = true
 }
 
@@ -412,6 +432,61 @@ function openEmailBox() {
   if (showCommentBox.value) showCommentBox.value = false
   showEmailBox.value = true
 }
+
+// Discard removes the saved draft too (after asking) and the files this session uploaded for it; with drafts off it
+// deletes every attached file, as it always did
+async function discardEmail() {
+  const editor = newEmailEditor.value
+  if (!(await editor.drafts.discard())) return
+  await deleteAttachedFiles(
+    editor.drafts.active.value ? editor.uploadedHere : null,
+  )
+  showEmailBox.value = false
+  editor.resetSubject()
+  editor.resetSignature()
+  editor.toEmails = doc.value.email ? [doc.value.email] : []
+  editor.ccEmails = []
+  editor.bccEmails = []
+  editor.cc = false
+  editor.bcc = false
+  newEmail.value = ''
+}
+
+// Drafts of this record (and, on a deal, of its lead): the badge of the Reply button
+const route = useRoute()
+const recordDrafts = useRecordDrafts(props.doctype, String(doc.value.name))
+const draftCount = computed(() =>
+  emailDraftsEnabled.value ? recordDrafts.items.length : 0,
+)
+loadEmailDraftConfig().then(() => {
+  if (emailDraftsEnabled.value) recordDrafts.reload()
+})
+watch(emailDraftsEnabled, (on) => on && recordDrafts.reload())
+
+// "My drafts" opens a record with `?draft=<name>`: the box opens and the draft loads. The page may replace this
+// component while it settles (a tab change), so the link is only taken off the address once a component that is
+// still there has opened the draft.
+let leaving = false
+onBeforeUnmount(() => (leaving = true))
+async function openDraftFromLink() {
+  const name = route.query.draft
+  if (!name) return
+  await loadEmailDraftConfig()
+  if (leaving) return
+  if (emailDraftsEnabled.value) {
+    openEmailBox()
+    await nextTick()
+    if (leaving) return
+    await newEmailEditor.value?.drafts.resume(String(name))
+    if (leaving) return
+  }
+  // off the address without a navigation: a route change would rebuild the whole record page (and this box)
+  const address = new URL(window.location.href)
+  address.searchParams.delete('draft')
+  window.history.replaceState(window.history.state, '', address)
+}
+onMounted(openDraftFromLink)
+watch(() => route.query.draft, openDraftFromLink)
 
 const hasDraft = computed(
   () => !!attachments.value.length || !isContentEmpty(newEmail.value),

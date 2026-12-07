@@ -23,6 +23,19 @@
   "calls_and_contacts_section",
   "prefill_call_log",
   "show_contact_labels",
+  "lead_copy_section",
+  "enable_lead_copy",
+  "lead_copy_fields",
+  "email_drafts_section",
+  "enable_email_drafts",
+  "email_draft_autosave",
+  "email_draft_autosave_seconds",
+  "column_break_email_drafts",
+  "email_draft_retention_days",
+  "email_draft_expiry_warning_days",
+  "email_draft_notify_section",
+  "email_draft_notify_roles",
+  "email_draft_notify_users",
   "currency_tab",
   "currency",
   "exchange_rate_provider_section",
@@ -228,12 +241,99 @@
    "fieldtype": "Check",
    "hidden": 1,
    "label": "Setup Completed"
+  },
+  {
+   "fieldname": "lead_copy_section",
+   "fieldtype": "Section Break",
+   "label": "Copying a Lead"
+  },
+  {
+   "default": "0",
+   "description": "Adds a Copy action to the lead page. A copy starts with its own status and carries no history; it is marked with the lead it was copied from.",
+   "fieldname": "enable_lead_copy",
+   "fieldtype": "Check",
+   "label": "Allow Copying a Lead"
+  },
+  {
+   "depends_on": "enable_lead_copy",
+   "description": "Fields of the lead the Copy dialog asks about (for example the product variant); all other fields are copied as they are.",
+   "fieldname": "lead_copy_fields",
+   "fieldtype": "Table",
+   "label": "Fields Asked When Copying",
+   "options": "CRM Lead Copy Field"
+  },
+  {
+   "fieldname": "email_drafts_section",
+   "fieldtype": "Section Break",
+   "label": "Email Drafts"
+  },
+  {
+   "default": "0",
+   "description": "Users can save an email as a draft on the server, list the drafts of a lead or deal and continue them on any computer. Off: the email box only keeps its text in the browser, as before.",
+   "fieldname": "enable_email_drafts",
+   "fieldtype": "Check",
+   "label": "Enable Email Drafts"
+  },
+  {
+   "default": "1",
+   "depends_on": "enable_email_drafts",
+   "fieldname": "email_draft_autosave",
+   "fieldtype": "Check",
+   "label": "Save Drafts Automatically"
+  },
+  {
+   "default": "5",
+   "depends_on": "eval:doc.enable_email_drafts && doc.email_draft_autosave",
+   "description": "Idle time before the email box saves the draft.",
+   "fieldname": "email_draft_autosave_seconds",
+   "fieldtype": "Select",
+   "label": "Auto-save After (Seconds)",
+   "options": "5\n10\n30\n60"
+  },
+  {
+   "fieldname": "column_break_email_drafts",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "90",
+   "depends_on": "enable_email_drafts",
+   "description": "A draft that was not changed for this many days is deleted. 0 keeps drafts for ever. Empty drafts are deleted after one day.",
+   "fieldname": "email_draft_retention_days",
+   "fieldtype": "Int",
+   "label": "Keep Drafts For (Days)"
+  },
+  {
+   "default": "14",
+   "depends_on": "eval:doc.enable_email_drafts && doc.email_draft_retention_days > 0",
+   "description": "Drafts that will be deleted within this many days are marked in the list, and the people below are told. A draft is only deleted after it was warned about on an earlier day. 0 = no warning period.",
+   "fieldname": "email_draft_expiry_warning_days",
+   "fieldtype": "Int",
+   "label": "Warn Before Deletion (Days)"
+  },
+  {
+   "depends_on": "enable_email_drafts",
+   "fieldname": "email_draft_notify_section",
+   "fieldtype": "Section Break",
+   "label": "Who Is Told About the Cleanup"
+  },
+  {
+   "description": "Roles and users who get one summary of the daily draft cleanup. When a cleanup fails and nobody is named here, the System Managers are told.",
+   "fieldname": "email_draft_notify_roles",
+   "fieldtype": "Table MultiSelect",
+   "label": "Notify Roles",
+   "options": "CRM Email Draft Notify Role"
+  },
+  {
+   "fieldname": "email_draft_notify_users",
+   "fieldtype": "Table MultiSelect",
+   "label": "Notify Users",
+   "options": "CRM Email Draft Notify User"
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-09-28 07:10:34.454744",
+ "modified": "2026-12-08 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "FCRM",
  "name": "FCRM Settings",

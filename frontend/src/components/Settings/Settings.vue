@@ -90,6 +90,8 @@ import WorkflowAutomationPage from '@/components/Settings/WorkflowAutomations/Wo
 import EmailTemplatePage from '@/components/Settings/EmailTemplate/EmailTemplatePage.vue'
 import TelephonyPage from '@/components/Settings/Telephony/TelephonyPage.vue'
 import EmailConfig from '@/components/Settings/EmailConfig.vue'
+import EmailDraftSettings from '@/components/Settings/EmailDraftSettings.vue'
+import LucideFilePenLine from '~icons/lucide/file-pen-line'
 import Icon from '@/components/Icon.vue'
 import { usersStore } from '@/stores/users'
 import {
@@ -101,6 +103,7 @@ import { isWhatsappInstalled } from '@/composables/whatsapp'
 import ExtensionSettingsPage from '@/components/Settings/ExtensionSettingsPage.vue'
 import { readSettingsPages } from '@/extensions/settingsPages'
 import { addExtensionPages, visibleTabs } from '@/extensions/settingsTabs'
+import { settingsPageAllowed } from '@/extensions/settingsAccess'
 import { Dialog, Avatar, SidebarItem } from 'frappe-ui'
 import { ref, markRaw, computed, watch, h, nextTick } from 'vue'
 import AssignmentRulePage from './AssignmentRules/AssignmentRulePage.vue'
@@ -191,16 +194,12 @@ const tabs = computed(() => {
           component: markRaw(BrandSettings),
         },
         {
-          // everybody sees the statuses; only managers can change them (the page
-          // is read-only for the others and the server checks again)
           key: 'Statuses',
           label: __('Statuses'),
           icon: LucideTags,
           component: markRaw(StatusSettings),
-          visibleToAll: true,
         },
       ],
-      condition: () => isManager(),
     },
     {
       id: 'user-management',
@@ -211,24 +210,20 @@ const tabs = computed(() => {
           label: __('Users'),
           icon: 'user',
           component: markRaw(Users),
-          condition: () => isManager(),
         },
         {
           key: 'Invite User',
           label: __('Invite User'),
           icon: 'user-plus',
           component: markRaw(InviteUserPage),
-          condition: () => isManager(),
         },
         {
           key: 'Sales Hierarchy',
           label: __('Sales Hierarchy'),
           icon: LucideNetwork,
           component: markRaw(Hierarchy),
-          condition: () => isManager(),
         },
       ],
-      condition: () => isManager(),
     },
     {
       id: 'email',
@@ -239,13 +234,18 @@ const tabs = computed(() => {
           label: __('Accounts'),
           icon: Email2Icon,
           component: markRaw(EmailConfig),
-          condition: () => isManager(),
         },
         {
           key: 'Templates',
           label: __('Templates'),
           icon: EmailTemplateIcon,
           component: markRaw(EmailTemplatePage),
+        },
+        {
+          key: 'Drafts',
+          label: __('Drafts'),
+          icon: LucideFilePenLine,
+          component: markRaw(EmailDraftSettings),
         },
       ],
     },
@@ -285,7 +285,6 @@ const tabs = computed(() => {
           icon: markRaw(LucideZap),
         },
       ],
-      condition: () => isManager(),
     },
     {
       id: 'customization',
@@ -298,7 +297,6 @@ const tabs = computed(() => {
           icon: 'house',
         },
       ],
-      condition: () => isManager(),
     },
     {
       id: 'integrations',
@@ -315,21 +313,19 @@ const tabs = computed(() => {
           label: __('WhatsApp'),
           icon: WhatsAppIcon,
           component: markRaw(WhatsAppSettings),
-          condition: () => isWhatsappInstalled.value && isManager(),
+          condition: () => isWhatsappInstalled.value,
         },
         {
           key: 'ERPNext',
           label: __('ERPNext'),
           icon: ERPNextIcon,
           component: markRaw(ERPNextSettings),
-          condition: () => isManager(),
         },
         {
           key: 'Lead Syncing',
           label: __('Lead Syncing'),
           icon: 'refresh-cw',
           component: markRaw(LeadSyncSourcePage),
-          condition: () => isManager(),
         },
       ],
     },
@@ -342,7 +338,9 @@ const tabs = computed(() => {
     label: __,
   })
 
-  return visibleTabs(_tabs)
+  // Users without manager rights see no page but their own (plan Q6); the server decides
+  // from the permissions behind each page, the role check is only the fallback
+  return visibleTabs(_tabs, (key) => settingsPageAllowed(key, isManager))
 })
 
 const activeTab = ref(tabs.value[0].items[0])

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   layoutDialogActions,
   normalizeDialogAction,
@@ -7,6 +7,27 @@ import {
 
 const make = (actions) => actions.map((a, i) => normalizeDialogAction(a, i))
 const labels = (group) => group.map((a) => a.label)
+
+describe('normalizeDialogAction disabled', () => {
+  it('a function is evaluated on the data it is given', () => {
+    const action = { label: 'Save', disabled: (data) => !data.note }
+    expect(normalizeDialogAction(action, 0, { note: '' }).disabled).toBe(true)
+    expect(normalizeDialogAction(action, 0, { note: 'x' }).disabled).toBe(false)
+    expect(normalizeDialogAction(action, 0).disabled).toBe(true)
+  })
+
+  it('a function that throws leaves the action enabled', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const action = {
+      label: 'Save',
+      disabled: () => {
+        throw new Error('x')
+      },
+    }
+    expect(normalizeDialogAction(action, 0, {}).disabled).toBe(false)
+    warn.mockRestore()
+  })
+})
 
 describe('normalizeDialogAction', () => {
   it('keeps old actions working: label, variant, theme, icon', () => {

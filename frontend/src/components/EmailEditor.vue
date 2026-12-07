@@ -7,8 +7,14 @@
     :editable="editable"
     :upload-function="(file) => uploadFile(file, doctype, modelValue.name)"
   >
-    <div class="relative w-full">
+    <div class="relative w-full" @keydown.capture="onDraftKeydown">
       <div class="flex flex-col gap-3">
+        <!-- Draft notices: a conflict, a failing save, the other drafts of the record -->
+        <EmailDraftBar
+          :drafts="drafts"
+          :composer-empty="isContentEmpty(content)"
+          @open-list="showDraftsModal = true"
+        />
         <div
           v-if="from.length"
           class="mx-4 flex items-center gap-2 border-t pt-2.5 h-10"
@@ -24,13 +30,14 @@
           />
         </div>
         <div
-          class="mx-4 flex items-center gap-2 max-sm:flex-wrap"
+          class="mx-4 flex flex-wrap items-center gap-2"
+          data-testid="composer-recipients"
           :class="from.length ? '' : 'border-t pt-2.5'"
         >
           <span class="text-xs text-ink-gray-4 mr-2">{{ __('TO') }}:</span>
           <EmailMultiSelect
             v-model="toEmails"
-            class="min-w-0 flex-1 max-sm:min-w-[10rem]"
+            class="min-w-40 flex-1"
             variant="ghost"
             :validate="validateEmail"
             :fetchContacts="true"
@@ -38,7 +45,7 @@
               (value) => __('{0} is an invalid email address', [value])
             "
           />
-          <div class="flex shrink-0 gap-1.5 max-sm:ml-auto">
+          <div class="flex shrink-0 gap-1.5">
             <Button
               iconLeft="lucide-copy"
               :label="__('CC')"
@@ -63,12 +70,12 @@
             />
           </div>
         </div>
-        <div v-if="cc" class="mx-4 flex items-center gap-2">
+        <div v-if="cc" class="mx-4 flex min-w-0 items-center gap-2">
           <span class="text-xs text-ink-gray-4">{{ __('CC') }}:</span>
           <EmailMultiSelect
             ref="ccInput"
             v-model="ccEmails"
-            class="flex-1"
+            class="min-w-0 flex-1"
             variant="ghost"
             :fetchContacts="true"
             :validate="validateEmail"
@@ -77,12 +84,12 @@
             "
           />
         </div>
-        <div v-if="bcc" class="mx-4 flex items-center gap-2">
+        <div v-if="bcc" class="mx-4 flex min-w-0 items-center gap-2">
           <span class="text-xs text-ink-gray-4">{{ __('BCC') }}:</span>
           <EmailMultiSelect
             ref="bccInput"
             v-model="bccEmails"
-            class="flex-1"
+            class="min-w-0 flex-1"
             variant="ghost"
             :fetchContacts="true"
             :validate="validateEmail"
@@ -186,21 +193,40 @@
             </template>
           </AttachmentItem>
         </div>
-        <div
-          class="flex justify-between gap-2 overflow-hidden border-t px-4 py-2.5 max-sm:flex-col"
-        >
-          <div class="flex min-w-0 items-center gap-1 overflow-x-auto">
+        <div class="flex flex-wrap justify-between gap-2 border-t px-4 py-2.5">
+          <div
+            class="flex min-w-0 flex-1 basis-64 flex-wrap items-center gap-1"
+            data-testid="composer-toolbar"
+          >
             <Button
               :tooltip="__('Insert Email Template')"
               variant="ghost"
               :icon="EmailTemplateIcon"
               @click="showEmailTemplateSelectorModal = true"
             />
+            <Tooltip v-if="drafts.active.value" :text="__('Drafts')">
+              <span class="relative inline-flex">
+                <Button
+                  variant="ghost"
+                  :icon="LucideFilePenLine"
+                  :aria-label="__('Drafts')"
+                  data-testid="email-drafts-button"
+                  @click="showDraftsModal = true"
+                />
+                <span
+                  v-if="drafts.otherDrafts.value"
+                  class="pointer-events-none absolute end-0 top-0 grid min-w-3.5 place-items-center rounded-full bg-surface-gray-7 px-1 text-[10px] leading-3.5 text-ink-white"
+                  data-testid="email-drafts-badge"
+                >
+                  {{ drafts.otherDrafts.value }}
+                </span>
+              </span>
+            </Tooltip>
             <FileUploader
               :doctype="doctype"
               :docname="modelValue.name"
               private
-              @success="(f) => attachments.push(f)"
+              @success="onUploaded"
             >
               <template #default="{ openFileSelector }">
                 <Button
@@ -211,7 +237,7 @@
                 />
               </template>
             </FileUploader>
-            <EditorFixedMenu :items="fullToolbar" />
+            <EditorFixedMenu :items="fullToolbar" class="min-w-0 flex-wrap" />
             <IconPicker
               v-model="emoji"
               @update:modelValue="() => appendEmoji()"
@@ -224,6 +250,24 @@
             </IconPicker>
           </div>
           <div class="flex shrink-0 items-center justify-end space-x-2">
+            <EmailDraftStatus
+              v-if="drafts.active.value"
+              :indicator="drafts.indicator.value"
+            />
+            <Tooltip
+              v-if="drafts.active.value"
+              :text="
+                isMac ? __('Save draft (⌘ + S)') : __('Save draft (Ctrl + S)')
+              "
+            >
+              <Button
+                icon="lucide-save"
+                :aria-label="__('Save draft')"
+                data-testid="email-draft-save"
+                :loading="drafts.state.value.status === 'saving'"
+                @click="drafts.saveNow()"
+              />
+            </Tooltip>
             <Button
               iconLeft="lucide-x"
               v-bind="discardButtonProps || {}"
@@ -258,6 +302,11 @@
     :doctype="doctype"
     @apply="applyEmailTemplate"
   />
+  <EmailDraftsModal
+    v-if="drafts.active.value"
+    v-model="showDraftsModal"
+    :drafts="drafts"
+  />
 </template>
 
 <script setup>
@@ -274,7 +323,20 @@ import {
   fullToolbar,
   uploadFile,
 } from '@/components/editor/config'
-import { Checkbox, FileUploader, call, FormControl } from 'frappe-ui'
+import EmailDraftBar from '@/email-drafts/EmailDraftBar.vue'
+import EmailDraftStatus from '@/email-drafts/EmailDraftStatus.vue'
+import EmailDraftsModal from '@/email-drafts/EmailDraftsModal.vue'
+import { emptySnapshot } from '@/email-drafts/emailDraftCore'
+import { useEmailDraft } from '@/email-drafts/useEmailDraft'
+import { loadEmailDraftConfig } from '@/email-drafts/useEmailDraftConfig'
+import {
+  Checkbox,
+  FileUploader,
+  Tooltip,
+  call,
+  FormControl,
+  toast,
+} from 'frappe-ui'
 import {
   Editor,
   EditorContent,
@@ -284,7 +346,12 @@ import {
 import { useTelemetry } from '@framework/ui/telemetry'
 import { useDocument } from '@/data/document'
 import { isMobileView } from '@/composables/settings'
-import { validateEmail, submitShortcutLabel } from '@/utils'
+import {
+  validateEmail,
+  submitShortcutLabel,
+  isContentEmpty,
+  isMac,
+} from '@/utils'
 import {
   SUBJECT_CHOICE,
   continuesThread,
@@ -294,7 +361,8 @@ import {
   subjectOf,
 } from '@/utils/emailThreading'
 import Paragraph from '@tiptap/extension-paragraph'
-import { ref, computed, nextTick, inject, watch } from 'vue'
+import { ref, computed, nextTick, inject, onBeforeUnmount, watch } from 'vue'
+import LucideFilePenLine from '~icons/lucide/file-pen-line'
 
 const props = defineProps({
   placeholder: { type: String, default: null },
@@ -646,7 +714,198 @@ function toggleBCC() {
   if (bcc.value) nextTick(() => bccInput.value.setFocus())
 }
 
+// ─── Email drafts ─────────────────────────────────────────────
+// Off unless the settings switch them on (Settings > Email > Drafts); then the box saves itself on the server and
+// keeps a copy in this browser. Off, it behaves as it always did.
+const showDraftsModal = ref(false)
+// Files the paperclip uploaded in this session: the only ones Discard deletes
+const uploadedHere = new Set()
+loadEmailDraftConfig()
+
+function onUploaded(file) {
+  attachments.value.push(file)
+  uploadedHere.add(file.name)
+}
+
+// How the subject is kept in a draft: the answered email decides between "thread" and "new thread"; the picked text
+// only needs saving when it is not the one the picker offers by itself
+function draftSubjectMode() {
+  const choice = subjectChoice.value
+  if (choice === SUBJECT_CHOICE.DEFAULT) return 'default'
+  if (choice === SUBJECT_CHOICE.REPLY) return 'thread'
+  return inReplyTo.value ? 'custom' : 'new_thread'
+}
+
+function currentSnapshot() {
+  return {
+    content: content.value || '',
+    to: [...toEmails.value],
+    cc: [...ccEmails.value],
+    bcc: [...bccEmails.value],
+    sender: fromEmail.value || '',
+    signatureMode: signatureMode.value,
+    attachments: attachments.value.map((file) => ({
+      name: file.name,
+      file_name: file.file_name,
+      file_url: file.file_url,
+      is_private: file.is_private,
+    })),
+    subject: subject.value,
+    subjectMode: draftSubjectMode(),
+    inReplyTo: inReplyTo.value || '',
+    emailTemplate: emailTemplate.value || '',
+  }
+}
+
+// The sender a draft wants; it is taken when it is still one of the user's outgoing accounts, else the default stays
+// and the person is told
+const pendingSender = ref('')
+watch(
+  [from, pendingSender, () => user.doc],
+  () => {
+    const wanted = pendingSender.value
+    if (!wanted || !user.doc) return
+    pendingSender.value = ''
+    if (from.value.some((f) => f.value === wanted)) {
+      fromEmail.value = wanted
+    } else if (from.value.length) {
+      toast.warning(
+        __(
+          'The sender address of this draft is no longer available; the default is used.',
+        ),
+      )
+    }
+  },
+  { immediate: true },
+)
+
+// The subject and thread of a draft; a missing thread is a new thread (the server said so with a warning)
+function applyDraftSubject(snapshot) {
+  if (snapshot.subjectMode === 'default') return resetSubject()
+  if (snapshot.subjectMode === 'thread' && snapshot.inReplyTo) {
+    thread.value = {
+      name: snapshot.inReplyTo,
+      subject: stripReplyPrefix(snapshot.subject),
+    }
+    threadPinned.value = true
+    pickedSubject.value = null
+    customSubject.value = ''
+    newThread.value = false
+    templateSubject.value = ''
+    return
+  }
+  restoreSubject({
+    subject: snapshot.subject,
+    inReplyTo: snapshot.subjectMode === 'new_thread' ? '' : snapshot.inReplyTo,
+  })
+}
+
+// Everything but the text, from a local copy or a draft. Recipients stay as they are when the draft has none.
+function applySnapshotParts(snapshot) {
+  if (snapshot.to.length || snapshot.cc.length || snapshot.bcc.length) {
+    toEmails.value = [...snapshot.to]
+    ccEmails.value = [...snapshot.cc]
+    bccEmails.value = [...snapshot.bcc]
+    cc.value = ccEmails.value.length > 0
+    bcc.value = bccEmails.value.length > 0
+  }
+  // the sender can only be checked once the user's email accounts are loaded
+  if (snapshot.sender) pendingSender.value = snapshot.sender
+  signatureMode.value = snapshot.signatureMode
+  emailTemplate.value = snapshot.emailTemplate || ''
+  attachments.value = snapshot.attachments.map((file) => ({ ...file }))
+  applyDraftSubject(snapshot)
+}
+
+async function applySnapshot({ snapshot }) {
+  content.value = snapshot.content
+  toEmails.value = modelValue.value.email ? [modelValue.value.email] : []
+  ccEmails.value = []
+  bccEmails.value = []
+  cc.value = false
+  bcc.value = false
+  applySnapshotParts(snapshot)
+  await nextTick()
+  editor.value?.commands.focus('start')
+}
+
+async function resetBlank() {
+  const blank = emptySnapshot()
+  content.value = ''
+  toEmails.value = modelValue.value.email ? [modelValue.value.email] : []
+  ccEmails.value = [...blank.cc]
+  bccEmails.value = [...blank.bcc]
+  cc.value = false
+  bcc.value = false
+  attachments.value = []
+  resetSignature()
+  resetSubject()
+  editor.value?.commands.focus('start')
+}
+
+// The setting was switched on after this box opened: bring back the rest of the local copy, if the text is as it was
+function restoreLate(record) {
+  if ((content.value || '') === record.snapshot.content) {
+    applySnapshotParts(record.snapshot)
+  }
+}
+
+const drafts = useEmailDraft({
+  doctype: props.doctype,
+  name: String(modelValue.value?.name),
+  getSnapshot: currentSnapshot,
+  applySnapshot,
+  resetBlank,
+  restoreLate,
+})
+
+// The browser's copy of the whole box (recipients, subject, ...), user-scoped. The text itself also lives in the
+// storage of CommunicationArea, which works with drafts off.
+const localCopy = drafts.active.value ? drafts.readLocal() : null
+if (localCopy) {
+  if ((content.value || '') === localCopy.snapshot.content) {
+    applySnapshotParts(localCopy.snapshot)
+  }
+}
+if (drafts.active.value) drafts.activate(localCopy)
+
+function onDraftKeydown(event) {
+  if (
+    (event.metaKey || event.ctrlKey) &&
+    event.key.toLowerCase() === 's' &&
+    drafts.active.value
+  ) {
+    event.preventDefault()
+    drafts.saveNow()
+  }
+}
+
+// Every change of what a draft keeps: the local copy now, the server soon
+watch(
+  [
+    content,
+    toEmails,
+    ccEmails,
+    bccEmails,
+    signatureMode,
+    emailTemplate,
+    attachments,
+    fromEmail,
+    subject,
+    inReplyTo,
+  ],
+  () => drafts.notifyChanged(),
+  { deep: true },
+)
+
+onBeforeUnmount(() => {
+  // the record is being left (or the tab switched): one last save, then the engine stops
+  drafts.flush().finally(() => drafts.dispose())
+})
+
 defineExpose({
+  drafts,
+  uploadedHere,
   editor,
   showEmailTemplateSelectorModal,
   openTemplateSelector,

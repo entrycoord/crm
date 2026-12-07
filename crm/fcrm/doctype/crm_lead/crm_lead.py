@@ -15,6 +15,7 @@ from crm.fcrm.doctype.crm_status_change_log.crm_status_change_log import (
 	add_status_change_log,
 )
 from crm.fcrm.doctype.utils import add_or_remove_lost_reason_section_in_sidepanel
+from crm.integrations.erpnext.lead_quotations import carry_quotations_to_deal, check_accepted_quotation
 
 LEAD_DEAL_FIELD_MAP = {"lead_owner": "deal_owner"}
 
@@ -37,6 +38,7 @@ class CRMLead(Document):
 		annual_revenue: DF.Currency
 		communication_status: DF.Link | None
 		converted: DF.Check
+		copied_from: DF.Link | None
 		email: DF.Data | None
 		facebook_form_id: DF.Data | None
 		facebook_lead_id: DF.Data | None
@@ -107,10 +109,12 @@ class CRMLead(Document):
 				self.share_with_agent(self.lead_owner)
 			self.assign_agent(self.lead_owner)
 
-		# Auto-enrich a new Lead from its website (best-effort, background job).
-		from crm.domain_enrichment.tasks import auto_enrich_on_create
+		# Auto-enrich a new Lead from its website (best-effort, background job); a copy has the
+		# enriched data of its source already.
+		if not self.flags.in_copy:
+			from crm.domain_enrichment.tasks import auto_enrich_on_create
 
-		auto_enrich_on_create(self)
+			auto_enrich_on_create(self)
 
 	def before_save(self):
 		self.apply_sla()
@@ -569,12 +573,30 @@ def convert_to_deal(
 	if frappe.get_cached_value("CRM Lead Status", lead.status, "type") == "Lost":
 		frappe.throw(_("Cannot convert a lead with status {0}").format(lead.status))
 
+	deal, accepted_quotation = split_accepted_quotation(lead.name, deal)
 	contact = lead.create_contact(existing_contact, False)
 	organization = lead.create_organization(existing_organization)
 	new_deal = lead.create_deal(contact, organization, deal)
+	carry_quotations_to_deal(lead.name, new_deal, accepted_quotation)
 	mark_converted(lead)
 	emit_lead_converted(lead, new_deal, contact, organization)
 	return new_deal
+
+
+def split_accepted_quotation(lead: str, deal: str | dict | None):
+	"""The deal values without `accepted_quotation`, and that quotation if the user chose one.
+
+	`accepted_quotation` of the deal values is the quotation of the lead that was accepted. The deal gets
+	it (with the price snapshot) when the quotations are carried over, not as a plain field value; a wrong
+	pick stops the conversion before anything is created.
+	"""
+	if isinstance(deal, str):
+		deal = frappe.parse_json(deal)
+	if not isinstance(deal, dict) or not deal.get("accepted_quotation"):
+		return deal, None
+	deal = dict(deal)
+	requested = check_accepted_quotation(lead, deal.pop("accepted_quotation"))
+	return deal, requested
 
 
 def validate_conversion_access(lead: str, doc: Document | None = None):

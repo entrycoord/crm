@@ -15,7 +15,8 @@ from crm.automation.events import HAS_AUTOMATION_ENGINE
 from crm.telemetry import capture
 from crm.utils.boot_extensions import collect_boot_extensions
 from crm.utils.head_stylesheets import collect_head_stylesheets
-from crm.utils.settings_pages import collect_settings_pages
+from crm.utils.record_tabs import collect_record_tabs
+from crm.utils.settings_pages import collect_settings_access, collect_settings_pages
 
 no_cache = 1
 
@@ -100,14 +101,20 @@ def get_boot():
 		}
 	)
 
+	boot["settings_access"] = collect_settings_access()
+
 	# Other apps contribute extra boot data (e.g. sidebar entries) through the
 	# `crm_boot_extensions` hook; a broken extension is logged and skipped.
 	extensions = collect_boot_extensions(frappe.get_hooks("crm_boot_extensions"))
-	# Settings pages of other apps (`crm_settings_pages` hook), filtered by the user's roles.
+	# Settings pages of other apps (`crm_settings_pages` hook), filtered by the user's permissions.
 	# Without any page the key stays absent and the Settings dialog is exactly the stock one.
 	settings_pages = collect_settings_pages(frappe.get_hooks("crm_settings_pages"), frappe.get_roles())
 	if settings_pages:
 		extensions["settings_pages"] = settings_pages
+	# Extra tabs of the Lead and Deal pages (`crm_record_tabs` hook); absent without registrations.
+	record_tabs = collect_record_tabs(frappe.get_hooks("crm_record_tabs"), frappe.get_roles())
+	if record_tabs:
+		extensions["record_tabs"] = record_tabs
 	boot["extensions"] = {**(boot.get("extensions") or {}), **extensions}
 	return boot
 

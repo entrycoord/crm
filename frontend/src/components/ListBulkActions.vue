@@ -37,7 +37,9 @@ import { setupListCustomizations } from '@/utils'
 import { globalStore } from '@/stores/global'
 import { useTelemetry } from '@framework/ui/telemetry'
 import { call, toast } from 'frappe-ui'
-import { createToast, scriptToast } from '@/utils/scriptToast'
+import { listScriptHelpers } from '@/utils/listScriptHelpers'
+import { resolveButtonIcon } from '@/utils/buttonIcons'
+import { spriteIcon } from '@/utils/spriteIcon'
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -169,6 +171,7 @@ function bulkActions(selections, unselectAll) {
   if (!props.options.hideEdit) {
     actions.push({
       label: __('Edit'),
+      icon: spriteIcon('lucide-pencil'),
       onClick: () => editValues(selections, unselectAll),
     })
   }
@@ -176,6 +179,7 @@ function bulkActions(selections, unselectAll) {
   if (!props.options.hideDelete) {
     actions.push({
       label: __('Delete'),
+      icon: spriteIcon('lucide-trash-2'),
       onClick: () => deleteValues(selections, unselectAll),
     })
   }
@@ -183,10 +187,12 @@ function bulkActions(selections, unselectAll) {
   if (!props.options.hideAssign) {
     actions.push({
       label: __('Assign To'),
+      icon: spriteIcon('lucide-user-plus'),
       onClick: () => assignValues(selections, unselectAll),
     })
     actions.push({
       label: __('Clear Assignment'),
+      icon: spriteIcon('lucide-user-x'),
       onClick: () => clearAssignments(selections, unselectAll),
     })
   }
@@ -194,6 +200,7 @@ function bulkActions(selections, unselectAll) {
   if (props.doctype === 'CRM Lead') {
     actions.push({
       label: __('Convert to Deal'),
+      icon: spriteIcon('lucide-arrow-right-left'),
       onClick: () => convertToDeal(selections, unselectAll),
     })
   }
@@ -201,16 +208,16 @@ function bulkActions(selections, unselectAll) {
   customBulkActions.value.forEach((action) => {
     actions.push({
       label: __(action.label),
+      icon: spriteIcon(resolveButtonIcon(action.icon, action.label)),
       onClick: () =>
         action.onClick({
           list: list.value,
           selections,
           unselectAll,
           call,
-          createToast,
-          toast: scriptToast,
           $dialog,
           router,
+          ...listScriptHelpers(),
         }),
     })
   })
@@ -237,6 +244,7 @@ onMounted(async () => {
     $dialog,
     $socket,
     router,
+    ...listScriptHelpers(),
   })
   customBulkActions.value =
     customization?.bulkActions || list.value?.data?.bulkActions || []

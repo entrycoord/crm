@@ -7,9 +7,11 @@ import frappe
 from frappe import _
 from frappe.custom.doctype.property_setter.property_setter import delete_property_setter, make_property_setter
 from frappe.model.document import Document
+from frappe.utils import cint
 
 from crm.demo.api import create_demo_data
 from crm.install import after_install
+from crm.utils.lead_copy import validate_configured_fields as validate_lead_copy_fields
 
 
 class FCRMSettings(Document):
@@ -23,6 +25,13 @@ class FCRMSettings(Document):
 		from frappe.types import DF
 
 		from crm.fcrm.doctype.crm_dropdown_item.crm_dropdown_item import CRMDropdownItem
+		from crm.fcrm.doctype.crm_email_draft_notify_role.crm_email_draft_notify_role import (
+			CRMEmailDraftNotifyRole,
+		)
+		from crm.fcrm.doctype.crm_email_draft_notify_user.crm_email_draft_notify_user import (
+			CRMEmailDraftNotifyUser,
+		)
+		from crm.fcrm.doctype.crm_lead_copy_field.crm_lead_copy_field import CRMLeadCopyField
 
 		access_key: DF.Data | None
 		all_day_event_notifications: DF.Table[EventNotifications]
@@ -34,10 +43,19 @@ class FCRMSettings(Document):
 		currency: DF.Link | None
 		default_calendar_view: DF.Literal["Daily", "Weekly", "Monthly"]
 		dropdown_items: DF.Table[CRMDropdownItem]
+		email_draft_autosave: DF.Check
+		email_draft_autosave_seconds: DF.Literal["5", "10", "30", "60"]
+		email_draft_expiry_warning_days: DF.Int
+		email_draft_notify_roles: DF.TableMultiSelect[CRMEmailDraftNotifyRole]
+		email_draft_notify_users: DF.TableMultiSelect[CRMEmailDraftNotifyUser]
+		email_draft_retention_days: DF.Int
+		enable_email_drafts: DF.Check
 		enable_forecasting: DF.Check
+		enable_lead_copy: DF.Check
 		event_notifications: DF.Table[EventNotifications]
 		expose_recipients: DF.Check
 		favicon: DF.Attach | None
+		lead_copy_fields: DF.Table[CRMLeadCopyField]
 		prefill_call_log: DF.Check
 		service_provider: DF.Literal[
 			"frankfurter.app", "fawazahmed-exchange-api", "exchangerate.host", "exchangerate-api"
@@ -59,6 +77,17 @@ class FCRMSettings(Document):
 		self.do_not_allow_to_delete_if_standard()
 		self.setup_forecasting()
 		self.make_currency_read_only()
+		before = self.get_doc_before_save()
+		validate_lead_copy_fields(self.lead_copy_fields, before.get("lead_copy_fields") if before else None)
+		self.validate_email_drafts()
+
+	def validate_email_drafts(self):
+		retention = cint(self.get("email_draft_retention_days"))
+		warning = cint(self.get("email_draft_expiry_warning_days"))
+		if retention < 0 or warning < 0:
+			frappe.throw(_("Draft retention and warning days cannot be negative."))
+		if retention and warning >= retention:
+			frappe.throw(_("The warning period of drafts must be shorter than the time they are kept."))
 
 	def do_not_allow_to_delete_if_standard(self):
 		if not self.has_value_changed("dropdown_items"):

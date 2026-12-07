@@ -32,8 +32,12 @@ export const fieldLayoutDialogs = ref([])
  * @param {string}   [options.size] - Dialog size (default 'xl')
  * @param {Array}    [options.actions] - Custom action buttons (overrides onSubmit)
  * @param {string}   [options.actionsLayout] - Layout of the custom action buttons (see formDialogActions.js; unknown = 'row')
+ *                       An action's `disabled` may be a function of the current data: `disabled: (data) => !data.note`
  * @param {Function} [options.onSubmit] - Called with data on submit (before close). Throw to stay open.
  * @param {Function} [options.onCancel] - Called when dialog is cancelled/closed
+ * @param {Function} [options.confirmClose] - `(data, dialog) => boolean | Promise<boolean>`, asked before X / Escape / outside click / Cancel close the dialog; `false` keeps it open (e.g. after asking about unsaved input). No hook, or a hook that throws, = it closes. Not asked when an action calls `close()`
+ * @param {Function} [options.onChange] - `({ fieldname, value, previous, data, dialog })` after the user changed a field; a field may also carry its own `onChange`. Values set through `dialog.setValues` do not fire it
+ * @param {Function} [options.onOpen] - `(dialog)` once, when the dialog is shown. `dialog`: `getData()`, `setValues(obj)`, `setError(text)`, `update({ title, fields, tabs, actions, actionsLayout, submitLabel, cancelLabel })`, `close(result)`; the same handle is passed to action handlers as `dialog`
  * @param {string}   [options.submitLabel] - Label for the default Submit button (default 'Submit')
  * @param {string}   [options.cancelLabel] - If provided, shows a Cancel button with this label
  * @returns {Promise<object|null>}

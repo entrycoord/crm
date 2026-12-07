@@ -304,6 +304,67 @@
                   />
                 </div>
               </div>
+              <div
+                v-if="erpnextCRMSettingsResource.isERPNextInstalled.data"
+                class="flex items-center justify-between py-3 px-2 gap-4"
+              >
+                <div class="flex flex-col min-w-0">
+                  <div
+                    v-truncate-tip
+                    class="text-p-base-medium text-ink-gray-7 truncate"
+                  >
+                    {{ __('Quotations belong to') }}
+                  </div>
+                  <div class="text-p-sm text-ink-gray-5">
+                    {{
+                      __(
+                        'Where quotations are made and listed: on the deal (default), on the lead, or on both.',
+                      )
+                    }}
+                  </div>
+                </div>
+                <div class="w-48 shrink-0">
+                  <FormControl
+                    v-model="erpnextCRMSettingsResource.doc.quotation_parent"
+                    type="select"
+                    :options="quotationParentOptions"
+                  />
+                </div>
+              </div>
+              <div
+                v-if="
+                  erpnextCRMSettingsResource.isERPNextInstalled.data &&
+                  erpnextCRMSettingsResource.doc.quotation_parent &&
+                  erpnextCRMSettingsResource.doc.quotation_parent !== 'Deal'
+                "
+                class="flex min-w-0 flex-col gap-3 py-3 px-2"
+                data-testid="quotation-carry-notify"
+              >
+                <div class="flex min-w-0 flex-col">
+                  <div class="text-p-base-medium text-ink-gray-7">
+                    {{ __('Who is told when quotations are not carried over') }}
+                  </div>
+                  <div class="text-p-sm text-ink-gray-5">
+                    {{
+                      __(
+                        'When converting a lead the quotations move to the new deal. If that fails, the conversion still finishes and these people get a notification with the reason. Nobody named: only the Error Log and a comment on the deal.',
+                      )
+                    }}
+                  </div>
+                </div>
+                <MultiSelect
+                  v-model="carryNotifyRoles"
+                  :options="carryRoleOptions"
+                  :label="__('Roles')"
+                  :placeholder="__('Choose roles')"
+                />
+                <MultiSelect
+                  v-model="carryNotifyUsers"
+                  :options="carryUserOptions"
+                  :label="__('Users')"
+                  :placeholder="__('Choose users')"
+                />
+              </div>
               <div class="h-px border-t border-outline-elevation-2" />
               <div
                 v-if="
@@ -483,13 +544,16 @@ import {
   createResource,
   FormControl,
   LoadingIndicator,
+  MultiSelect,
   Switch,
+  call,
   toast,
 } from 'frappe-ui'
 import SettingsLayoutBase from '@/components/Layouts/SettingsLayoutBase.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Link from '../Controls/Link.vue'
 import { globalStore } from '@/stores/global'
+import { reloadQuotationGates } from '@/composables/erpnext'
 import { formatDate } from '@/utils'
 import { useTelemetry } from '@framework/ui/telemetry'
 
@@ -533,6 +597,71 @@ const erpnextCRMSettingsResource = createDocumentResource({
 
 const activeSettingsTab = ref('general')
 const activeProductSyncLogTab = ref('products')
+
+const quotationParentOptions = [
+  { label: __('Deal'), value: 'Deal' },
+  { label: __('Lead'), value: 'Lead' },
+  { label: __('Lead and Deal'), value: 'Both' },
+]
+
+// The people told when the quotations of a lead are not carried over to its deal: picked, never typed
+const carryNotifyRoles = computed({
+  get: () =>
+    (erpnextCRMSettingsResource.doc?.quotation_carry_notify_roles || []).map(
+      (row) => row.role,
+    ),
+  set: (roles) => {
+    erpnextCRMSettingsResource.doc.quotation_carry_notify_roles = roles.map(
+      (role) => ({ role }),
+    )
+  },
+})
+const carryNotifyUsers = computed({
+  get: () =>
+    (erpnextCRMSettingsResource.doc?.quotation_carry_notify_users || []).map(
+      (row) => row.user,
+    ),
+  set: (users) => {
+    erpnextCRMSettingsResource.doc.quotation_carry_notify_users = users.map(
+      (user) => ({ user }),
+    )
+  },
+})
+const carryChoices = ref({ roles: [], users: [] })
+
+// A saved name that no longer exists keeps a row of its own, so it can be removed
+function withSaved(options, saved) {
+  const known = new Set(options.map((option) => option.value))
+  return [
+    ...saved
+      .filter((value) => !known.has(value))
+      .map((value) => ({ label: value, value })),
+    ...options,
+  ]
+}
+const carryRoleOptions = computed(() =>
+  withSaved(
+    carryChoices.value.roles.map((role) => ({ label: __(role), value: role })),
+    carryNotifyRoles.value,
+  ),
+)
+const carryUserOptions = computed(() =>
+  withSaved(
+    carryChoices.value.users.map((user) => ({
+      label: user.full_name ? `${user.full_name} (${user.name})` : user.name,
+      value: user.name,
+    })),
+    carryNotifyUsers.value,
+  ),
+)
+
+async function loadCarryChoices() {
+  try {
+    carryChoices.value = await call('crm.api.email_draft.get_notify_choices')
+  } catch (error) {
+    console.warn('The roles and users to pick from could not be read', error)
+  }
+}
 
 const settingsTabs = [
   { name: 'general', label: 'General Settings' },
@@ -639,9 +768,18 @@ const isDirty = computed(() => {
     'create_customer_on_status_change',
     'deal_status',
     'sync_products',
+    'quotation_parent',
   ]
 
-  return fields.some((field) => oldData[field] !== newData[field])
+  const people = (data, key, column) =>
+    JSON.stringify((data[key] || []).map((row) => row[column]))
+  return (
+    fields.some((field) => oldData[field] !== newData[field]) ||
+    people(oldData, 'quotation_carry_notify_roles', 'role') !==
+      people(newData, 'quotation_carry_notify_roles', 'role') ||
+    people(oldData, 'quotation_carry_notify_users', 'user') !==
+      people(newData, 'quotation_carry_notify_users', 'user')
+  )
 })
 
 const saveSettings = async () => {
@@ -655,6 +793,15 @@ const saveSettings = async () => {
       create_customer_on_status_change:
         erpnextCRMSettingsResource.doc.create_customer_on_status_change,
       sync_products: erpnextCRMSettingsResource.doc.sync_products,
+      quotation_parent: erpnextCRMSettingsResource.isERPNextInstalled.data
+        ? erpnextCRMSettingsResource.doc.quotation_parent || 'Deal'
+        : 'Deal',
+      quotation_carry_notify_roles: carryNotifyRoles.value.map((role) => ({
+        role,
+      })),
+      quotation_carry_notify_users: carryNotifyUsers.value.map((user) => ({
+        user,
+      })),
       erpnext_company: erpnextCRMSettingsResource.doc.erpnext_company,
       deal_status: erpnextCRMSettingsResource.doc.deal_status,
       erpnext_site_url: erpnextCRMSettingsResource.doc.erpnext_site_url,
@@ -667,6 +814,7 @@ const saveSettings = async () => {
           await erpnextCRMSettingsResource.getExternalCompanies.submit()
         }
         await erpnextCRMSettingsResource.get.reload()
+        reloadQuotationGates()
       },
     },
   )
@@ -837,6 +985,7 @@ function updateFields(fields, value, options) {
 onMounted(async () => {
   // Call APIs one after another to avoid race conditions
   await erpnextCRMSettingsResource.get.submit()
+  loadCarryChoices()
   await erpnextCRMSettingsResource.isERPNextInstalled.submit(null, {
     onSuccess: (data) => {
       if (

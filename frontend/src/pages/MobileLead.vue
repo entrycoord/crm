@@ -50,6 +50,7 @@
         v-if="document.actions?.length"
         :actions="document.actions"
       />
+      <CopyLeadButton :lead="leadId" />
       <Tooltip
         :disabled="!isLeadConversionDisabled"
         :text="__('Cannot convert a lost lead to deal')"
@@ -163,6 +164,7 @@ import { getMeta } from '@/stores/meta'
 import { useDocument } from '@/data/document'
 import { isMobileView } from '@/composables/settings'
 import { whatsappEnabled } from '@/composables/whatsapp'
+import { canViewLeadQuotations } from '@/composables/erpnext'
 import { useActiveTabManager } from '@/composables/useActiveTabManager'
 import { useVisitedRecords } from '@/composables/useVisitedRecords'
 import {
@@ -177,6 +179,8 @@ import {
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import ConvertToDealModal from '@/components/Modals/ConvertToDealModal.vue'
+import CopyLeadButton from '@/components/CopyLeadButton.vue'
+import FileTextIcon from '@/components/Icons/FileTextIcon.vue'
 
 const { brand } = getSettings()
 const { $dialog, $socket } = globalStore()
@@ -355,6 +359,13 @@ const tabs = computed(() => {
       label: __('WhatsApp'),
       iconLeft: WhatsAppIcon,
       condition: () => whatsappEnabled.value,
+    },
+    {
+      name: 'Quotations',
+      value: 'quotations',
+      label: __('Quotations'),
+      iconLeft: FileTextIcon,
+      condition: () => canViewLeadQuotations.value,
     },
   ]
   return tabOptions.filter((tab) => (tab.condition ? tab.condition() : true))

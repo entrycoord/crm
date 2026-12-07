@@ -110,6 +110,11 @@ const routes = [
     component: () => import('@/pages/CallLogs.vue'),
   },
   {
+    path: '/drafts',
+    name: 'MyDrafts',
+    component: () => import('@/pages/MyDrafts.vue'),
+  },
+  {
     alias: '/data-import',
     path: '/data-import/view/:viewType?',
     name: 'Data Imports',

@@ -152,6 +152,7 @@ formDialog(options)  // → Promise<object|null>
 | `actions` | `Array` | Custom action buttons. Overrides default Submit and `onSubmit` |
 | `onSubmit` | `Function` | Called with `data` on submit. Throw to stay open. Ignored when `actions` is set |
 | `onCancel` | `Function` | Called when dialog is cancelled/closed (X, overlay, escape) |
+| `confirmClose`, `onChange`, `onOpen` | `Function` | ask before the user closes, react to a changed field, get the dialog handle (`getData`, `setValues`, `setError`, `update`, `close`); see [ui-actions-contract.md](./ui-actions-contract.md) section 1b |
 | `submitLabel` | `string` | Label for the default Submit button. Default: `'Submit'` |
 | `cancelLabel` | `string` | If provided, shows a Cancel button with this label |
 | `actionsLayout` | `string` | `'row'` (default, one wrapping row: secondary left, main action right) or `'column'` (one full-width button per line). See [ui-actions-contract.md](./ui-actions-contract.md) |
@@ -192,8 +193,8 @@ Each action in the `actions` array:
 | `variant` | `string` | `'solid'`, `'subtle'`, `'outline'`, `'ghost'` |
 | `theme` | `string` | `'red'`, `'green'`, `'blue'`, `'orange'`, `'gray'` |
 | `icon` | `string` | lucide icon name, left of the label (default: table icon of the label, else a generic one) |
-| `iconRight`, `iconOnly`, `tooltip`, `align`, `disabled` | | see [ui-actions-contract.md](./ui-actions-contract.md) |
-| `onClick` | `Function` | `({ data, close, validate }) => {}` |
+| `iconRight`, `iconOnly`, `tooltip`, `align`, `disabled` (also `(data) => boolean`) | | see [ui-actions-contract.md](./ui-actions-contract.md) |
+| `onClick` | `Function` | `({ data, close, validate, dialog }) => {}` |
 
 **Action without `onClick`**: uses default behavior (validate → close with data).
 

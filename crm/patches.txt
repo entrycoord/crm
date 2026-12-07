@@ -41,3 +41,4 @@ crm.patches.v1_0.add_data_import_quick_filters
 crm.patches.v1_0.set_email_settings_defaults
 crm.patches.v1_0.set_call_log_and_contact_label_defaults
 crm.patches.v1_0.add_icon_to_erpnext_form_script
+crm.patches.v1_0.set_email_draft_defaults

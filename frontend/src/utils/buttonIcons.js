@@ -18,6 +18,7 @@ export const BUTTON_ICONS = {
   cancel: 'lucide-x',
   capture: 'lucide-camera',
   cc: 'lucide-copy',
+  copy: 'lucide-copy',
   change: 'lucide-pencil',
   'change password': 'lucide-key-round',
   'clear all filters': 'lucide-filter-x',

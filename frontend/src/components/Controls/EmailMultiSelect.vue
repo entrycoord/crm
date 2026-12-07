@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div class="min-w-0">
     <div class="flex flex-wrap gap-1">
       <Button
         v-for="value in values"
@@ -8,10 +8,13 @@
         :label="value"
         theme="gray"
         variant="subtle"
-        :class="{
-          'rounded-4 bg-surface-base hover:!bg-surface-gray-1 focus-visible:ring-outline-gray-4':
-            variant === 'subtle',
-        }"
+        :class="[
+          'max-w-full min-w-0',
+          {
+            'rounded-4 bg-surface-base hover:!bg-surface-gray-1 focus-visible:ring-outline-gray-4':
+              variant === 'subtle',
+          },
+        ]"
         @keydown.delete.capture.stop="removeLastValue"
       >
         <template #suffix>

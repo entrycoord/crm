@@ -231,6 +231,8 @@ async function replyRecipients(email, replyAll, ownAddresses) {
 
 async function reply(email, reply_all = false) {
   emailBox.openEmailBox()
+  // With drafts on, what is open in the box stays behind as its own draft; the reply starts a new one
+  await emailBox.editor?.drafts?.keepBeforeReplace()
   let recipients = await replyRecipients(
     email,
     reply_all,

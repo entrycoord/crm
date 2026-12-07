@@ -37,7 +37,29 @@ def after_install(force=False):
 	create_assignment_rule_custom_fields()
 	add_assignment_rule_property_setters()
 	seed_default_rules_and_mappings()
+	seed_email_draft_defaults()
 	frappe.db.commit()  # persist seeded defaults, also run from restore_defaults  # nosemgrep
+
+
+# Email draft settings whose default is not 0. A Single doctype stores no default until the field is written, so
+# without a row every read returns 0 (autosave off, drafts kept for ever, no warning period) instead of the declared
+# default. The feature itself (`enable_email_drafts`) stays off.
+EMAIL_DRAFT_DEFAULTS = {
+	"email_draft_autosave": 1,
+	"email_draft_autosave_seconds": "5",
+	"email_draft_retention_days": 90,
+	"email_draft_expiry_warning_days": 14,
+}
+
+
+def seed_email_draft_defaults():
+	for fieldname, default in EMAIL_DRAFT_DEFAULTS.items():
+		# frappe.db.exists() cannot be used here: tabSingles has no name column
+		stored = frappe.db.sql(
+			"select 1 from `tabSingles` where doctype = 'FCRM Settings' and field = %s", fieldname
+		)
+		if not stored:
+			frappe.db.set_single_value("FCRM Settings", fieldname, default)
 
 
 def add_default_lead_statuses():

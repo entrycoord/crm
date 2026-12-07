@@ -22,6 +22,7 @@
         :website="doc.website"
         @done="onEnriched"
       />
+      <CopyLeadButton :lead="leadId" />
       <AssignTo v-model="assignees.data" doctype="CRM Lead" :docname="leadId" />
       <Dropdown v-if="doc && document.statuses" :options="statuses" align="end">
         <template #default="{ open }">
@@ -245,6 +246,7 @@
   />
 </template>
 <script setup>
+import { withExtensionTabs } from '@/composables/useRecordTabs'
 import { statusFilterLabel } from '@/components/ConditionsFilter/statusFilter'
 import DeleteLinkedDocModal from '@/components/DeleteLinkedDocModal.vue'
 import ErrorPage from '@/components/ErrorPage.vue'
@@ -273,6 +275,8 @@ import SLASection from '@/components/SLASection.vue'
 import CustomActions from '@/components/CustomActions.vue'
 import ConvertToDealModal from '@/components/Modals/ConvertToDealModal.vue'
 import EnrichFromWebsite from '@/components/EnrichFromWebsite.vue'
+import CopyLeadButton from '@/components/CopyLeadButton.vue'
+import FileTextIcon from '@/components/Icons/FileTextIcon.vue'
 import {
   openWebsite,
   setupCustomizations,
@@ -287,6 +291,7 @@ import { getMeta } from '@/stores/meta'
 import { useDocument } from '@/data/document'
 import { whatsappEnabled } from '@/composables/whatsapp'
 import { callEnabled } from '@/composables/telephony'
+import { canViewLeadQuotations } from '@/composables/erpnext'
 import { useCommandPaletteContext } from '@/composables/useCommandPalette'
 import { flattenCommandActions } from '@/utils/commandPalette'
 import { recordCommands } from '@/components/CommandPalette/recordCommands'
@@ -616,8 +621,18 @@ const tabs = computed(() => {
       iconLeft: WhatsAppIcon,
       condition: () => whatsappEnabled.value,
     },
+    {
+      name: 'Quotations',
+      value: 'quotations',
+      label: __('Quotations'),
+      iconLeft: FileTextIcon,
+      condition: () => canViewLeadQuotations.value,
+    },
   ]
-  return tabOptions.filter((tab) => (tab.condition ? tab.condition() : true))
+  return withExtensionTabs(
+    tabOptions.filter((tab) => (tab.condition ? tab.condition() : true)),
+    'CRM Lead',
+  )
 })
 
 const { activeTab, changeTabTo } = useActiveTabManager(tabs, 'lastLeadTab')

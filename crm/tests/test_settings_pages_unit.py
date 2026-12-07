@@ -1,16 +1,26 @@
 """Isolated checks (stdlib unittest, no bench): the crm_settings_pages hook collector."""
 
 import importlib.util
+import re
 import sys
 import types
 import unittest
 from pathlib import Path
 
 
-def load(attrs: dict):
-	"""Load settings_pages.py with a stub ``frappe`` whose get_attr resolves from ``attrs``."""
+def load(attrs: dict, writable=("FCRM Settings",)):
+	"""Load settings_pages.py with a stub ``frappe`` whose get_attr resolves from ``attrs`` and whose
+	has_permission(doctype, "write") is true for the doctypes in ``writable`` (the "manager" by default).
+	A doctype named "ZZ Broken" raises, as a missing doctype does."""
 	frappe = types.ModuleType("frappe")
 	frappe.logged = []
+
+	def has_permission(doctype, ptype="read", **kwargs):
+		if doctype == "ZZ Broken":
+			raise LookupError("DocType ZZ Broken not found")
+		return ptype == "write" and doctype in writable
+
+	frappe.has_permission = has_permission
 
 	def get_attr(path):
 		value = attrs[path]
@@ -121,17 +131,32 @@ class CollectSettingsPagesTest(unittest.TestCase):
 		self.assertEqual([p["label"] for p in result], ["First"])
 		self.assertEqual(len(frappe.logged), 1)
 
-	def test_default_roles_are_managers(self):
+	def test_without_roles_and_doctype_the_page_is_for_the_settings_managers(self):
 		module, _ = load({"a": lambda: [page()]})
-		self.assertEqual(len(module.collect_settings_pages(["a"], ["Sales Manager"])), 1)
-		self.assertEqual(len(module.collect_settings_pages(["a"], ["System Manager"])), 1)
-		self.assertEqual(module.collect_settings_pages(["a"], ["Sales User", "All"]), [])
-		self.assertEqual(module.collect_settings_pages(["a"], None), [])
+		self.assertEqual(len(module.collect_settings_pages(["a"], ["All"])), 1)
+		nobody, _ = load({"a": lambda: [page()]}, writable=())
+		self.assertEqual(nobody.collect_settings_pages(["a"], ["Sales Manager", "System Manager"]), [])
+
+	def test_a_doctype_makes_the_page_for_whoever_may_write_it(self):
+		descriptor = page(doctype="CRM Lead Status")
+		may, _ = load({"a": lambda: [descriptor]}, writable=("CRM Lead Status",))
+		self.assertEqual(len(may.collect_settings_pages(["a"], [])), 1)
+		may_not, _ = load({"a": lambda: [descriptor]}, writable=("FCRM Settings",))
+		self.assertEqual(may_not.collect_settings_pages(["a"], ["System Manager"]), [])
+
+	def test_a_missing_doctype_hides_the_page_without_breaking_the_boot(self):
+		module, _ = load({"a": lambda: [page(doctype="ZZ Broken"), page(key="other")]})
+		self.assertEqual([p["key"] for p in module.collect_settings_pages(["a"], [])], ["other"])
 
 	def test_explicit_roles_replace_the_default(self):
 		module, _ = load({"a": lambda: [page(roles=["Sales User"])]})
 		self.assertEqual(len(module.collect_settings_pages(["a"], ["Sales User"])), 1)
 		self.assertEqual(module.collect_settings_pages(["a"], ["Sales Manager"]), [])
+
+	def test_a_wrong_doctype_value_is_ignored_with_a_log(self):
+		module, frappe = load({"a": lambda: [page(doctype=5), page(key="ok")]})
+		self.assertEqual([p["key"] for p in module.collect_settings_pages(["a"], [])], ["ok"])
+		self.assertEqual(len(frappe.logged), 1)
 
 	def test_roles_never_leave_the_server(self):
 		module, _ = load({"a": lambda: [page(roles=["Sales User"])]})
@@ -161,6 +186,49 @@ class CollectSettingsPagesTest(unittest.TestCase):
 
 		frappe.log_error = broken_log
 		self.assertEqual(module.collect_settings_pages(["bad"], MANAGER), [])
+
+
+class SettingsAccessTest(unittest.TestCase):
+	def test_a_user_without_write_rights_keeps_only_the_personal_pages(self):
+		module, _ = load({}, writable=())
+		access = module.collect_settings_access()
+		self.assertEqual({key for key, ok in access.items() if ok}, set(module.PERSONAL_PAGES))
+
+	def test_the_settings_manager_opens_the_pages_that_have_no_doctype_of_their_own(self):
+		module, _ = load({}, writable=("FCRM Settings",))
+		access = module.collect_settings_access()
+		for key in ("General", "Brand", "Accounts", "Templates", "Assignment Rules", "Home Actions"):
+			self.assertTrue(access[key], key)
+		self.assertFalse(access["Statuses"])
+		self.assertFalse(access["Users"])
+
+	def test_the_statuses_page_follows_the_write_right_of_either_status_doctype(self):
+		for doctype in ("CRM Lead Status", "CRM Deal Status"):
+			module, _ = load({}, writable=(doctype,))
+			self.assertTrue(module.collect_settings_access()["Statuses"], doctype)
+
+	def test_each_page_with_its_own_doctype_follows_it(self):
+		for key, doctypes in load({})[0].BUILT_IN_PAGE_DOCTYPES.items():
+			module, _ = load({}, writable=doctypes[:1])
+			self.assertTrue(module.collect_settings_access()[key], key)
+
+	def test_a_doctype_that_cannot_be_checked_counts_as_no_and_is_logged(self):
+		module, frappe = load({}, writable=())
+		module.BUILT_IN_PAGE_DOCTYPES["Statuses"] = ("ZZ Broken",)
+		self.assertFalse(module.collect_settings_access()["Statuses"])
+		self.assertTrue(frappe.logged)
+
+	def test_every_page_of_the_dialog_is_known_to_the_server_and_the_browser(self):
+		# Settings.vue lists the built-in pages by key; a page the server does not know would
+		# silently fall back to the role check, so the two lists must stay in step
+		root = Path(__file__).resolve().parents[2] / "frontend" / "src"
+		dialog = (root / "components" / "Settings" / "Settings.vue").read_text()
+		keys = re.findall(r"^\s+key: '([^']+)',", dialog, flags=re.M)
+		module, _ = load({})
+		self.assertEqual(sorted(keys), sorted(module.BUILT_IN_PAGES))
+		browser = (root / "extensions" / "settingsAccess.js").read_text()
+		personal = re.search(r"PERSONAL_SETTINGS_PAGES = \[([^\]]*)\]", browser).group(1)
+		self.assertEqual(re.findall(r"'([^']+)'", personal), list(module.PERSONAL_PAGES))
 
 
 if __name__ == "__main__":

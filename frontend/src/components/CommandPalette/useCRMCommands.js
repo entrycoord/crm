@@ -7,6 +7,7 @@ import { activeSettingsPage, showSettings } from '@/composables/settings'
 import { useBroadcast } from '@/composables/useBroadcast'
 import { useDoctypeModal } from '@/composables/doctypeModal'
 import { isWhatsappInstalled } from '@/composables/whatsapp'
+import { settingsPageAllowed } from '@/extensions/settingsAccess'
 import {
   commandPaletteOpen,
   commandPaletteQuery,
@@ -356,15 +357,15 @@ function settingsCommands(tracked, isManager, whatsappInstalled) {
 }
 
 function settingsChildren(tracked, isManager, whatsappInstalled) {
-  const sections = SETTINGS_SECTIONS.filter(
-    (section) => isManager || !section.manager,
+  // the same rule as the Settings dialog: only the pages the user may open
+  const allowed = (page, section) =>
+    settingsPageAllowed(page, () => isManager || !section.manager)
+  const commands = SETTINGS_SECTIONS.flatMap((section) =>
+    section.pages
+      .filter(([page]) => allowed(page, section))
+      .map(([page, icon]) => settingsChild(page, icon, section.title)),
   )
-  const commands = sections.flatMap((section) =>
-    section.pages.map(([page, icon]) =>
-      settingsChild(page, icon, section.title),
-    ),
-  )
-  if (isManager && whatsappInstalled) {
+  if (whatsappInstalled && allowed('WhatsApp', { manager: true })) {
     commands.push(settingsChild('WhatsApp', 'message-circle', 'Integrations'))
   }
   return commands.map((command) => tracked(command, 'settings'))

@@ -1,14 +1,31 @@
 import { createResource } from 'frappe-ui'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
-// whoever can read ERPNext Quotations sees the deal Quotations tab
-export const canViewQuotations = ref(false)
+const GATES_URL =
+  'crm.fcrm.doctype.erpnext_crm_settings.erpnext_crm_settings.get_quotation_gates'
 
-createResource({
-  url: 'crm.fcrm.doctype.erpnext_crm_settings.erpnext_crm_settings.can_view_quotations',
-  cache: 'Can View Quotations',
+// What the Lead and Deal pages show of the quotation integration: `{ 'CRM Lead': { view, create, problem },
+// 'CRM Deal': { ... } }`. `view` = the Quotations tab (whoever can read ERPNext Quotations), `create` = the
+// Create Quotation button, `problem` = a half-set-up integration the tab says out loud.
+export const quotationGates = ref({})
+
+const gatesResource = createResource({
+  url: GATES_URL,
+  cache: 'Quotation Gates',
   auto: true,
   onSuccess: (data) => {
-    canViewQuotations.value = Boolean(data)
+    quotationGates.value = data || {}
   },
 })
+
+export const canViewQuotations = computed(() =>
+  Boolean(quotationGates.value['CRM Deal']?.view),
+)
+export const canViewLeadQuotations = computed(() =>
+  Boolean(quotationGates.value['CRM Lead']?.view),
+)
+
+// Ask the server again (after the ERPNext settings changed)
+export function reloadQuotationGates() {
+  return gatesResource.reload()
+}

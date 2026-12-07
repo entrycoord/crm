@@ -11,9 +11,21 @@ from frappe.frappeclient import FrappeClient
 from frappe.model.document import Document
 from frappe.utils import get_url_to_form, get_url_to_list
 
+from crm.integrations.erpnext import lead_quotations
+
+LEAD_FORM_SCRIPT_NAME = "Create Quotation from CRM Lead"
+
 
 def _is_erpnext_installed():
 	return "erpnext" in frappe.get_installed_apps()
+
+
+def _party_types(link_filter_value: str) -> list[str]:
+	"""The party types of a stored `quotation_to` link filter (empty when it cannot be read)."""
+	try:
+		return list(json.loads(link_filter_value)[0][3])
+	except (ValueError, IndexError, TypeError):
+		return []
 
 
 def _log_and_throw(message: str, title: str | None = None):
@@ -38,6 +50,12 @@ class ERPNextCRMSettings(Document):
 		from frappe.types import DF
 
 		from crm.fcrm.doctype.crm_product_sync_issue.crm_product_sync_issue import CRMProductSyncIssue
+		from crm.fcrm.doctype.crm_quotation_notify_role.crm_quotation_notify_role import (
+			CRMQuotationNotifyRole,
+		)
+		from crm.fcrm.doctype.crm_quotation_notify_user.crm_quotation_notify_user import (
+			CRMQuotationNotifyUser,
+		)
 
 		api_key: DF.Data | None
 		api_secret: DF.Password | None
@@ -47,6 +65,9 @@ class ERPNextCRMSettings(Document):
 		erpnext_company: DF.Data | None
 		erpnext_site_url: DF.Data | None
 		is_erpnext_in_different_site: DF.Check
+		quotation_carry_notify_roles: DF.TableMultiSelect[CRMQuotationNotifyRole]
+		quotation_carry_notify_users: DF.TableMultiSelect[CRMQuotationNotifyUser]
+		quotation_parent: DF.Literal["Deal", "Lead", "Both"]
 		sync_issues: DF.Table[CRMProductSyncIssue]
 		sync_products: DF.Check
 	# end: auto-generated types
@@ -56,6 +77,7 @@ class ERPNextCRMSettings(Document):
 		was_active = bool(old and old.enabled and not old.is_erpnext_in_different_site)
 		if self.enabled:
 			self.validate_if_erpnext_installed()
+			self.validate_quotation_parent()
 			self.add_quotation_to_option()
 			self.create_custom_fields()
 			self.create_crm_form_script()
@@ -70,17 +92,26 @@ class ERPNextCRMSettings(Document):
 			if not _is_erpnext_installed():
 				frappe.throw(_("ERPNext is not installed in the current site"))
 
+	def validate_quotation_parent(self):
+		if (self.quotation_parent or "Deal") != "Deal" and self.is_erpnext_in_different_site:
+			frappe.throw(_("Quotations on leads need ERPNext installed on this site"))
+
 	def add_quotation_to_option(self):
-		if not self.is_erpnext_in_different_site:
-			if not frappe.db.exists("Property Setter", {"name": "Quotation-quotation_to-link_filters"}):
-				make_property_setter(
-					doctype="Quotation",
-					fieldname="quotation_to",
-					property="link_filters",
-					value='[["DocType","name","in", ["Customer", "Lead", "Prospect", "CRM Deal"]]]',
-					property_type="JSON",
-					validate_fields_for_doctype=False,
-				)
+		if self.is_erpnext_in_different_site:
+			return
+		wanted = lead_quotations.quotation_to_link_filter_value(self)
+		name = "Quotation-quotation_to-link_filters"
+		stored = frappe.db.get_value("Property Setter", name, "value")
+		if stored and set(_party_types(stored)) == set(_party_types(wanted)):
+			return
+		make_property_setter(
+			doctype="Quotation",
+			fieldname="quotation_to",
+			property="link_filters",
+			value=wanted,
+			property_type="JSON",
+			validate_fields_for_doctype=False,
+		)
 
 	def create_custom_fields(self):
 		if not self.is_erpnext_in_different_site:
@@ -142,6 +173,9 @@ class ERPNextCRMSettings(Document):
 					"insert_after": "prospect_name",
 				}
 			]
+		if lead_quotations.scope_includes_lead(self):
+			for doctype, fields in lead_quotations.lead_custom_fields().items():
+				custom_fields.setdefault(doctype, []).extend(fields)
 		_create_custom_fields(custom_fields, ignore_validate=True)
 
 	def create_custom_fields_in_remote_site(self):
@@ -187,6 +221,20 @@ class ERPNextCRMSettings(Document):
 					"dt": "CRM Deal",
 					"view": "Form",
 					"script": script,
+					"enabled": 1,
+					"is_standard": 1,
+				}
+			).insert()
+		if lead_quotations.scope_includes_lead(self) and not frappe.db.exists(
+			"CRM Form Script", LEAD_FORM_SCRIPT_NAME
+		):
+			frappe.get_doc(
+				{
+					"doctype": "CRM Form Script",
+					"name": LEAD_FORM_SCRIPT_NAME,
+					"dt": "CRM Lead",
+					"view": "Form",
+					"script": get_crm_lead_form_script(),
 					"enabled": 1,
 					"is_standard": 1,
 				}
@@ -382,15 +430,25 @@ def _quotation_permission(ptype: str) -> bool:
 
 
 @frappe.whitelist()
-def can_view_quotations():
-	"""Tab gate: whoever can READ ERPNext Quotations sees the deal Quotations tab."""
-	return _quotation_permission("read")
+def can_view_quotations(doctype: str = "CRM Deal"):
+	"""Tab gate: whoever can READ ERPNext Quotations sees the Quotations tab of a Deal (or, if on, a Lead)."""
+	return lead_quotations.gate_for(doctype, "view")
 
 
 @frappe.whitelist()
-def can_create_quotations():
-	"""Create Quotation action gate: whoever can CREATE ERPNext Quotations sees the button."""
-	return _quotation_permission("create")
+def can_create_quotations(doctype: str = "CRM Deal"):
+	"""Create Quotation action gate: whoever can CREATE ERPNext Quotations sees the button.
+
+	A Deal only gets it while quotations belong to Deals (setting `Deal` or `Both`), a Lead only when they
+	belong to Leads.
+	"""
+	return lead_quotations.gate_for(doctype, "create")
+
+
+@frappe.whitelist()
+def get_quotation_gates():
+	"""`{doctype: {view, create, problem}}` for CRM Lead and CRM Deal (see `lead_quotations.get_quotation_gates`)."""
+	return lead_quotations.get_quotation_gates()
 
 
 QUOTATION_LIST_FIELDS = ["name", "status", "grand_total", "currency", "transaction_date", "valid_till"]
@@ -411,17 +469,7 @@ def get_deal_quotations(crm_deal: str):
 		return []
 
 	if not settings.is_erpnext_in_different_site:
-		# get_list (not get_all) so per-document Quotation permissions are enforced.
-		rows = frappe.get_list(
-			"Quotation",
-			filters={"crm_deal": crm_deal},
-			fields=QUOTATION_LIST_FIELDS,
-			order_by="modified desc",
-			limit_page_length=0,
-		)
-		for row in rows:
-			row["url"] = get_url_to_form("Quotation", row["name"])
-		return rows
+		return lead_quotations.get_record_quotations("CRM Deal", crm_deal)
 
 	client = get_erpnext_site_client(settings)
 	try:
@@ -442,17 +490,28 @@ def get_deal_quotations(crm_deal: str):
 	return rows
 
 
+@frappe.whitelist()
+def get_record_quotations(doctype: str, name: str):
+	"""Quotations for the Quotations tab of a CRM Lead or CRM Deal page.
+
+	A Deal on a remote ERPNext site keeps the remote lookup; same-site lists come from `lead_quotations`.
+	"""
+	if doctype == "CRM Deal":
+		return get_deal_quotations(name)
+	if not frappe.get_single("ERPNext CRM Settings").enabled:
+		return []
+	return lead_quotations.get_record_quotations(doctype, name)
+
+
 def notify_deal_quotation_change(doc, method=None):
-	"""Push a realtime event so an open deal's Quotations tab refreshes live (same-site)."""
-	crm_deal = doc.get("crm_deal")
-	if crm_deal:
-		frappe.publish_realtime(
-			"crm_quotation_update",
-			{"crm_deal": crm_deal},
-			doctype="CRM Deal",
-			docname=crm_deal,
-			after_commit=True,
-		)
+	"""Push a realtime event so an open Lead's or Deal's Quotations tab refreshes live (same-site)."""
+	lead_quotations.notify_quotation_change(doc, method)
+
+
+@frappe.whitelist()
+def get_lead_quotation_url(crm_lead: str):
+	"""The ERPNext new-Quotation URL for a lead (the Create Quotation button of the lead page)."""
+	return lead_quotations.get_lead_quotation_url(crm_lead)
 
 
 @frappe.whitelist()
@@ -528,24 +587,13 @@ def create_prospect_in_remote_site(crm_deal, erpnext_crm_settings):
 
 
 @frappe.whitelist()
-def prefill_quotation_items(crm_deal: str):
-	if not frappe.db.exists("CRM Deal", crm_deal):
-		return []
-	deal = frappe.get_doc("CRM Deal", crm_deal)
-	items = []
-	for row in deal.products:
-		item_code = frappe.db.get_value("CRM Product", row.product_code, "erpnext_item_code")
-		if not item_code:
-			continue
-		items.append(
-			{
-				"item_code": item_code,
-				"qty": row.qty or 1,
-				"price_list_rate": row.rate or 0,
-				"discount_percentage": row.discount_percentage or 0,
-			}
-		)
-	return items
+def prefill_quotation_items(crm_deal: str | None = None, crm_lead: str | None = None):
+	"""Quotation lines from the product table of the deal (or, for a lead quotation, of the lead)."""
+	if crm_deal:
+		return lead_quotations.prefill_items_from_products("CRM Deal", crm_deal)
+	if crm_lead:
+		return lead_quotations.prefill_items_from_products("CRM Lead", crm_lead)
+	return []
 
 
 def get_primary_contact(crm_deal):
@@ -774,6 +822,43 @@ def get_crm_form_script():
 		}).catch((e) => {
 			toast.error(e.messages[0] || __("Error while fetching customer link from ERPNext. Check error log in ERPNext for more details"));
 		});
+	}
+}
+"""
+
+
+def get_crm_lead_form_script():
+	"""The Create Quotation action of the Lead page (the Deal one is `get_crm_form_script`)."""
+	return """class CRMLead {
+	onLoad() {
+		if (this.doc.__newDocument) return
+		this.doc.trigger('setActions')
+	}
+	setActions() {
+		// Create Quotation button, only while quotations belong to leads and the user can create ERPNext Quotations
+		call("crm.fcrm.doctype.erpnext_crm_settings.erpnext_crm_settings.can_create_quotations", {
+			doctype: "CRM Lead"
+		}).then((canCreate) => {
+			if (!canCreate) return
+			this.actions.push({
+				label: __("Create Quotation"),
+				icon: "lucide-file-text",
+				onClick: () => {
+					call(
+						"crm.fcrm.doctype.erpnext_crm_settings.erpnext_crm_settings.get_lead_quotation_url",
+						{ crm_lead: this.doc.name }
+					).then((quotation_url) => {
+						if (quotation_url) {
+							window.open(quotation_url, '_blank');
+						} else {
+							toast.error(__("Error while creating quotation in ERPNext"));
+						}
+					}).catch((e) => {
+						toast.error(e.messages[0] || __("Error while creating quotation in ERPNext. Check error log in ERPNext for more details"));
+					});
+				}
+			})
+		})
 	}
 }
 """

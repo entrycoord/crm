@@ -1,5 +1,5 @@
 // Contract between the CRM (host) and the bundles that other apps load into it
-// (Settings pages today, record tabs later). Pure constants, no imports, so tests,
+// (Settings pages and record tabs). Pure constants, no imports, so tests,
 // the guard and the docs can read them without loading the SPA.
 // Documentation: ./README.md
 
@@ -49,3 +49,8 @@ export const SETTINGS_GROUPS = [
 ]
 export const DEFAULT_SETTINGS_GROUP = 'customization'
 export const DEFAULT_SETTINGS_ICON = 'puzzle'
+
+// Doctypes whose record page can take extra tabs (hook `crm_record_tabs`) and the icon of a tab
+// that names none (same list as the server).
+export const RECORD_TAB_DOCTYPES = ['CRM Lead', 'CRM Deal']
+export const DEFAULT_RECORD_TAB_ICON = 'puzzle'

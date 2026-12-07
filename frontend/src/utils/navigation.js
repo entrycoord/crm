@@ -5,7 +5,9 @@ import NoteIcon from '@/components/Icons/NoteIcon.vue'
 import OrganizationsIcon from '@/components/Icons/OrganizationsIcon.vue'
 import PhoneIcon from '@/components/Icons/PhoneIcon.vue'
 import TaskIcon from '@/components/Icons/TaskIcon.vue'
+import LucideFilePenLine from '~icons/lucide/file-pen-line'
 import LucideLayoutDashboard from '~icons/lucide/layout-dashboard'
+import { emailDraftsEnabled } from '@/email-drafts/useEmailDraftConfig'
 import router from '@/router'
 
 export const navigationItems = [
@@ -22,10 +24,20 @@ export const navigationItems = [
   { label: 'Notes', icon: NoteIcon, route: 'Notes' },
   { label: 'Tasks', icon: TaskIcon, route: 'Tasks' },
   { label: 'Call Logs', icon: PhoneIcon, route: 'Call Logs' },
+  // only while email drafts are switched on (Settings > Email > Drafts)
+  {
+    label: 'My Drafts',
+    icon: LucideFilePenLine,
+    route: 'MyDrafts',
+    visible: () => emailDraftsEnabled.value,
+  },
 ]
 
 export function getNavigationItems({ mobile = false } = {}) {
   return navigationItems.filter(
-    (item) => router.hasRoute(item.route) && (!mobile || !item.desktopOnly),
+    (item) =>
+      router.hasRoute(item.route) &&
+      (!mobile || !item.desktopOnly) &&
+      (!item.visible || item.visible()),
   )
 }

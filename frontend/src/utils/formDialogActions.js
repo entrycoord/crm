@@ -1,4 +1,5 @@
 import { resolveButtonIcon } from '@/utils/buttonIcons'
+import { resolveDisabled } from '@/utils/formDialogHooks'
 
 // The button row of formDialog (see .pi/feats/form-scripting/ui-actions-contract.md).
 // Pure functions: the dialog component only renders what they return.
@@ -9,8 +10,9 @@ export const ACTIONS_LAYOUTS = ['row', 'column']
 /**
  * One action as the dialog renders it. Every key besides `label` is optional.
  * The icon is never empty: the author's, else the table icon of the label, else a fallback.
+ * `disabled` may be a function of the current dialog `data`.
  */
-export function normalizeDialogAction(action, index) {
+export function normalizeDialogAction(action, index, data = {}) {
   const source = action && typeof action === 'object' ? action : {}
   const label = typeof source.label === 'string' ? source.label : ''
   const iconOnly = Boolean(source.iconOnly)
@@ -25,7 +27,7 @@ export function normalizeDialogAction(action, index) {
     tooltip: source.tooltip || (iconOnly ? label : undefined),
     iconOnly,
     align: ACTION_ALIGNS.includes(source.align) ? source.align : 'right',
-    disabled: Boolean(source.disabled),
+    disabled: resolveDisabled(source.disabled, data),
   }
 }
 

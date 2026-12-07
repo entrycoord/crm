@@ -16,7 +16,12 @@
             />
           </template>
         </TextInput>
-        <Button :label="__('Create')" icon-left="lucide-plus" @click="create" />
+        <Button
+          v-if="canCreate"
+          :label="__('Create')"
+          icon-left="lucide-plus"
+          @click="create"
+        />
       </div>
       <div
         v-if="filteredTemplates.length"
@@ -57,6 +62,7 @@
             {{ __('No Templates Found') }}
           </div>
           <Button
+            v-if="canCreate"
             iconLeft="lucide-plus"
             :label="__('Create New')"
             class="mt-4"
@@ -73,6 +79,8 @@ import { showSettings, activeSettingsPage } from '@/composables/settings'
 import { useBroadcast } from '@/composables/useBroadcast'
 import { createListResource } from 'frappe-ui'
 import { sanitizeHTML } from '@/utils'
+import { settingsPageAllowed } from '@/extensions/settingsAccess'
+import { usersStore } from '@/stores/users'
 import { ref, computed, nextTick, watch, onMounted } from 'vue'
 
 const props = defineProps({
@@ -80,6 +88,9 @@ const props = defineProps({
 })
 
 const show = defineModel({ type: Boolean })
+// Templates are made on the Templates settings page; whoever cannot open it is not offered the way there
+const { isManager } = usersStore()
+const canCreate = settingsPageAllowed('Templates', isManager)
 const searchInput = ref('')
 
 const emit = defineEmits(['apply'])

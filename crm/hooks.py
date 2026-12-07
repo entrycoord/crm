@@ -143,6 +143,7 @@ permission_query_conditions = {
 	"CRM Lead": "crm.permissions.org_hierarchy.get_lead_permission_query_conditions",
 	"CRM Deal": "crm.permissions.org_hierarchy.get_deal_permission_query_conditions",
 	"CRM Notification": "crm.fcrm.doctype.crm_notification.crm_notification.get_permission_query_conditions",
+	"CRM Email Draft": "crm.fcrm.doctype.crm_email_draft.crm_email_draft.permission_query",
 	"CRM Enrichment Run": "crm.domain_enrichment.doctype.crm_enrichment_run.crm_enrichment_run.get_permission_query_conditions",
 }
 
@@ -150,6 +151,7 @@ has_permission = {
 	"CRM Lead": "crm.permissions.org_hierarchy.has_lead_permission",
 	"CRM Deal": "crm.permissions.org_hierarchy.has_deal_permission",
 	"CRM Notification": "crm.fcrm.doctype.crm_notification.crm_notification.has_permission",
+	"CRM Email Draft": "crm.fcrm.doctype.crm_email_draft.crm_email_draft.has_permission",
 	"CRM Enrichment Run": "crm.domain_enrichment.doctype.crm_enrichment_run.crm_enrichment_run.has_permission",
 }
 
@@ -295,9 +297,15 @@ doc_events = {
 			"crm.fcrm.doctype.erpnext_crm_settings.erpnext_crm_settings.create_customer_in_erpnext",
 			"crm.automation.events.on_deal_update",
 		],
+		# email drafts never block deleting a deal, and follow its rename
+		"on_trash": ["crm.extends.email_draft.on_record_trash"],
+		"after_rename": ["crm.extends.email_draft.on_record_rename"],
 	},
 	"CRM Lead": {
 		"on_update": ["crm.automation.events.on_lead_update"],
+		# email drafts never block deleting a lead, and follow its rename
+		"on_trash": ["crm.extends.email_draft.on_record_trash"],
+		"after_rename": ["crm.extends.email_draft.on_record_rename"],
 	},
 	"CRM Lead Status": {
 		"after_insert": ["crm.utils.status_views.status_inserted"],
@@ -346,6 +354,7 @@ doc_events = {
 		],
 	},
 	"Quotation": {
+		"validate": ["crm.integrations.erpnext.lead_quotations.set_lead_quotation_party"],
 		"after_insert": [
 			"crm.fcrm.doctype.erpnext_crm_settings.erpnext_crm_settings.notify_deal_quotation_change"
 		],
@@ -391,6 +400,7 @@ scheduler_events = {
 	"daily": [
 		"crm.fcrm.doctype.crm_invitation.crm_invitation.expire_invitations",
 		"crm.fcrm.doctype.crm_view_settings.crm_view_settings.clear_old_versions",
+		"crm.extends.email_draft.cleanup_expired_drafts",
 	],
 	"daily_long": ["crm.lead_syncing.background_sync.sync_leads_from_sources_daily"],
 	"hourly_long": ["crm.lead_syncing.background_sync.sync_leads_from_sources_hourly"],
@@ -410,9 +420,11 @@ before_tests = "crm.tests.before_tests"
 # Overriding Methods
 # ------------------------------
 #
-# override_whitelisted_methods = {
-# "frappe.desk.doctype.event.event.get_events": "crm.event.get_events"
-# }
+# ERPNext's get_party_details fails for a CRM Lead (the quotation form asks it when the party is chosen);
+# the replacement only answers for a lead and passes every other party type to ERPNext unchanged.
+override_whitelisted_methods = {
+	"erpnext.accounts.party.get_party_details": "crm.integrations.erpnext.lead_quotations.get_party_details",
+}
 #
 # each overriding function accepts a `data` argument;
 # generated from the base implementation of the doctype dashboard,

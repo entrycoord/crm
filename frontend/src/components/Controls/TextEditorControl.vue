@@ -11,7 +11,7 @@
     <EditorFixedMenu
       v-if="fixedMenu && !disabled"
       :items="toolbar"
-      class="w-full overflow-x-auto rounded-t-6 border border-outline-gray-2 p-1"
+      class="w-full min-w-0 flex-wrap rounded-t-6 border border-outline-gray-2 p-1"
     />
     <EditorBubbleMenu v-if="bubbleMenu" :items="bubbleToolbar" />
     <EditorContent :class="editorClasses" />

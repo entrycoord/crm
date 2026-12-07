@@ -3,12 +3,11 @@
 
 """Server side of the Statuses page of the CRM Settings (Lead and Deal statuses).
 
-Who may change what is decided twice, and both must agree:
-
-* the **role**: only the managers (`MANAGER_ROLES`) use this API to change anything; everybody
-  with read access to the status doctype may read the list (the page is read-only for them)
-* the **DocPerm** of the status doctype (create / write / delete): this API never bypasses it, so
-  a site that took the right away from Sales Manager is respected here too
+Who may change what is decided by the **permissions of the status doctype** (create / write /
+delete, i.e. its DocPerm or Custom DocPerm) and nothing else: no role name is built in. This API
+never bypasses them, so a site that took a right away from a role (client data: Custom DocPerm) is
+respected here, in the Desk and over REST alike. A user who may write the doctype is a "manager" of
+the statuses; everybody with read access may read the list.
 
 Deleting or renaming a status through the Desk or REST is not blocked by this module (that is
 the DocPerm's job); what has to follow a rename, a merge or a delete is done in doc hooks
@@ -30,8 +29,6 @@ from frappe.utils import cint
 from crm.api.status_realtime import publish_statuses_updated
 from crm.api.where_used import get_where_used
 from crm.utils.status_views import reconcile_views, status_order, status_order_by
-
-MANAGER_ROLES = ("System Manager", "Sales Manager")
 
 # Types a new record may start in: the first status of the list is what CRM gives to a new record
 STARTING_TYPES_EXCLUDED = ("Won", "Lost")
@@ -65,14 +62,15 @@ def _kind(doctype: str) -> dict:
 	return kind
 
 
-def is_manager() -> bool:
-	return bool(set(frappe.get_roles()) & set(MANAGER_ROLES))
+def is_manager(doctype: str) -> bool:
+	"""A manager of the statuses is whoever may write the status doctype."""
+	return bool(frappe.has_permission(doctype, "write"))
 
 
 def _require_manager(doctype: str, *ptypes: str):
-	"""Role first (a clear message), then the DocPerm of the doctype for every right needed."""
+	"""The user must be a manager (write right, with a clear message) and hold every right needed."""
 	_kind(doctype)
-	if not is_manager():
+	if not is_manager(doctype):
 		frappe.throw(_("Only managers can change statuses."), frappe.PermissionError)
 	for ptype in ptypes:
 		frappe.has_permission(doctype, ptype, throw=True)
@@ -137,7 +135,7 @@ def get_statuses(doctype: str) -> dict:
 	record, also the ones a Sales User cannot open."""
 	kind = _kind(doctype)
 	frappe.has_permission(doctype, "read", throw=True)
-	manager = is_manager()
+	manager = is_manager(doctype)
 
 	fields = ["name", "color", "type", "position"]
 	if kind["has_probability"]:

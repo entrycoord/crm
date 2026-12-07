@@ -38,8 +38,10 @@ describe('referenceDoctypeLabel', () => {
     expect(referenceDoctypeLabel(undefined, t)).toBeUndefined()
   })
   it('is used by the mobile notification list', () => {
-    expect(mobileNotification).toContain('referenceDoctypeLabel(n.reference_doctype)')
-    expect(mobileNotification).not.toContain("[n.reference_doctype]")
+    expect(mobileNotification).toContain(
+      'referenceDoctypeLabel(n.reference_doctype)',
+    )
+    expect(mobileNotification).not.toContain('[n.reference_doctype]')
   })
 })
 
@@ -53,10 +55,16 @@ describe('EmptyState layout', () => {
   }
   it('centres the title and keeps a readable minimum width', () => {
     const { el } = render({ name: 'Emails', title: 'Nem található e-mail' })
-    const title = [...el.querySelectorAll('span')].find((s) => s.textContent.includes('Nem található'))
+    const title = [...el.querySelectorAll('span')].find((s) =>
+      s.textContent.includes('Nem található'),
+    )
     expect(title.className).toContain('text-center')
-    expect(el.firstElementChild.firstElementChild.className).toContain('min-w-[16rem]')
-    expect(el.firstElementChild.firstElementChild.className).toContain('max-w-full')
+    expect(el.firstElementChild.firstElementChild.className).toContain(
+      'min-w-[16rem]',
+    )
+    expect(el.firstElementChild.firstElementChild.className).toContain(
+      'max-w-full',
+    )
   })
   it('keeps the desktop width classes', () => {
     expect(render({ name: 'x' }).el.innerHTML).toContain('w-4/12')
@@ -80,12 +88,14 @@ describe('header layout survives long translated labels', () => {
   })
   it('dashboard edit buttons collapse to icons on phones, labels stay on desktop', () => {
     expect(dashboard).toContain("headerButton(__('Chart'), 'lucide-plus')")
-    expect(dashboard).toContain("headerButton(__('Reset to Default'), LucideUndo2)")
+    expect(dashboard).toContain(
+      "headerButton(__('Reset to Default'), LucideUndo2)",
+    )
     expect(dashboard).toContain("{ icon, tooltip: label, 'aria-label': label }")
     expect(dashboard).toContain('{ label, iconLeft: icon }')
     // Cancel / Save keep their labels
-    expect(dashboard).toContain(":label=\"__('Cancel')\"")
-    expect(dashboard).toContain(":label=\"__('Save')\"")
+    expect(dashboard).toContain(':label="__(\'Cancel\')"')
+    expect(dashboard).toContain(':label="__(\'Save\')"')
   })
   it('dashboard filters wrap and use the full width on phones', () => {
     expect(dashboard).toContain('flex flex-wrap items-center gap-x-4 gap-y-2')
@@ -105,21 +115,38 @@ describe('mobile-only responsive classes', () => {
   it.each([
     ['EmailEditor', emailEditor],
     ['CommentBox', commentBox],
-  ])('%s editor action row stacks below the toolbar on phones', (_, source) => {
-    expect(source).toContain('max-sm:flex-col')
-    expect(source).toContain('flex min-w-0 items-center gap-1 overflow-x-auto')
-    expect(source).toContain('flex shrink-0 items-center justify-end space-x-2')
-    expect(source).toContain('isMobileView')
-    expect(source).not.toContain('sm:mt-0')
-  })
+  ])(
+    '%s editor action row wraps below the toolbar instead of scrolling',
+    (_, source) => {
+      // the toolbar wraps onto more rows (no sideways scroll); the send buttons drop under it when narrow
+      expect(source).toContain('flex flex-wrap justify-between gap-2 border-t')
+      expect(source).toContain(
+        'flex min-w-0 flex-1 basis-64 flex-wrap items-center gap-1',
+      )
+      expect(source).toContain('data-testid="composer-toolbar"')
+      expect(source).toContain(
+        '<EditorFixedMenu :items="fullToolbar" class="min-w-0 flex-wrap" />',
+      )
+      expect(source).not.toContain('overflow-x-auto')
+      expect(source).not.toContain('overflow-hidden')
+      expect(source).toContain(
+        'flex shrink-0 items-center justify-end space-x-2',
+      )
+      expect(source).toContain('isMobileView')
+      expect(source).not.toContain('sm:mt-0')
+    },
+  )
   it('email recipients row wraps Cc/Bcc instead of overflowing', () => {
-    expect(emailEditor).toContain('max-sm:flex-wrap')
-    expect(emailEditor).toContain('min-w-0 flex-1 max-sm:min-w-[10rem]')
-    expect(emailEditor).toContain('flex shrink-0 gap-1.5 max-sm:ml-auto')
+    expect(emailEditor).toContain('mx-4 flex flex-wrap items-center gap-2')
+    expect(emailEditor).toContain('data-testid="composer-recipients"')
+    expect(emailEditor).toContain('min-w-40 flex-1')
+    expect(emailEditor).toContain('flex shrink-0 gap-1.5')
   })
   it('mobile notifications use an icon-only mark-all-read button', () => {
     expect(mobileNotification).toContain(':icon="MarkAsDoneIcon"')
-    expect(mobileNotification).toContain(":aria-label=\"__('Mark all as read')\"")
+    expect(mobileNotification).toContain(
+      ':aria-label="__(\'Mark all as read\')"',
+    )
   })
 })
 
@@ -130,9 +157,17 @@ describe('mobile tab panels', () => {
     }
   })
   it('Contact and Organization render their list for the Deals / Contacts tab', () => {
-    expect(mobilePages['/src/pages/MobileContact.vue']).toContain("tab.name === 'Deals' && rows.length")
-    expect(mobilePages['/src/pages/MobileContact.vue']).toContain("tab.name === 'Deals' && !rows.length")
-    expect(mobilePages['/src/pages/MobileOrganization.vue']).toContain("tab.name === 'Deals' && rows.length")
-    expect(mobilePages['/src/pages/MobileOrganization.vue']).toContain("tab.name === 'Contacts' && rows.length")
+    expect(mobilePages['/src/pages/MobileContact.vue']).toContain(
+      "tab.name === 'Deals' && rows.length",
+    )
+    expect(mobilePages['/src/pages/MobileContact.vue']).toContain(
+      "tab.name === 'Deals' && !rows.length",
+    )
+    expect(mobilePages['/src/pages/MobileOrganization.vue']).toContain(
+      "tab.name === 'Deals' && rows.length",
+    )
+    expect(mobilePages['/src/pages/MobileOrganization.vue']).toContain(
+      "tab.name === 'Contacts' && rows.length",
+    )
   })
 })

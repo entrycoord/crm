@@ -1,11 +1,11 @@
 <template>
-  <Dialog v-model:open="show" :size="size" bare>
+  <Dialog :open="show" :size="view.size" bare @update:open="onOpenChange">
     <template #default>
       <div class="bg-surface-elevation-2 px-4 pb-6 pt-5 sm:px-6">
         <div class="mb-5 flex items-center justify-between">
           <div>
             <h3 class="text-3xl-semibold leading-6 text-ink-gray-9">
-              {{ __(title) }}
+              {{ __(view.title) }}
             </h3>
           </div>
           <div class="flex items-center gap-1">
@@ -76,10 +76,18 @@ import {
   normalizeDialogAction,
   resolveActionsLayout,
 } from '@/utils/formDialogActions'
+import {
+  changedFields,
+  mayClose,
+  notifyFieldChanges,
+  snapshot,
+} from '@/utils/formDialogHooks'
 import { getMeta } from '@/stores/meta'
 import { Dialog, ErrorMessage, createResource } from 'frappe-ui'
-import { ref, reactive, computed, watch } from 'vue'
+import { ref, reactive, computed, watch, onMounted } from 'vue'
 
+// The options of formDialog (documented in utils/renderFieldLayoutDialog.js and in
+// .pi/feats/form-scripting/ui-actions-contract.md)
 const props = defineProps({
   title: { type: String, default: 'Dialog' },
   doctype: { type: String, default: '' },
@@ -92,6 +100,9 @@ const props = defineProps({
   actions: { type: Array, default: null },
   onSubmit: { type: Function, default: null },
   onCancel: { type: Function, default: null },
+  onOpen: { type: Function, default: null },
+  onChange: { type: Function, default: null },
+  confirmClose: { type: Function, default: null },
   submitLabel: { type: String, default: 'Submit' },
   cancelLabel: { type: String, default: null },
   actionsLayout: { type: String, default: 'row' },
@@ -103,6 +114,11 @@ const show = ref(true)
 const error = ref('')
 const loading = ref(false)
 let resolved = false
+
+// What a script changed after the dialog opened (`dialog.update(...)`) wins over the options it
+// was opened with; the typed values stay.
+const overrides = reactive({})
+const view = computed(() => ({ ...props, ...overrides }))
 
 function submit(result) {
   if (resolved) return
@@ -200,24 +216,30 @@ if (props.tabs || props.fields) {
 }
 
 const resolvedTabs = computed(() => {
-  let tabs = props.tabs || (props.fields ? wrapFieldsInTab(props.fields) : null)
+  const { tabs: tabsOption, fields: fieldsOption } = view.value
+  let tabs = tabsOption || (fieldsOption ? wrapFieldsInTab(fieldsOption) : null)
   if (!tabs) tabs = fetchedTabs.value
   if (!tabs) return null
-  return applyRequiredFlags(tabs, props.required)
+  return applyRequiredFlags(tabs, view.value.required)
 })
 
-// ── Validation ──
-
-function validate() {
-  error.value = ''
+function allFieldsOf(tabs) {
   const allFields = []
-  for (const tab of resolvedTabs.value || []) {
+  for (const tab of tabs || []) {
     for (const sec of tab.sections || []) {
       for (const col of sec.columns || []) {
         for (const f of col.fields || []) allFields.push(f)
       }
     }
   }
+  return allFields
+}
+
+// ── Validation ──
+
+function validate() {
+  error.value = ''
+  const allFields = allFieldsOf(resolvedTabs.value)
 
   let doctypesMeta = {}
   if (props.doctype) {
@@ -235,27 +257,109 @@ function validate() {
   return true
 }
 
-// ── Close handlers ──
+// ── The handle a script gets (option `onOpen`, `dialog` in action handlers and hooks) ──
 
-function handleCancel() {
+function closeWith(result) {
+  show.value = false
+  submit(result !== undefined ? result : { ...localDoc })
+}
+
+// Values set by the script are not user changes: the snapshot moves with them, so `onChange`
+// does not fire for them (a script that sets a value in `onChange` cannot loop).
+let lastSeen = snapshot(localDoc)
+
+// what `dialog.update(patch)` may change; anything else in the patch is ignored
+const UPDATABLE = [
+  'title',
+  'fields',
+  'tabs',
+  'actions',
+  'actionsLayout',
+  'submitLabel',
+  'cancelLabel',
+]
+
+const dialog = {
+  getData: () => ({ ...localDoc }),
+  setValues(values) {
+    Object.assign(localDoc, values)
+    lastSeen = snapshot(localDoc)
+  },
+  setError(message) {
+    error.value = message ? String(message) : ''
+  },
+  update(patch) {
+    for (const key of UPDATABLE) {
+      if (patch && key in patch) overrides[key] = patch[key]
+    }
+  },
+  close: closeWith,
+}
+
+onMounted(() => {
+  try {
+    props.onOpen?.(dialog)
+  } catch (e) {
+    console.warn('formDialog: onOpen() failed', e)
+  }
+})
+
+// ── Change callbacks (dialog `onChange` and the `onChange` of a field) ──
+
+watch(
+  () => snapshot(localDoc),
+  (next) => {
+    const previous = lastSeen
+    lastSeen = next
+    const names = changedFields(previous, next)
+    if (!names.length) return
+    const fields = allFieldsOf(resolvedTabs.value)
+    notifyFieldChanges({
+      names,
+      previous,
+      next,
+      fieldOf: (fieldname) => fields.find((f) => f.fieldname === fieldname),
+      onChange: props.onChange,
+      dialog,
+    })
+  },
+)
+
+// ── Close handlers: X, Escape, a click outside and the Cancel button ask `confirmClose` first ──
+
+let asking = false
+
+async function requestClose() {
+  if (asking || resolved) return
+  asking = true
+  try {
+    if (!(await mayClose(props.confirmClose, localDoc, dialog))) return
+  } finally {
+    asking = false
+  }
   show.value = false
   cancel()
 }
 
-// Catches overlay click / escape key close
-watch(show, (val) => {
-  if (!val) cancel()
-})
+function onOpenChange(open) {
+  if (!open) requestClose()
+}
+
+function handleCancel() {
+  requestClose()
+}
 
 // ── Actions ──
 
 const actionLoadingMap = reactive({})
 
 const resolvedActions = computed(() => {
+  const { actions, submitLabel, cancelLabel } = view.value
   // Custom actions — full control, onSubmit ignored
-  if (props.actions) {
-    return props.actions.map((action, idx) => ({
-      ...normalizeDialogAction(action, idx),
+  if (actions) {
+    return actions.map((action, idx) => ({
+      // reads localDoc, so a `disabled(data)` function follows what the user types
+      ...normalizeDialogAction(action, idx, localDoc),
       loading: actionLoadingMap[idx] || false,
       onClick: async () => {
         if (action.onClick) {
@@ -263,11 +367,9 @@ const resolvedActions = computed(() => {
           try {
             await action.onClick({
               data: { ...localDoc },
-              close: (result) => {
-                show.value = false
-                submit(result !== undefined ? result : { ...localDoc })
-              },
+              close: closeWith,
               validate,
+              dialog,
             })
           } finally {
             actionLoadingMap[idx] = false
@@ -275,8 +377,7 @@ const resolvedActions = computed(() => {
         } else {
           // Action without onClick — default: validate + close
           if (!validate()) return
-          show.value = false
-          submit({ ...localDoc })
+          closeWith({ ...localDoc })
         }
       },
     }))
@@ -285,10 +386,7 @@ const resolvedActions = computed(() => {
   // Default buttons — Submit (always) + Cancel (if cancelLabel provided)
   const buttons = [
     {
-      ...normalizeDialogAction(
-        { label: props.submitLabel, variant: 'solid' },
-        0,
-      ),
+      ...normalizeDialogAction({ label: submitLabel, variant: 'solid' }, 0),
       loading: actionLoadingMap[0] || false,
       onClick: async () => {
         if (!validate()) return
@@ -310,14 +408,11 @@ const resolvedActions = computed(() => {
     },
   ]
 
-  if (props.cancelLabel) {
+  if (cancelLabel) {
     buttons.push({
-      ...normalizeDialogAction({ label: props.cancelLabel, align: 'left' }, 1),
+      ...normalizeDialogAction({ label: cancelLabel, align: 'left' }, 1),
       loading: false,
-      onClick: () => {
-        show.value = false
-        cancel()
-      },
+      onClick: requestClose,
     })
   }
 
@@ -327,7 +422,7 @@ const resolvedActions = computed(() => {
 const actionRows = computed(() =>
   layoutDialogActions(
     resolvedActions.value,
-    resolveActionsLayout(props.actionsLayout),
+    resolveActionsLayout(view.value.actionsLayout),
   ),
 )
 </script>

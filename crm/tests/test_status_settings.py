@@ -8,6 +8,7 @@ from crm.api.doc import get_data
 from crm.fcrm.doctype.crm_view_settings.crm_view_settings import fetch_and_update_kanban_columns
 from crm.tests import CRMTestCase
 from crm.utils import status_views
+from crm.utils.settings_pages import collect_settings_access
 
 DOCTYPE = "CRM Lead Status"
 DEAL_DOCTYPE = "CRM Deal Status"
@@ -120,6 +121,7 @@ class TestStatusSettings(CRMTestCase):
 		self.assertTrue(api.get_statuses(DEAL_DOCTYPE)["has_probability"])
 
 	def test_a_sales_user_reads_the_list_but_gets_no_usage_and_no_rights(self):
+		self.read_only_for_sales_user()
 		self.as_user(SALES_USER)
 
 		result = api.get_statuses(DOCTYPE)
@@ -144,9 +146,63 @@ class TestStatusSettings(CRMTestCase):
 
 	# --- who may change ----------------------------------------------------------------------
 
-	def test_a_sales_user_cannot_change_anything_even_where_the_docperm_allows_it(self):
-		# the shipped DocPerm still lets the Sales User write status records
-		self.assertTrue(frappe.has_permission(DOCTYPE, "write", user=SALES_USER))
+	def set_docperms(self, doctype, rights):
+		"""Make `rights` ({role: (read, write, create, delete)}) the Custom DocPerm of the doctype for
+		this test (what the client data does on a real site) and put back what was there before."""
+		frappe.set_user("Administrator")
+		before = frappe.get_all("Custom DocPerm", filters={"parent": doctype}, fields=["*"])
+
+		def replace(rows):
+			frappe.db.delete("Custom DocPerm", {"parent": doctype})
+			for row in rows:
+				frappe.get_doc(
+					{
+						"doctype": "Custom DocPerm",
+						"parent": doctype,
+						"parenttype": "DocType",
+						"parentfield": "permissions",
+						"permlevel": 0,
+						**row,
+					}
+				).insert(ignore_permissions=True)
+			frappe.clear_cache(doctype=doctype)
+			frappe.local.role_permissions = {}
+
+		def put_back():
+			frappe.set_user("Administrator")
+			frappe.db.delete("Custom DocPerm", {"parent": doctype})
+			for row in before:
+				row = dict(row)
+				frappe.db.sql(
+					"insert into `tabCustom DocPerm` (%s) values (%s)"
+					% (", ".join(f"`{k}`" for k in row), ", ".join(["%s"] * len(row))),
+					tuple(row.values()),
+				)
+			frappe.clear_cache(doctype=doctype)
+			frappe.local.role_permissions = {}
+
+		replace(
+			[
+				{"role": role, "read": r, "write": w, "create": c, "delete": d}
+				for role, (r, w, c, d) in rights.items()
+			]
+		)
+		self.addCleanup(put_back)
+
+	def read_only_for_sales_user(self, doctype=DOCTYPE):
+		self.set_docperms(
+			doctype,
+			{
+				"System Manager": (1, 1, 1, 1),
+				"Sales Manager": (1, 1, 1, 1),
+				"Sales User": (1, 0, 0, 0),
+			},
+		)
+
+	def test_a_sales_user_cannot_change_anything_once_the_docperm_is_read_only(self):
+		# the client data (Custom DocPerm) is what makes a Sales User read-only; no role name is built in
+		self.read_only_for_sales_user()
+		self.assertFalse(frappe.has_permission(DOCTYPE, "write", user=SALES_USER))
 		api.create_status(DOCTYPE, A)
 		self.as_user(SALES_USER)
 		calls = (
@@ -163,6 +219,41 @@ class TestStatusSettings(CRMTestCase):
 			with self.assertRaises(frappe.PermissionError):
 				call()
 		self.assertTrue(frappe.db.exists(DOCTYPE, A))
+
+	def test_the_same_user_is_a_manager_when_the_docperm_lets_him_write(self):
+		# stock DocPerm: the Sales User may write status records, so the API serves him too
+		self.set_docperms(
+			DOCTYPE,
+			{
+				"System Manager": (1, 1, 1, 1),
+				"Sales Manager": (1, 1, 1, 1),
+				"Sales User": (1, 1, 1, 1),
+			},
+		)
+		self.as_user(SALES_USER)
+		self.assertEqual(api.create_status(DOCTYPE, A), A)
+		self.assertEqual(api.get_statuses(DOCTYPE)["can"], {"create": True, "write": True, "delete": True})
+		self.assertEqual(api.rename_status(DOCTYPE, A, B), B)
+		self.assertEqual(api.delete_status(DOCTYPE, B), B)
+
+	def test_a_role_without_the_write_right_is_not_a_manager_even_with_the_manager_role_name(self):
+		# a Sales Manager whose DocPerm was taken away is refused: the role name alone grants nothing
+		self.set_docperms(
+			DOCTYPE,
+			{"System Manager": (1, 1, 1, 1), "Sales Manager": (1, 0, 0, 0), "Sales User": (1, 0, 0, 0)},
+		)
+		self.as_user(MANAGER)
+		with self.assertRaises(frappe.PermissionError):
+			api.create_status(DOCTYPE, A)
+		self.assertEqual(api.get_statuses(DOCTYPE)["can"], {"create": False, "write": False, "delete": False})
+
+	def test_the_boot_hides_the_statuses_page_from_a_read_only_user_and_shows_it_to_the_manager(self):
+		self.read_only_for_sales_user()
+		self.read_only_for_sales_user(DEAL_DOCTYPE)
+		self.as_user(SALES_USER)
+		self.assertFalse(collect_settings_access()["Statuses"])
+		self.as_user(MANAGER)
+		self.assertTrue(collect_settings_access()["Statuses"])
 
 	def test_the_docperm_is_not_bypassed_for_a_manager(self):
 		api.create_status(DOCTYPE, A)

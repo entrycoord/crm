@@ -10,6 +10,7 @@ logged and skipped, and the rest of the CRM keeps working.
 | `crm_boot_extensions` | extra boot data (`window.extensions.*`), e.g. the "Report an issue" entry | existing |
 | `crm_head_stylesheets` | stylesheets after the CRM CSS (theme) | existing |
 | `crm_settings_pages` | pages in the CRM **Settings** dialog | 1 |
+| `crm_record_tabs` | extra tabs on the **Lead** and **Deal** pages | 4 |
 | `crm_where_used` | "where is this status used" rows for the merge / delete confirmation | 2 |
 | `crm_status_merged` | react after two statuses were joined ("Move records to...") | 3 |
 
@@ -37,18 +38,27 @@ def settings_pages():
             "group": "automation",                        # optional: user|system|email|automation|customization|integrations
             "css_url": "/assets/my_app/crm_pages/status_checks.css",    # optional
             "contract": 1,                                # optional: host contract the bundle was built for
-            "roles": ["Sales Manager", "System Manager"], # optional, default exactly this
+            "doctype": "My Settings Doctype",             # optional: for users who may WRITE this doctype
+            "roles": ["Some Role"],                       # optional: for these roles instead (rarely needed)
         }
     ]
 ```
 
 * `crm/utils/settings_pages.py` validates every descriptor, drops the invalid ones (logged), keeps
-  the first of a duplicate key, filters by the user's roles and puts the list into
+  the first of a duplicate key, filters by the user's permissions and puts the list into
   `window.extensions.settings_pages`. No page registered = the key is absent = stock dialog.
-* `roles` only decides who **sees** the page. The page's own API (whitelisted methods) must check
-  permissions again; the server never trusts the hidden sidebar entry.
-* A page of a group that is closed to non-managers is still shown to the roles you list; that group
-  then contains only such pages.
+* Who sees the page: with `doctype`, whoever may **write** that doctype (the usual choice: the
+  permission of the data the page edits, so a Custom DocPerm hides the page too); with `roles`, those
+  roles; with neither, the **settings managers** (write permission on `FCRM Settings`). No role name is
+  built into the CRM. This only decides who **sees** the page: the page's own API (whitelisted methods)
+  must check permissions again; the server never trusts the hidden sidebar entry.
+* The built-in pages follow the same rule (plan Q6: a user without manager rights sees **no** Settings
+  page but his own Profile and Preferences). The boot key `settings_access` maps every built-in page key
+  to the write permission of the doctype behind it (`BUILT_IN_PAGE_DOCTYPES` in
+  `crm/utils/settings_pages.py`; Statuses = `CRM Lead Status` / `CRM Deal Status`, Telephony = the agent's
+  own `CRM Telephony Agent`, everything not listed = `FCRM Settings`). Command palette, the board's
+  "Manage statuses" button and the template picker follow it. A browser that finds no entry falls back to
+  the old role check. A group without a visible page disappears.
 * The browser checks the descriptor again (`src/extensions/settingsPages.js`); a key that a
   built-in page already uses is refused.
 
@@ -120,7 +130,8 @@ window.crmExtensionHost.register('status-checks', {
 | `ctx.__(text, replace, context)` | translation (the CRM's catalog and Translation records) |
 | `ctx.theme` | `'light'` / `'dark'` (read when you need it) |
 | `ctx.createApp(root, props)` | Vue app with FrappeUI, pinia, router, translations, `$dialog`, `$socket` and the global components installed |
-| `ctx.setDirty(true/false)` | unsaved edits: the Settings dialog then ignores clicks outside it. Released automatically when the page goes away |
+| `ctx.kind` | `'settings'` for a Settings page, `'record-tab'` for a record tab (section 4) |
+| `ctx.setDirty(true/false)` | Settings page: unsaved edits, the dialog then ignores clicks outside it. Released automatically when the page goes away. A record tab has no such dialog: the call is accepted and blocks nothing |
 
 ### 1.3 Rules for the page source (guarded)
 
@@ -232,10 +243,12 @@ app is needed, and nothing in it is client data.
 | delete | only an unused status (no records, nothing a provider reports); its column leaves the boards |
 | repair boards | `reconcile_kanban_views`: missing columns added, columns of deleted statuses dropped (idempotent) |
 
-Who may do what: the page and the API need a manager role (`System Manager`, `Sales Manager`) **and** the
-DocPerm of the status doctype (create / write / delete); neither is bypassed. Everyone with read access sees
-the list read-only (without usage counts). To really stop a Sales User from renaming or deleting a status by
-REST, take the DocPerm away (client data, kept outside the app).
+Who may do what: **the permissions of the status doctype and nothing else** (no role name is built in). A user
+who may write `CRM Lead Status` / `CRM Deal Status` is a manager of the statuses; the API also needs the
+create / delete right for adding / deleting (never bypassed). The page is hidden from everybody else (see 1.1),
+and the API still serves a plain read of the list (without usage counts). The DocPerm is the real protection,
+also over REST and the Desk: to make a Sales User read-only, ship a Custom DocPerm (client data, kept outside
+the app).
 
 The doc hooks of the status doctypes keep the boards in step for changes made elsewhere (Desk, REST):
 `after_insert` adds that one column, `on_trash` drops that one column, a changed `position` re-orders the
@@ -254,3 +267,106 @@ def status_merged(doctype, old, target, summary):
 
 Called once per merge, after the transaction work. A hook that raises is logged in the Error Log and
 announced to the manager (orange alert, `hook_failures` in the answer); it does not undo the merge.
+
+---
+
+## 4. Record tabs (`crm_record_tabs`)
+
+Extra tabs on the **Lead** and **Deal** pages (next to Activity, Emails, Data ...), for data that
+belongs to the record but not to the CRM itself (for example a media gallery). It uses the same
+loader, the same bundle contract (1.2), the same `ctx.components` and the same failure rules (1.4)
+as the Settings pages; only the registration and two members of `ctx` differ.
+
+```python
+# hooks.py of the other app
+crm_record_tabs = ["my_app.crm_pages.record_tabs"]
+
+# my_app/crm_pages.py
+def record_tabs():
+    return [
+        {
+            "key": "site-media",                          # required, [A-Za-z0-9_-], unique; the bundle registers with it
+            "label": _("Site"),                           # required, already translated (_())
+            "bundle_url": "/assets/my_app/crm_tabs/site_media.js",  # required, /assets/... or https://
+            "icon": "lucide-image",                       # optional, default "puzzle"
+            "doctypes": ["CRM Lead", "CRM Deal"],         # optional, default both
+            "after": "data",                              # optional: `value` of the built-in tab to follow (default: end)
+            "css_url": "/assets/my_app/crm_tabs/site_media.css",    # optional
+            "contract": 1,                                # optional
+            "roles": ["Some Role"],                       # optional: default everybody who can open the record
+        }
+    ]
+```
+
+* `crm/utils/record_tabs.py` validates like the Settings pages (invalid = logged and skipped, first
+  duplicate key wins) and puts the list into `window.extensions.record_tabs`; the browser checks again
+  (`src/extensions/recordTabs.js`) and refuses a key of a built-in tab (`activity`, `emails`, `comments`,
+  `data`, `calls`, `tasks`, `notes`, `attachments`, `whatsapp`, `quotations`). No registration = the key is
+  absent = the stock record pages.
+* The bundle registers with `register(key, { mount(el, ctx), unmount(el, ctx) })`; a bundle may register
+  several keys (a record tab **and** a Settings page); the keys must differ.
+* `ctx.record = { doctype, name }` is the record the tab shows; when the user opens another record the
+  tab is unmounted and mounted again with the new `ctx` (no live update). `ctx.kind` is `'record-tab'`.
+* The tab fills the area under the tab strip; the CRM shows no header or "New" button there, the tab
+  brings its own. Give it a root with `min-w-0`, wrap long text and scroll inside (rule 13).
+* `roles` only decides who **sees** the tab; the bundle's API must check read / write permission on the
+  record itself.
+* Source rules (1.3) apply: icons on captioned buttons, host components, no sideways scroll.
+* A tab that fails to load shows an error card with "Try again" inside the tab; the record page and the
+  other tabs keep working. Tests: `tests/unit/extensionRecordTabs.test.js`, `crm/tests/test_record_tabs_unit.py`,
+  `crm/tests/test_settings_pages_boot.py` (`TestRecordTabsBoot`).
+
+---
+
+## 5. Quotations on a Lead, accepted quotation, copying a Lead
+
+Three generic, switchable features; with the settings left as they are the CRM behaves as before.
+
+### 5.1 Quotations on a Lead (setting `Quotations belong to` of ERPNext CRM Settings)
+
+`Deal` (default, the original behaviour), `Lead` or `Both`. `Lead` / `Both` need ERPNext on the same site (a
+remote ERPNext keeps the Deal-only behaviour; saving `Lead` for a remote site is refused). The code is
+`crm/integrations/erpnext/lead_quotations.py`.
+
+- A lead quotation is a stock ERPNext Quotation with `quotation_to = "CRM Lead"`, `party_name` = the lead and
+  the Custom Field `crm_lead` (next to `crm_deal`); the optional Custom Field `crm_variant` tells quotations of
+  the same request apart; a revision is the stock `amended_from`. The fields are created when the setting is
+  saved with `Lead` / `Both`. Nothing in ERPNext is changed; two hooks cover what it does not know about a
+  CRM Lead: the `validate` hook of Quotation (customer name, `crm_lead`) and the replacement of
+  `erpnext.accounts.party.get_party_details` through `override_whitelisted_methods` (ERPNext fails with an SQL
+  error for an unknown party type; every other party type is passed to ERPNext unchanged).
+- API: `get_quotation_gates()` (per doctype `view` = the Quotations tab, `create` = the Create Quotation
+  button, `problem` = a half-set-up integration, e.g. the `crm_lead` field is missing, which the tab says out
+  loud), `get_record_quotations(doctype, name)` (a Deal also lists the quotations of its lead; every row says
+  `accepted` and `from_lead`), `get_lead_quotation_url(crm_lead)`. The tab, the realtime event
+  (`crm_quotation_update` with `crm_lead` / `crm_deal`) and the Create Quotation Form Script
+  (`Create Quotation from CRM Lead`, with an icon) exist for the Lead page too. A Deal has the Create
+  Quotation button only while quotations belong to Deals (`Deal` / `Both`).
+- Converting the lead (`convert_to_deal`) tags its quotations with the new deal (`crm_deal`) and records the
+  accepted quotation on the deal: Custom Fields `accepted_quotation` (Link to Quotation, so the link check
+  protects it from deletion; cancelling it stays possible), `accepted_quotation_total`,
+  `accepted_quotation_currency` (the price at the time). The accepted one is the quotation passed as
+  `accepted_quotation` in the deal values (validated before anything is created: it must belong to the lead,
+  be submitted and open (not draft, cancelled, lost or expired) and not be on another deal; the convert dialog offers a picker) or, when there is exactly
+  one live submitted quotation, that one. A failed carry-over never blocks the conversion: it is rolled back as
+  a whole, goes to the Error Log, to a comment on the deal and to the user's screen, and the Deal tab then lists
+  the lead's quotations through the lead link. Who else is told (D27): the roles and users named in
+  `ERPNext CRM Settings` (`quotation_carry_notify_roles` / `quotation_carry_notify_users`, picked on the ERPNext
+  settings page) get a notification with the reason, in their own language; nobody is named by default. A
+  notification that fails is logged and never breaks the conversion. The accepted quotation (API `accepted_quotation`)
+  must be submitted and still open (not a draft, lost or expired one).
+
+### 5.2 Copying a Lead (settings `Allow Copying a Lead` and `Fields Asked When Copying` of FCRM Settings)
+
+`crm.api.lead_copy.copy_lead(lead, changes)` (logic in `crm/utils/lead_copy.py`) creates a new Lead with the
+data of the source and none of its history: its own initial status and SLA, no status log, responses, lost
+reason, conversion or external sync ids, the `no_copy` fields empty, the product rows copied. The new `copied_from` field
+(Link to CRM Lead, read only) records the source. A lead with copies cannot be deleted
+(Frappe's link check; the copies keep their mark). The fields listed in the setting are asked in the Copy
+dialog (picked from the fields of the Lead) and may differ from the source; no other field can be changed. All
+or nothing. A listed field that was removed from the Lead is skipped and reported, never an error.
+
+**Contract for other apps:** the copy is inserted with `doc.flags.in_copy = True` and `copied_from` already set.
+Customer-facing automation must not repeat for a copy: an Automation Flow filter `copied_from is not set`
+keeps a flow away from it (the field is set at insert, so `Doc Created` flows see it), and hooks may test
+`doc.flags.in_copy`. The Lead's own `after_insert` does (no second website enrichment).

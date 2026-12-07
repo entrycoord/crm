@@ -1,6 +1,6 @@
 <template>
   <div
-    v-if="title !== 'Data'"
+    v-if="title !== 'Data' && !extension"
     class="mx-3 my-3 flex items-center justify-between text-lg-medium sm:mx-10 sm:mb-4 sm:mt-8"
   >
     <div class="flex h-8 items-center text-2xl-semibold text-ink-gray-8">
@@ -96,6 +96,8 @@ const props = defineProps({
   doc: { type: Object, default: () => ({}) },
   modalRef: { type: Object, default: () => ({}) },
   whatsappBox: { type: Object, default: () => ({}) },
+  // the tab of another app is open: it brings its own header and actions
+  extension: { type: Boolean, default: false },
 })
 
 const { makeCall } = globalStore()

@@ -63,6 +63,28 @@
         </div>
       </div>
 
+      <template v-if="quotationCandidates.length">
+        <div class="mb-4 mt-6 flex items-center gap-2 text-ink-gray-5">
+          <FileTextIcon class="h-4 w-4" />
+          <label class="block text-base">{{ __('Accepted Quotation') }}</label>
+        </div>
+        <div class="ml-6 text-ink-gray-9">
+          <FormControl
+            v-model="acceptedQuotation"
+            type="select"
+            size="md"
+            :options="quotationOptions"
+          />
+          <div class="mt-2.5 text-base text-ink-gray-6">
+            {{
+              __(
+                'The quotation the customer accepted. The deal records it with its price; the other quotations of the lead follow the deal.',
+              )
+            }}
+          </div>
+        </div>
+      </template>
+
       <div v-if="dealTabs.data?.length" class="h-px w-full border-t my-6" />
 
       <FieldLayout
@@ -89,6 +111,7 @@
 import OrganizationsIcon from '@/components/Icons/OrganizationsIcon.vue'
 import ContactsIcon from '@/components/Icons/ContactsIcon.vue'
 import EditIcon from '@/components/Icons/EditIcon.vue'
+import FileTextIcon from '@/components/Icons/FileTextIcon.vue'
 import FieldLayout from '@/components/FieldLayout/FieldLayout.vue'
 import Link from '@/components/Controls/Link.vue'
 import { useDocument } from '@/data/document'
@@ -100,7 +123,14 @@ import { showQuickEntryModal, quickEntryProps } from '@/composables/modals'
 import { isMobileView } from '@/composables/settings'
 import { useTelemetry } from '@framework/ui/telemetry'
 import { useCrmOnboarding } from '@/composables/onboarding'
-import { Switch, Dialog, createResource, call } from 'frappe-ui'
+import { formatCurrency } from '@/utils/numberFormat.js'
+import {
+  quotationCandidates as candidateQuotations,
+  quotationOptions as quotationChoices,
+  defaultAcceptedQuotation,
+  dealWithAcceptedQuotation,
+} from '@/utils/acceptedQuotation'
+import { Switch, Dialog, FormControl, createResource, call } from 'frappe-ui'
 import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -125,6 +155,29 @@ const existingContact = ref('')
 const existingOrganization = ref('')
 const error = ref('')
 const { capture } = useTelemetry()
+
+// The quotations of the lead (when they belong to leads): the one the customer accepted goes on the deal
+const quotations = createResource({
+  url: 'crm.fcrm.doctype.erpnext_crm_settings.erpnext_crm_settings.get_record_quotations',
+  params: { doctype: 'CRM Lead', name: props.lead.name },
+  auto: true,
+})
+const acceptedQuotation = ref('')
+const quotationCandidates = computed(() => candidateQuotations(quotations.data))
+const quotationOptions = computed(() =>
+  quotationChoices(quotationCandidates.value, __, (value, currency) =>
+    formatCurrency(value, '', currency),
+  ),
+)
+// the one live submitted quotation is what the server would pick; the user sees it and may change it
+watch(
+  quotationCandidates,
+  (candidates) => {
+    if (!acceptedQuotation.value)
+      acceptedQuotation.value = defaultAcceptedQuotation(candidates)
+  },
+  { immediate: true },
+)
 
 const { triggerConvertToDeal } = useDocument('CRM Lead', props.lead.name)
 const { document: deal } = useDocument('CRM Deal')
@@ -154,7 +207,7 @@ async function convertToDeal() {
 
   let _deal = await call('crm.fcrm.doctype.crm_lead.crm_lead.convert_to_deal', {
     lead: props.lead.name,
-    deal: deal.doc,
+    deal: dealWithAcceptedQuotation(deal.doc, acceptedQuotation.value),
     existing_contact: existingContact.value,
     existing_organization: existingOrganization.value,
   }).catch((err) => {

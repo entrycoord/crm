@@ -32,7 +32,7 @@ formDialog({
 | `tooltip` | string | help text on hover (translated) |
 | `align` | `'left'` \| `'right'` | row layout: left group (danger / secondary) or right group (default) |
 | `variant`, `theme` | string | as before (`solid`/`subtle`/`outline`/`ghost`; `red`/`green`/`blue`/`gray`) |
-| `disabled` | bool | greyed out |
+| `disabled` | bool \| function | greyed out; a function `(data) => boolean` is evaluated again whenever a field changes (e.g. `disabled: (data) => !data.note`). A function that throws leaves the button enabled and logs a console warning |
 | `onClick` | function | as before: `({ data, close, validate })` |
 
 Dialog option `actionsLayout`:
@@ -45,6 +45,81 @@ Dialog option `actionsLayout`:
 The default buttons (`submitLabel`, `cancelLabel`) follow the same rule: Cancel left, Submit right, both with icons.
 
 Pure functions (unit tested): `utils/formDialogActions.js` (`normalizeDialogAction`, `layoutDialogActions`).
+
+## 1b. `formDialog` hooks and the dialog handle (for scripts that react to the user)
+
+```js
+formDialog({
+  title: 'Checks',
+  fields: [{ fieldname: 'note', fieldtype: 'Data', onChange: ({ value }) => {} }],
+  // ask before X / Escape / a click outside / the Cancel button throw the typed input away
+  async confirmClose(data, dialog) {
+    if (!data.note) return true
+    return await askUser('Discard the note?')   // false keeps the dialog open
+  },
+  // after the user changed a field (the dialog's own, or the field's `onChange`)
+  onChange({ fieldname, value, previous, data, dialog }) {
+    if (fieldname === 'status') dialog.setValues({ note: '' })   // not a user change: no loop
+  },
+  // once, when the dialog is shown; keep `dialog` to refresh the dialog later
+  onOpen(dialog) { loadItems().then((items) => dialog.update({ fields: toFields(items) })) },
+  actions: [{ label: 'Save', disabled: (data) => !data.note, onClick({ data, close, validate, dialog }) {} }],
+})
+```
+
+| Hook | Meaning |
+|---|---|
+| `confirmClose(data, dialog)` | `boolean \| Promise<boolean>`. Asked for every way **the user** leaves without an action: X, Escape, click outside, the Cancel button (`cancelLabel`). `false` keeps the dialog open; a second dismissal while the question is open is ignored. Not asked when an action calls `close()` or `dialog.close()` (that is deliberate). No hook = closes as before. **A hook that throws or rejects lets the dialog close** and logs a console warning: a broken script never traps the user |
+| `onChange({ fieldname, value, previous, data, dialog })` | after the user changed a field. Dialog option and/or `onChange` of the field descriptor (both run). Array / object values count as changed only when their content changed. Values set through `dialog.setValues` are not user changes (a script can set values in `onChange` without looping). A callback that throws or rejects is a console warning |
+| `onOpen(dialog)` | once, after the dialog is shown (also while the layout of a `doctype` dialog is still loading). A throw is a console warning |
+| action `disabled: (data) => boolean` | see the table above |
+
+The **dialog handle** (`onOpen`, and `dialog` in the arguments of action handlers, `confirmClose` and `onChange`):
+
+| Method | Meaning |
+|---|---|
+| `getData()` | copy of the current values |
+| `setValues(object)` | set values (silent for `onChange`) |
+| `setError(text)` | show / clear (`''`) the red message under the fields |
+| `update({ title, fields, tabs, actions, actionsLayout, submitLabel, cancelLabel })` | replace these options while the dialog is open; typed values stay; other keys are ignored |
+| `close(result)` | close and resolve with `result` (omitted = the data; `null` = like cancel) |
+
+Tests: `frontend/tests/unit/formDialogHooks.test.js` (mounts the dialog; every row above incl. the throwing hook).
+
+## 1c. List scripts: `formDialog` and `toast` (bulk actions)
+
+A list script (`setupList(context)`, CRM Form Script of view `List`) gets the same UI helpers as a form script, both in the
+`context` of `setupList` and in the context passed to the `onClick` of a bulk action:
+
+| Key | Meaning |
+|---|---|
+| `formDialog(options)` | the dialog of section 1 / 1b (fields, actions, hooks, handle) |
+| `toast`, `createToast` | the script toast |
+| `list`, `selections`, `unselectAll`, `call`, `$dialog`, `router` (`$socket` in `setupList`) | as before |
+
+```js
+function setupList(context) {
+  return {
+    bulk_actions: [
+      {
+        label: 'Approve with reason',
+        async onClick({ selections, unselectAll, list, formDialog, toast, call }) {
+          const data = await formDialog({ title: 'Reason', fields: [{ fieldname: 'reason', fieldtype: 'Text', reqd: 1 }] })
+          if (!data) return
+          await call('my_app.api.approve', { names: selections, reason: data.reason })
+          toast.success('Done')
+          unselectAll()
+          list.reload()
+        },
+      },
+    ],
+  }
+}
+```
+
+Failure policy: a list script that does not use the keys keeps working; a script that runs on an older CRM without
+`formDialog` should check `if (!context.formDialog)` and not offer the action (as `platform_customize` does).
+Tests: `frontend/tests/unit/listScriptHelpers.test.js` (mounts `ListBulkActions`; both contexts).
 
 ## 2. Header actions (`CustomActions`)
 

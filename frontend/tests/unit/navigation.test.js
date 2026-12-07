@@ -1,4 +1,5 @@
 import { getNavigationItems, navigationItems } from '@/utils/navigation'
+import { emailDraftsEnabled } from '@/email-drafts/useEmailDraftConfig'
 
 describe('navigationItems', () => {
   it('uses unique route names', () => {
@@ -13,5 +14,16 @@ describe('navigationItems', () => {
     expect(mobileRoutes).not.toContain('Dashboard')
     expect(mobileRoutes).not.toContain('Calendar')
     expect(mobileRoutes).toContain('Leads')
+  })
+
+  it('offers My Drafts only while email drafts are switched on', () => {
+    const routes = () => getNavigationItems().map((item) => item.route)
+    const before = emailDraftsEnabled.value
+    emailDraftsEnabled.value = false
+    expect(navigationItems.map((item) => item.route)).toContain('MyDrafts')
+    expect(routes()).not.toContain('MyDrafts')
+    emailDraftsEnabled.value = true
+    expect(routes()).toContain('MyDrafts')
+    emailDraftsEnabled.value = before
   })
 })

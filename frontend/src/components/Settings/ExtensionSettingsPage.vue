@@ -36,72 +36,26 @@
 
 <script setup>
 import Icon from '@/components/Icon.vue'
-import { extensionHost } from '@/extensions/hostInstance'
-import {
-  ExtensionContractError,
-  loadExtensionPage,
-} from '@/extensions/bundleLoader'
+import { useExtensionPage } from '@/extensions/useExtensionPage'
 import { Button, LoadingIndicator } from 'frappe-ui'
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { ref } from 'vue'
 
 const props = defineProps({
   // a page of readSettingsPages(): { key, label, bundleUrl, cssUrl, contract }
   page: { type: Object, required: true },
 })
 
-const state = ref('loading') // loading | ready | error
-const errorMessage = ref('')
 const target = ref(null)
 
-let mounted = null // { registered, ctx } while the page is shown
-let generation = 0 // a newer load() or unmount invalidates a load still in flight
-
-function teardown() {
-  if (!mounted) return
-  const { registered, ctx } = mounted
-  mounted = null
-  try {
-    registered.unmount(target.value, ctx)
-  } catch (error) {
-    console.warn(`CRM settings page "${props.page.key}": unmount failed`, error)
-  }
-  ctx.release()
-  if (target.value) target.value.replaceChildren()
-}
-
-async function load() {
-  const token = ++generation
-  teardown()
-  state.value = 'loading'
-  try {
-    const registered = await loadExtensionPage(props.page)
-    if (token !== generation) return
-    const host = extensionHost()
-    if (!host) throw new Error('The extension host is not installed')
-    const ctx = host.context(props.page.key)
-    mounted = { registered, ctx }
-    // v-show keeps the element in the DOM, so the page can measure itself while it mounts
-    await registered.mount(target.value, ctx)
-    if (token !== generation) return teardown()
-    state.value = 'ready'
-  } catch (error) {
-    if (token !== generation) return
-    console.error(`CRM settings page "${props.page.key}":`, error)
-    teardown()
-    errorMessage.value =
-      error instanceof ExtensionContractError
-        ? __(
-            'This settings page was built for a newer version of the CRM. Update the CRM or the extension.',
-          )
-        : __('This settings page could not be loaded.')
-    state.value = 'error'
-  }
-}
-
-onMounted(load)
-watch(() => props.page.key, load)
-onBeforeUnmount(() => {
-  generation++
-  teardown()
+const { state, errorMessage, load } = useExtensionPage({
+  page: () => props.page,
+  target,
+  messages: {
+    what: 'settings page',
+    contractError: __(
+      'This settings page was built for a newer version of the CRM. Update the CRM or the extension.',
+    ),
+    loadError: __('This settings page could not be loaded.'),
+  },
 })
 </script>

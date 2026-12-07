@@ -8,9 +8,21 @@
     :doc="doc"
     :whatsappBox="whatsappBox"
     :modalRef="modalRef"
+    :extension="Boolean(extensionTab)"
   />
   <FadedScrollableDiv class="flex flex-col h-full overflow-y-auto">
-    <QuotationsList v-if="title == 'Quotations'" :deal="docname" />
+    <ExtensionRecordTab
+      v-if="extensionTab"
+      :key="extensionTab.key"
+      :tab="extensionTab.extension"
+      :doctype="doctype"
+      :docname="docname"
+    />
+    <QuotationsList
+      v-else-if="title == 'Quotations'"
+      :doctype="doctype"
+      :docname="docname"
+    />
     <div
       v-else-if="all_activities?.loading"
       class="flex flex-1 flex-col items-center justify-center gap-3 text-2xl-medium text-ink-gray-4"
@@ -532,6 +544,7 @@ import { useNoteView } from '@/composables/noteView'
 import TaskArea from '@/components/Activities/TaskArea.vue'
 import AttachmentArea from '@/components/Activities/AttachmentArea.vue'
 import QuotationsList from '@/components/Activities/QuotationsList.vue'
+import ExtensionRecordTab from '@/components/Activities/ExtensionRecordTab.vue'
 import DataFields from '@/components/Activities/DataFields.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import ActivityIcon from '@/components/Icons/ActivityIcon.vue'
@@ -624,6 +637,11 @@ const modalRef = ref(null)
 const showFilesUploader = ref(false)
 const fieldLayoutTabIndex = ref(0)
 const fieldLayoutTabName = ref('')
+
+// the tab of another app (hook `crm_record_tabs`) that is open, if any
+const extensionTab = computed(() =>
+  props.tabs?.find((tab) => tab.value === activeTab.value && tab.extension),
+)
 
 const title = computed(
   () =>

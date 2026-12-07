@@ -17,24 +17,19 @@ export function addExtensionPages(tabs, pages, { component, label }) {
   return tabs
 }
 
-// The tabs and items the current user may see. The server already filtered the
-// extension pages by role, so they stay visible even in a group that is closed
-// to non-managers; that group then holds nothing but those pages. A built-in page
-// can ask for the same (`visibleToAll`) when it is read-only for the others.
-export function visibleTabs(tabs) {
-  return tabs.filter((tab) => {
-    if (tab.condition && !tab.condition()) {
-      tab.items = tab.items.filter(
-        (item) => item.extension || item.visibleToAll,
-      )
-      return tab.items.length > 0
-    }
-    if (tab.items) {
-      tab.items = tab.items.filter((item) => {
-        if (item.condition && !item.condition()) return false
-        return true
-      })
-    }
-    return true
-  })
+// The tabs and items the current user may see. `allowed(key)` answers for the built-in pages
+// (the server's permission check); an item can add a `condition` of its own (feature present).
+// The server already filtered the extension pages, so they are always kept. A group without a
+// visible page disappears, so a user without manager rights is left with his own pages only.
+export function visibleTabs(tabs, allowed = () => true) {
+  return tabs
+    .map((tab) => ({
+      ...tab,
+      items: tab.items.filter(
+        (item) =>
+          item.extension ||
+          ((!item.condition || item.condition()) && allowed(item.key)),
+      ),
+    }))
+    .filter((tab) => tab.items.length > 0)
 }

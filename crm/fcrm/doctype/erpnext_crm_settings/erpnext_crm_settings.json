@@ -19,7 +19,11 @@
   "section_break_jnbn",
   "create_customer_on_status_change",
   "column_break_kbhw",
-  "deal_status"
+  "deal_status",
+  "quotation_parent",
+  "quotation_carry_notify_section",
+  "quotation_carry_notify_roles",
+  "quotation_carry_notify_users"
  ],
  "fields": [
   {
@@ -113,12 +117,40 @@
    "label": "Deal Status",
    "mandatory_depends_on": "create_customer_on_status_change",
    "options": "CRM Deal Status"
+  },
+  {
+   "default": "Deal",
+   "depends_on": "eval:doc.enabled && !doc.is_erpnext_in_different_site",
+   "description": "Where quotations are made and listed. Deal keeps the original behaviour. Lead and Both need ERPNext on this site.",
+   "fieldname": "quotation_parent",
+   "fieldtype": "Select",
+   "label": "Quotations belong to",
+   "options": "Deal\nLead\nBoth"
+  },
+  {
+   "depends_on": "eval:doc.enabled && !doc.is_erpnext_in_different_site && doc.quotation_parent != 'Deal'",
+   "description": "People who are told when the quotations of a lead could not be carried over to the new deal while converting. Nobody named: only the Error Log and a comment on the deal.",
+   "fieldname": "quotation_carry_notify_section",
+   "fieldtype": "Section Break",
+   "label": "Who Is Told When Quotations Are Not Carried Over"
+  },
+  {
+   "fieldname": "quotation_carry_notify_roles",
+   "fieldtype": "Table MultiSelect",
+   "label": "Notify Roles",
+   "options": "CRM Quotation Notify Role"
+  },
+  {
+   "fieldname": "quotation_carry_notify_users",
+   "fieldtype": "Table MultiSelect",
+   "label": "Notify Users",
+   "options": "CRM Quotation Notify User"
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-07-13 12:49:50.042124",
+ "modified": "2026-12-09 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "FCRM",
  "name": "ERPNext CRM Settings",
