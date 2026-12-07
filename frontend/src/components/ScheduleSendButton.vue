@@ -48,6 +48,7 @@ import {
 } from 'frappe-ui'
 import type { Dayjs } from 'frappe-ui'
 import { computed, h, ref, watch } from 'vue'
+import { formatUserDateTime, formatUserTime } from '@/utils/dateTime'
 
 defineProps<{ disabled?: boolean }>()
 
@@ -93,7 +94,11 @@ function slotOptions(day: Dayjs, after: Dayjs) {
       icon,
       slots: {
         suffix: () =>
-          h('span', { class: 'text-ink-gray-5' }, time.format('h:mm A')),
+          h(
+            'span',
+            { class: 'text-ink-gray-5' },
+            formatUserTime(time, { seconds: false }),
+          ),
       },
       onClick: () => schedule(time),
     }))
@@ -125,7 +130,7 @@ function schedule(time: Dayjs, confirmed = false) {
   emit(
     'schedule',
     system.format('YYYY-MM-DD HH:mm:ss'),
-    time.format('ddd, D MMM, h:mm A'),
+    formatUserDateTime(time, { weekday: true, seconds: false }),
     confirmed,
   )
 }

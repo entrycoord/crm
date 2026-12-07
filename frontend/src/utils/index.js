@@ -8,6 +8,11 @@ import { createToast, scriptToast } from '@/utils/scriptToast'
 import { taskSelectOptions } from '@/utils/taskOptions'
 import { toast, dayjsLocal, dayjs, getConfig } from 'frappe-ui'
 import { h } from 'vue'
+import {
+  userDateFormat,
+  userDateTimeFormat,
+  userTimeFormat,
+} from '@/utils/dateTime'
 
 export function formatTime(seconds) {
   const days = Math.floor(seconds / (3600 * 24))
@@ -79,17 +84,12 @@ export function getFormat(
   withDate = true,
 ) {
   if (!date && withDate) return ''
-  let dateFormat =
-    window.sysdefaults.date_format
-      .replace('mm', 'MM')
-      .replace('yyyy', 'YYYY')
-      .replace('dd', 'DD') || 'YYYY-MM-DD'
-  let timeFormat = window.sysdefaults.time_format || 'HH:mm:ss'
-  format = format || 'ddd, MMM D, YYYY h:mm a'
+  // no explicit format: weekday + date + time, all from System Settings
+  format = format || userDateTimeFormat({ weekday: true })
 
-  if (onlyDate) format = dateFormat
-  if (onlyTime) format = timeFormat
-  if (onlyTime && onlyDate) format = `${dateFormat} ${timeFormat}`
+  if (onlyDate) format = userDateFormat()
+  if (onlyTime) format = userTimeFormat()
+  if (onlyTime && onlyDate) format = userDateTimeFormat()
 
   if (withDate) {
     return dayjs(date).format(format)

@@ -56,6 +56,7 @@
       >
         <div class="inline-flex">
           <Button
+            iconLeft="lucide-arrow-right-left"
             :label="__('Convert')"
             variant="solid"
             :disabled="isLeadConversionDisabled"

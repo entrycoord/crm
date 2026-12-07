@@ -18,6 +18,7 @@
         />
         <Button
           v-if="image_url"
+          iconLeft="lucide-trash-2"
           :label="__('Remove')"
           @click="emit('remove')"
         />

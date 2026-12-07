@@ -138,9 +138,11 @@
             />
           </div>
           <div class="-mb-1 flex shrink-0 items-end gap-1 text-ink-gray-5">
-            <Tooltip :text="formatDate(whatsapp.creation, 'ddd, MMM D, YYYY')">
+            <Tooltip
+              :text="formatUserDate(whatsapp.creation, { weekday: true })"
+            >
               <div class="text-2xs">
-                {{ formatDate(whatsapp.creation, 'hh:mm a') }}
+                {{ formatUserTime(whatsapp.creation, { seconds: false }) }}
               </div>
             </Tooltip>
             <div v-if="whatsapp.type == 'Outgoing'">
@@ -187,7 +189,8 @@ import CheckIcon from '@/components/Icons/CheckIcon.vue'
 import DoubleCheckIcon from '@/components/Icons/DoubleCheckIcon.vue'
 import DocumentIcon from '@/components/Icons/DocumentIcon.vue'
 import ReactIcon from '@/components/Icons/ReactIcon.vue'
-import { formatDate, sanitizeHTML } from '@/utils'
+import { sanitizeHTML } from '@/utils'
+import { formatUserDate, formatUserTime } from '@/utils/dateTime'
 import { useTelemetry } from '@framework/ui/telemetry'
 import { Tooltip, Dropdown, createResource, toast } from 'frappe-ui'
 import { ref } from 'vue'

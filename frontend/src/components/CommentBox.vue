@@ -66,8 +66,13 @@
             </IconPicker>
           </div>
           <div class="flex shrink-0 items-center justify-end space-x-2">
-            <Button v-bind="discardButtonProps || {}" :label="__('Discard')" />
             <Button
+              iconLeft="lucide-x"
+              v-bind="discardButtonProps || {}"
+              :label="__('Discard')"
+            />
+            <Button
+              iconLeft="lucide-message-square"
               variant="solid"
               v-bind="submitButtonProps || {}"
               :label="

@@ -15,6 +15,7 @@
       </div>
       <div class="flex item-center space-x-2 w-3/12 justify-end">
         <Button
+          iconLeft="lucide-send"
           :label="__('Send Invites')"
           variant="solid"
           :disabled="

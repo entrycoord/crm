@@ -124,6 +124,7 @@
             </span>
           </div>
           <Button
+            iconLeft="lucide-settings"
             :label="__('Configure')"
             @click="emit('updateStep', 'user-email-settings')"
           />
@@ -138,6 +139,7 @@
             </span>
           </div>
           <Button
+            iconLeft="lucide-key-round"
             :label="__('Change Password')"
             @click="showChangePasswordModal = true"
           />

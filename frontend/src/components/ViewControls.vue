@@ -75,8 +75,16 @@
         v-if="viewUpdated && route.query.view && (!view.public || isManager())"
         class="flex flex-row-reverse items-center gap-2 border-r pr-2"
       >
-        <Button :label="__('Cancel')" @click="cancelChanges" />
-        <Button :label="__('Save Changes')" @click="saveView" />
+        <Button
+          iconLeft="lucide-x"
+          :label="__('Cancel')"
+          @click="cancelChanges"
+        />
+        <Button
+          iconLeft="lucide-save"
+          :label="__('Save Changes')"
+          @click="saveView"
+        />
       </div>
     </div>
   </div>
@@ -143,6 +151,7 @@
     <div class="-ml-2 h-[70%] border-l" />
     <div class="flex gap-1">
       <Button
+        iconLeft="lucide-save"
         :label="__('Save')"
         :loading="updateQuickFilters.loading"
         @click="saveQuickFilters"
@@ -173,8 +182,16 @@
         v-if="viewUpdated && route.query.view && (!view.public || isManager())"
         class="flex items-center gap-2 border-r pr-2"
       >
-        <Button :label="__('Cancel')" @click="cancelChanges" />
-        <Button :label="__('Save Changes')" @click="saveView" />
+        <Button
+          iconLeft="lucide-x"
+          :label="__('Cancel')"
+          @click="cancelChanges"
+        />
+        <Button
+          iconLeft="lucide-save"
+          :label="__('Save Changes')"
+          @click="saveView"
+        />
       </div>
       <div class="flex items-center gap-2">
         <Button

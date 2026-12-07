@@ -160,6 +160,7 @@
 import Link from '@/components/Controls/Link.vue'
 import FieldToken from './WorkflowFieldToken.vue'
 import WorkflowUserPicker from './WorkflowUserPicker.vue'
+import { selectChoices } from './workflowCapabilities'
 import {
   formatJsonFieldValue,
   parseJsonFieldInput,
@@ -252,9 +253,7 @@ function optionsFor(field) {
         )
       : docFieldOptions.value
   }
-  return String(field.options || '')
-    .split('\n')
-    .filter(Boolean)
+  return selectChoices(field.options)
 }
 
 const docFieldOptions = computed(() => {

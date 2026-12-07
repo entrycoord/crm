@@ -1,6 +1,7 @@
 import { computed } from 'vue'
 import { getSettings } from '@/stores/settings'
-import { formatDate, timeAgo } from '@/utils'
+import { timeAgo } from '@/utils'
+import { formatUserDateTime } from '@/utils/dateTime'
 
 export function useTimelinePreferences() {
   const { _settings } = getSettings()
@@ -30,12 +31,14 @@ export function useTimelinePreferences() {
 // the eager import graph and fetched before frappe-ui is configured.
 export function timestampCell(date) {
   if (!date) return { label: '', timeAgo: '' }
-  const exact = formatDate(date)
+  // cell text without seconds; the tooltip keeps the full system format
+  const exact = formatUserDateTime(date, { seconds: false })
+  const exactFull = formatUserDateTime(date, { weekday: true })
   const relative = __(timeAgo(date))
   const showExact =
     getSettings()._settings.doc?.crm_timeline_timestamp_format === 'Exact'
   return {
-    label: showExact ? relative : exact,
+    label: showExact ? relative : exactFull,
     timeAgo: showExact ? exact : relative,
   }
 }

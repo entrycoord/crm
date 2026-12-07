@@ -20,6 +20,7 @@
           <template #trigger="{ open, setOpen }">
             <Button
               class="w-full !justify-start"
+              iconRight="lucide-chevrons-up-down"
               :label="columnField.label"
               @click="setOpen(!open)"
             />
@@ -36,6 +37,7 @@
           <template #trigger="{ open, setOpen }">
             <Button
               class="w-full !justify-start"
+              iconRight="lucide-chevrons-up-down"
               :label="titleField.label"
               @click="setOpen(!open)"
             />
@@ -97,6 +99,7 @@
     </template>
     <template #actions>
       <Button
+        iconLeft="lucide-check"
         class="w-full"
         variant="solid"
         :label="__('Apply')"

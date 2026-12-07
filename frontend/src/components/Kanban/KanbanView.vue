@@ -41,6 +41,7 @@
                     </div>
                     <div class="flex flex-row-reverse">
                       <Button
+                        iconLeft="lucide-check"
                         variant="solid"
                         :label="__('Apply')"
                         @click="updateColumn"
@@ -154,6 +155,7 @@
               class="flex items-center justify-center"
             >
               <Button
+                iconLeft="lucide-chevrons-down"
                 :label="__('Load More')"
                 @click="emit('loadMore', column.column.name)"
               />
@@ -177,12 +179,15 @@
           />
         </template>
         <template #footer>
-          <Button
-            class="w-full"
-            :label="__('Reload Columns')"
-            :iconLeft="RefreshIcon"
-            @click="updateColumn(null, true)"
-          />
+          <div class="flex flex-col gap-1">
+            <Button
+              class="w-full"
+              :label="__('Reload Columns')"
+              :iconLeft="RefreshIcon"
+              @click="updateColumn(null, true)"
+            />
+            <ManageStatusesButton v-if="hasStatusColumns" />
+          </div>
         </template>
       </Combobox>
     </div>
@@ -204,6 +209,7 @@ import {
 import Draggable from 'vuedraggable'
 import { Combobox, Dropdown, Popover } from 'frappe-ui'
 import { computed } from 'vue'
+import ManageStatusesButton from '@/components/Kanban/ManageStatusesButton.vue'
 
 const props = defineProps({
   statusDoctype: { type: String, default: '' },
@@ -220,6 +226,13 @@ const props = defineProps({
 const emit = defineEmits(['update', 'loadMore'])
 
 const kanban = defineModel({ type: Object })
+
+// the order of the status columns is set on the Statuses settings page
+const hasStatusColumns = computed(
+  () =>
+    kanban.value?.data?.column_field === 'status' &&
+    ['CRM Lead Status', 'CRM Deal Status'].includes(props.statusDoctype),
+)
 
 const titleField = computed(() => {
   return kanban.value?.data?.title_field

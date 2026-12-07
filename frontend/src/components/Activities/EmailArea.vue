@@ -91,8 +91,9 @@ import AttachmentItem from '@/components/AttachmentItem.vue'
 import EmailContent from '@/components/Activities/EmailContent.vue'
 import TimelineTimestamp from '@/components/Activities/TimelineTimestamp.vue'
 import { createDialog } from '@/utils/dialogs'
+import { formatUserDateTime } from '@/utils/dateTime'
 import { buildReplyRecipients, replyAddressesOf } from '@/utils/emailThreading'
-import { Badge, Dropdown, call, dayjsLocal, toast } from 'frappe-ui'
+import { Badge, Dropdown, call, toast } from 'frappe-ui'
 import { reactive, computed, ref } from 'vue'
 
 const props = defineProps({
@@ -155,9 +156,10 @@ async function run(method, success, error) {
 }
 
 function sendNow() {
-  const at = dayjsLocal(props.activity.data.send_after).format(
-    'ddd, D MMM, h:mm A',
-  )
+  const at = formatUserDateTime(props.activity.data.send_after, {
+    weekday: true,
+    seconds: false,
+  })
   confirm(
     __('Send now?'),
     __('It will be sent right away instead of on {0}.', [at]),

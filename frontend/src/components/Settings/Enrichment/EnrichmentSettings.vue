@@ -20,6 +20,7 @@
         </p>
       </div>
       <Button
+        iconLeft="lucide-check"
         :label="__('Update')"
         variant="solid"
         :loading="saving"

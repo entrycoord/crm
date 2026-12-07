@@ -77,12 +77,14 @@
     <!-- action button -->
     <div v-if="selectedService" class="flex justify-between mt-auto">
       <Button
+        iconLeft="lucide-arrow-left"
         :label="__('Back')"
         variant="outline"
         :disabled="addEmailRes.loading"
         @click="emit('update:step', 'email-list')"
       />
       <Button
+        iconLeft="lucide-plus"
         :label="__('Create')"
         variant="solid"
         :loading="addEmailRes.loading"

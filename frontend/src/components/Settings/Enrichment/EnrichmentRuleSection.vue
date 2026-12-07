@@ -23,7 +23,11 @@
       <div class="text-p-base text-ink-gray-6 text-center">
         {{ errorMessage }}
       </div>
-      <Button :label="__('Retry')" @click="emit('retry')" />
+      <Button
+        iconLeft="lucide-refresh-cw"
+        :label="__('Retry')"
+        @click="emit('retry')"
+      />
     </div>
     <div v-else-if="!count" class="h-40">
       <EmptyState

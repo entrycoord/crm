@@ -56,12 +56,14 @@
     <template #actions>
       <div class="flex items-center justify-end gap-2">
         <Button
+          iconLeft="lucide-x"
           variant="outline"
           :label="disabled ? __('Close') : __('Cancel')"
           @click="showModal = false"
         />
         <Button
           v-if="!disabled"
+          iconLeft="lucide-save"
           variant="solid"
           :label="__('Save')"
           @click="saveLocation"

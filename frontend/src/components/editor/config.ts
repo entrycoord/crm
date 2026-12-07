@@ -87,6 +87,16 @@ export const fullToolbar: MenuItem[] = [
  *  shown in a floating bubble on text selection rather than a fixed bar. */
 export const bubbleToolbar: MenuItem[] = [Bold, Italic, Strike, InsertLink]
 
+/** Smallest toolbar for a short note (checklist item notes): bold, italic, strikethrough, link, colour.
+ *  No headings, lists or images. */
+export const compactToolbar: MenuItem[] = [
+  Bold,
+  Italic,
+  Strike,
+  InsertLink,
+  FontColor,
+]
+
 /** Rarer formatting, shown under the More (⋯) button of the form toolbar. */
 export const moreToolbarItems: CommandMenuItem[] = [
   AlignLeft,

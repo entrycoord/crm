@@ -63,14 +63,20 @@
             class="flex items-center justify-between p-3 cursor-pointer hover:bg-surface-sidebar rounded-4"
             @click="() => emit('updateStep', 'edit-source', { ...source })"
           >
-            <div class="flex flex-col w-4/6 pr-5">
-              <div class="text-p-base-medium text-ink-gray-7 truncate">
+            <div class="flex flex-col w-4/6 pr-5 min-w-0">
+              <div
+                v-truncate-tip
+                class="text-p-base-medium text-ink-gray-7 truncate"
+              >
                 {{ source.name }}
               </div>
             </div>
 
-            <div class="flex flex-col w-1/6 pr-5">
-              <div class="text-p-base-medium text-ink-gray-7 truncate">
+            <div class="flex flex-col w-1/6 pr-5 min-w-0">
+              <div
+                v-truncate-tip
+                class="text-p-base-medium text-ink-gray-7 truncate"
+              >
                 {{ source.type }}
               </div>
             </div>

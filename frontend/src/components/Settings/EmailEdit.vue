@@ -90,6 +90,7 @@
     <!-- action buttons -->
     <div class="flex justify-between mt-auto">
       <Button
+        iconLeft="lucide-arrow-left"
         :label="__('Back')"
         theme="gray"
         variant="outline"
@@ -97,6 +98,7 @@
         @click="emit('update:step', 'email-list')"
       />
       <Button
+        iconLeft="lucide-check"
         :label="__('Update Account')"
         variant="solid"
         :loading="loading"

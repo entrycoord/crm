@@ -56,12 +56,14 @@
 
     <div class="mt-auto flex items-center gap-2 pt-8">
       <Button
+        iconLeft="lucide-skip-forward"
         variant="ghost"
         :label="__('Skip for now')"
         :disabled="sending"
         @click="emit('skip')"
       />
       <Button
+        iconLeft="lucide-send"
         class="flex-1"
         variant="solid"
         :label="__('Send invites')"

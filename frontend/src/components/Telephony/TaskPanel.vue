@@ -56,7 +56,7 @@
         </template>
         <template #item-label="{ option }">
           <Tooltip :text="option.value">
-            <div class="cursor-pointer text-ink-gray-9">
+            <div class="min-w-0 cursor-pointer truncate text-ink-gray-9">
               {{ getUser(option.value).full_name }}
             </div>
           </Tooltip>
@@ -65,7 +65,7 @@
       <DateTimePicker
         v-model="task.due_date"
         class="datepicker w-36 border-none"
-        :placeholder="__('01/04/2024 11:30 PM')"
+        :placeholder="__('Pick date & time')"
         :formatter="(date) => getFormat(date, '', true, true)"
       />
     </div>

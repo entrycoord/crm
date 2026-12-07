@@ -90,11 +90,14 @@
             class="flex items-center justify-between p-3 cursor-pointer hover:bg-surface-sidebar rounded-4"
             @click="() => emit('updateStep', 'edit-template', { ...template })"
           >
-            <div class="flex flex-col w-4/6 pr-5">
-              <div class="text-p-base-medium text-ink-gray-7 truncate">
+            <div class="flex flex-col w-4/6 pr-5 min-w-0">
+              <div
+                v-truncate-tip
+                class="text-p-base-medium text-ink-gray-7 truncate"
+              >
                 {{ template.name }}
               </div>
-              <div class="text-p-sm text-ink-gray-5 truncate">
+              <div v-truncate-tip class="text-p-sm text-ink-gray-5 truncate">
                 {{ template.subject }}
               </div>
             </div>

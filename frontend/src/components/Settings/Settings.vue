@@ -41,8 +41,12 @@
             </nav>
           </template>
         </div>
+        <!-- overflow-x-hidden is the safety net (rule 13: nothing in Settings scrolls
+             sideways); e2e/tests/horizontal-scroll.spec.ts fails when a page
+             pushes this box wider than it is, i.e. when text is cut silently -->
         <div
-          class="flex flex-col flex-1 overflow-y-auto bg-surface-elevation-2"
+          data-settings-content
+          class="flex flex-col flex-1 min-w-0 overflow-y-auto overflow-x-hidden bg-surface-elevation-2"
         >
           <component :is="activeTab.component" v-if="activeTab" />
         </div>
@@ -53,6 +57,7 @@
 <script setup>
 import LucideLayoutDashboard from '~icons/lucide/layout-dashboard'
 import LucideNetwork from '~icons/lucide/network'
+import LucideTags from '~icons/lucide/tags'
 import LucideWorkflow from '~icons/lucide/workflow'
 import MonitorCogIcon from '~icons/lucide/monitor-cog'
 import LucideTextCursorInput from '~icons/lucide/text-cursor-input'
@@ -80,6 +85,7 @@ import FormsSettings from '@/components/Settings/Forms/FormsSettings.vue'
 import GeneralSettings from '@/components/Settings/GeneralSettings.vue'
 import EnrichmentSettings from '@/components/Settings/Enrichment/EnrichmentSettings.vue'
 import DashboardSettings from '@/components/Settings/DashboardSettings.vue'
+import StatusSettings from '@/components/Settings/Statuses/StatusSettings.vue'
 import WorkflowAutomationPage from '@/components/Settings/WorkflowAutomations/WorkflowAutomationPage.vue'
 import EmailTemplatePage from '@/components/Settings/EmailTemplate/EmailTemplatePage.vue'
 import TelephonyPage from '@/components/Settings/Telephony/TelephonyPage.vue'
@@ -92,6 +98,9 @@ import {
   disableSettingModalOutsideClick,
 } from '@/composables/settings'
 import { isWhatsappInstalled } from '@/composables/whatsapp'
+import ExtensionSettingsPage from '@/components/Settings/ExtensionSettingsPage.vue'
+import { readSettingsPages } from '@/extensions/settingsPages'
+import { addExtensionPages, visibleTabs } from '@/extensions/settingsTabs'
 import { Dialog, Avatar, SidebarItem } from 'frappe-ui'
 import { ref, markRaw, computed, watch, h, nextTick } from 'vue'
 import AssignmentRulePage from './AssignmentRules/AssignmentRulePage.vue'
@@ -103,9 +112,35 @@ const { isManager, getUser } = usersStore()
 
 const user = computed(() => getUser() || {})
 
+// One wrapper component per extension page, created once: the tabs recompute on every
+// reactive change, and a new component object would remount (reload) the open page.
+const extensionPageComponents = new Map()
+function extensionPageComponent(page) {
+  const cacheKey = `${page.key}|${page.bundleUrl}`
+  if (!extensionPageComponents.has(cacheKey)) {
+    extensionPageComponents.set(
+      cacheKey,
+      markRaw({
+        name: `ExtensionPage-${page.key}`,
+        render: () => h(ExtensionSettingsPage, { page }),
+      }),
+    )
+  }
+  return extensionPageComponents.get(cacheKey)
+}
+
+// window.extensions does not change after the boot, so it is read (and its problems
+// warned about) once, not on every recompute of the tabs
+let extensionPagesCache = null
+function getExtensionPages(builtInKeys) {
+  extensionPagesCache ??= readSettingsPages(builtInKeys)
+  return extensionPagesCache
+}
+
 const tabs = computed(() => {
   let _tabs = [
     {
+      id: 'user',
       label: __('User Configuration'),
       items: [
         {
@@ -128,6 +163,7 @@ const tabs = computed(() => {
       ],
     },
     {
+      id: 'system',
       label: __('System Configuration'),
       items: [
         {
@@ -154,10 +190,20 @@ const tabs = computed(() => {
           icon: SparkleIcon,
           component: markRaw(BrandSettings),
         },
+        {
+          // everybody sees the statuses; only managers can change them (the page
+          // is read-only for the others and the server checks again)
+          key: 'Statuses',
+          label: __('Statuses'),
+          icon: LucideTags,
+          component: markRaw(StatusSettings),
+          visibleToAll: true,
+        },
       ],
       condition: () => isManager(),
     },
     {
+      id: 'user-management',
       label: __('User Management'),
       items: [
         {
@@ -185,6 +231,7 @@ const tabs = computed(() => {
       condition: () => isManager(),
     },
     {
+      id: 'email',
       label: __('Email'),
       items: [
         {
@@ -203,6 +250,7 @@ const tabs = computed(() => {
       ],
     },
     {
+      id: 'automation',
       label: __('Automation & Rules'),
       items: [
         {
@@ -240,6 +288,7 @@ const tabs = computed(() => {
       condition: () => isManager(),
     },
     {
+      id: 'customization',
       label: __('Customization'),
       items: [
         {
@@ -252,6 +301,7 @@ const tabs = computed(() => {
       condition: () => isManager(),
     },
     {
+      id: 'integrations',
       label: __('Integrations', null, 'FCRM'),
       items: [
         {
@@ -285,16 +335,14 @@ const tabs = computed(() => {
     },
   ]
 
-  return _tabs.filter((tab) => {
-    if (tab.condition && !tab.condition()) return false
-    if (tab.items) {
-      tab.items = tab.items.filter((item) => {
-        if (item.condition && !item.condition()) return false
-        return true
-      })
-    }
-    return true
+  // Pages other apps registered (hook `crm_settings_pages`) join their group
+  const builtInKeys = _tabs.flatMap((tab) => tab.items.map((item) => item.key))
+  addExtensionPages(_tabs, getExtensionPages(builtInKeys), {
+    component: extensionPageComponent,
+    label: __,
   })
+
+  return visibleTabs(_tabs)
 })
 
 const activeTab = ref(tabs.value[0].items[0])

@@ -7,6 +7,13 @@ from frappe import _
 from frappe.model.document import Document, get_controller
 from frappe.utils import parse_json
 
+from crm.utils.status_views import (
+	linked_status_doctype,
+	reconcile_kanban_columns,
+	status_order,
+	status_order_by,
+)
+
 
 class CRMViewSettings(Document):
 	# begin: auto-generated types
@@ -187,7 +194,7 @@ def sync_default_columns(view):
 			columns = frappe.get_all(
 				field_meta.options,
 				fields=["name"],
-				order_by="modified asc",
+				order_by=status_order_by(field_meta.options),
 			)
 		elif field_meta.fieldtype == "Select":
 			columns = [{"name": option} for option in field_meta.options.split("\n")]
@@ -295,6 +302,19 @@ def fetch_and_update_kanban_columns(name: str | int):
 	doc = frappe.get_doc("CRM View Settings", name)
 	if doc.type != "kanban":
 		return
+
+	status_doctype = linked_status_doctype(doc)
+	if status_doctype:
+		# a status column: every status is a visible column in list order, columns of deleted
+		# statuses go (the same rule the status doctypes apply when they change)
+		order = status_order(status_doctype)
+		try:
+			columns = reconcile_kanban_columns(doc.kanban_columns, order)
+		except ValueError:
+			columns = None  # broken JSON: left as it is, the board shows what it shows
+		doc.kanban_columns = columns or doc.kanban_columns
+		doc.save(ignore_permissions=True)
+		return doc.kanban_columns
 
 	new_columns = sync_default_columns(doc)
 	existing_columns = parse_json(doc.kanban_columns or "[]")

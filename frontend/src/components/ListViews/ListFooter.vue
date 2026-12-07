@@ -18,6 +18,7 @@
         <div class="flex items-center">
           <Button
             v-if="showLoadMore"
+            iconLeft="lucide-chevrons-down"
             :label="__('Load More')"
             @click="emit('loadMore')"
           />

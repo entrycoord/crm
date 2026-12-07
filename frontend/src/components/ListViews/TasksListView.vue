@@ -42,11 +42,11 @@
       doctype="CRM Task"
     >
       <div v-if="column.key === 'due_date' && item">
-        <Tooltip :text="item && formatDate(item, 'ddd, MMM D, YYYY | hh:mm a')">
+        <Tooltip :text="item && formatUserDateTime(item, { weekday: true })">
           <div class="flex items-center gap-2 truncate text-base">
             <div><CalendarIcon /></div>
             <div class="truncate">
-              {{ formatDate(item, 'D MMM, hh:mm a') }}
+              {{ formatUserDateTime(item, { seconds: false }) }}
             </div>
           </div>
         </Tooltip>
@@ -191,10 +191,8 @@ import CalendarIcon from '@/components/Icons/CalendarIcon.vue'
 import RatingInput from '@/components/Controls/RatingInput.vue'
 import ListBulkActions from '@/components/ListBulkActions.vue'
 import ListRows from '@/components/ListViews/ListRows.vue'
-import {
-  formatDate,
-  sanitizeHTML,
-} from '@/utils'
+import { sanitizeHTML } from '@/utils'
+import { formatUserDateTime } from '@/utils/dateTime'
 import { selectColumnLabel } from '@/translation'
 import { linkValueLabel } from '@/utils/linkValueLabel'
 import { formatDurationDisplay } from '@/utils/durationDisplay'

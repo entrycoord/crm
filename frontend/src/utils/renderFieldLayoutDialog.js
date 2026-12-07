@@ -31,6 +31,7 @@ export const fieldLayoutDialogs = ref([])
  * @param {Array}    [options.required] - Extra required fieldnames (shows asterisk + validates)
  * @param {string}   [options.size] - Dialog size (default 'xl')
  * @param {Array}    [options.actions] - Custom action buttons (overrides onSubmit)
+ * @param {string}   [options.actionsLayout] - Layout of the custom action buttons (see formDialogActions.js; unknown = 'row')
  * @param {Function} [options.onSubmit] - Called with data on submit (before close). Throw to stay open.
  * @param {Function} [options.onCancel] - Called when dialog is cancelled/closed
  * @param {string}   [options.submitLabel] - Label for the default Submit button (default 'Submit')

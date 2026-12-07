@@ -40,6 +40,7 @@
           />
           <div class="flex shrink-0 gap-1.5 max-sm:ml-auto">
             <Button
+              iconLeft="lucide-copy"
               :label="__('CC')"
               variant="ghost"
               :class="[
@@ -50,6 +51,7 @@
               @click="toggleCC()"
             />
             <Button
+              iconLeft="lucide-eye-off"
               :label="__('BCC')"
               variant="ghost"
               :class="[
@@ -222,9 +224,14 @@
             </IconPicker>
           </div>
           <div class="flex shrink-0 items-center justify-end space-x-2">
-            <Button v-bind="discardButtonProps || {}" :label="__('Discard')" />
+            <Button
+              iconLeft="lucide-x"
+              v-bind="discardButtonProps || {}"
+              :label="__('Discard')"
+            />
             <div class="flex">
               <Button
+                iconLeft="lucide-send"
                 variant="solid"
                 v-bind="submitButtonProps || {}"
                 :class="{ 'rounded-r-none': scheduleSend }"

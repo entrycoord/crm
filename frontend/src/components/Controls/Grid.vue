@@ -183,7 +183,9 @@
                         </template>
                         <template #item-label="{ option }">
                           <Tooltip :text="option.value">
-                            <div class="cursor-pointer text-ink-gray-9">
+                            <div
+                              class="min-w-0 cursor-pointer truncate text-ink-gray-9"
+                            >
                               {{ getUser(option.value).full_name }}
                             </div>
                           </Tooltip>
@@ -452,12 +454,13 @@
     <div v-if="fields?.length" class="mt-2 flex flex-row gap-2">
       <Button
         v-if="showDeleteBtn"
+        iconLeft="lucide-trash-2"
         :label="__('Delete')"
         variant="solid"
         theme="red"
         @click="deleteRows"
       />
-      <Button :label="__('Add Row')" @click="addRow" />
+      <Button iconLeft="lucide-plus" :label="__('Add Row')" @click="addRow" />
     </div>
     <GridRowFieldsModal
       v-if="showGridRowFieldsModal"

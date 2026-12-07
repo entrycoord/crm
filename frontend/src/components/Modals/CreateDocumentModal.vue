@@ -37,6 +37,7 @@
             :key="action.label"
             class="w-full"
             v-bind="action"
+            :iconLeft="action.iconLeft"
             :label="__(action.label)"
             :loading="loading"
           />
@@ -87,6 +88,7 @@ const dialogOptions = computed(() => {
     {
       label: __('Create'),
       variant: 'solid',
+      iconLeft: 'lucide-plus',
       onClick: () => create(),
     },
   ]

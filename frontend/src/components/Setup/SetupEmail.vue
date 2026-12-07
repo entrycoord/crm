@@ -39,6 +39,7 @@
           {{ selected.label || selected.name }}
         </span>
         <Button
+          iconLeft="lucide-pencil"
           class="ml-auto"
           variant="ghost"
           :label="__('Change')"
@@ -103,6 +104,7 @@
     <div class="relative mt-auto pt-8">
       <div class="flex items-center gap-2" :class="{ invisible: confirmSkip }">
         <Button
+          iconLeft="lucide-clock"
           variant="ghost"
           :label="__('Set up later')"
           :disabled="account.loading"
@@ -110,6 +112,7 @@
         />
         <Button
           v-if="editing"
+          iconLeft="lucide-link"
           class="flex-1"
           variant="solid"
           :label="__('Connect account')"
@@ -118,6 +121,7 @@
         />
         <Button
           v-else
+          iconLeft="lucide-arrow-right"
           class="flex-1"
           variant="solid"
           :label="__('Continue')"

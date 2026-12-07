@@ -51,7 +51,7 @@
         </div>
       </div>
       <div class="flex items-center flex-wrap gap-2">
-        <Badge :label="formatDate(call.creation, 'MMM D, dddd')">
+        <Badge :label="formatUserDate(call.creation, { weekday: true })">
           <template #prefix>
             <CalendarIcon class="size-3" />
           </template>
@@ -107,7 +107,7 @@ import {
   getCallStatusLabel,
   statusColorMap,
 } from '@/utils/callLog.js'
-import { formatDate } from '@/utils'
+import { formatUserDate } from '@/utils/dateTime'
 import { Avatar, Badge, createResource } from 'frappe-ui'
 import { reactive, ref } from 'vue'
 

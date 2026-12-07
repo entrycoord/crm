@@ -13,6 +13,7 @@ from pypika import Criterion
 from crm.api.views import get_views
 from crm.fcrm.doctype.crm_form_script.crm_form_script import get_form_script
 from crm.utils import is_frappe_version
+from crm.utils.status_views import status_order_by
 
 COUNT_NAME = (
 	{"COUNT": "name", "as": "total_count"}
@@ -422,7 +423,7 @@ def get_data(
 				kanban_columns = frappe.get_all(
 					field_meta.options,
 					fields=["name"],
-					order_by="modified asc",
+					order_by=status_order_by(field_meta.options),
 				)
 			elif field_meta.fieldtype == "Select":
 				kanban_columns = [{"name": option} for option in field_meta.options.split("\n")]

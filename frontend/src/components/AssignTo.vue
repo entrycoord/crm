@@ -8,7 +8,7 @@
         >
           <MultipleAvatar :avatars="assignees" />
         </component>
-        <Button v-else :label="__('Assign To')" />
+        <Button v-else iconLeft="lucide-user-plus" :label="__('Assign To')" />
       </div>
     </template>
     <template #default="{ open }">

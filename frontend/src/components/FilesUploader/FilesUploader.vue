@@ -13,6 +13,7 @@
         <div class="flex gap-2">
           <Button
             v-if="files.length"
+            iconLeft="lucide-trash-2"
             variant="subtle"
             :label="__('Remove All')"
             :disabled="fileUploadStarted"
@@ -37,11 +38,13 @@
             v-if="
               filesUploaderArea?.showCamera && !filesUploaderArea?.cameraImage
             "
+            iconLeft="lucide-switch-camera"
             :label="__('Switch Camera')"
             @click="() => filesUploaderArea.switchCamera()"
           />
           <Button
             v-if="filesUploaderArea?.cameraImage"
+            iconLeft="lucide-rotate-ccw"
             :label="__('Retake')"
             @click="filesUploaderArea.cameraImage = null"
           />
@@ -49,6 +52,7 @@
         <div class="flex gap-2">
           <Button
             v-if="isAllPrivate && files.length"
+            iconLeft="lucide-globe"
             variant="subtle"
             :label="__('Set all as public')"
             :disabled="fileUploadStarted"
@@ -56,6 +60,7 @@
           />
           <Button
             v-else-if="files.length"
+            iconLeft="lucide-lock"
             variant="subtle"
             :label="__('Set all as private')"
             :disabled="fileUploadStarted"
@@ -63,6 +68,7 @@
           />
           <Button
             v-if="!filesUploaderArea?.showCamera"
+            iconLeft="lucide-paperclip"
             variant="solid"
             :label="__('Attach')"
             :loading="fileUploadStarted"
@@ -73,6 +79,7 @@
             v-if="
               filesUploaderArea?.showCamera && filesUploaderArea?.cameraImage
             "
+            iconLeft="lucide-upload"
             variant="solid"
             :label="__('Upload')"
             @click="() => filesUploaderArea.uploadViaCamera()"
@@ -81,6 +88,7 @@
             v-if="
               filesUploaderArea?.showCamera && !filesUploaderArea?.cameraImage
             "
+            iconLeft="lucide-camera"
             variant="solid"
             :label="__('Capture')"
             @click="() => filesUploaderArea.captureImage()"

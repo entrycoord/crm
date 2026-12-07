@@ -1,6 +1,13 @@
 import { io } from 'socket.io-client'
 import { getCachedListResource, getCachedResource } from 'frappe-ui'
 
+let socketInstance = null
+
+// for stores that live outside the component tree (no $socket injection)
+export function getSocket() {
+  return socketInstance
+}
+
 export function initSocket() {
   let socketio_port = window.socketio_port || 9000
   let host = window.location.hostname
@@ -23,5 +30,6 @@ export function initSocket() {
       }
     }
   })
+  socketInstance = socket
   return socket
 }

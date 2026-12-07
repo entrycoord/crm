@@ -34,6 +34,7 @@
       </div>
       <div class="flex items-center gap-1">
         <Button
+          iconLeft="lucide-check-check"
           class="text-ink-gray-7"
           :disabled="allRowsSelected"
           :class="allRowsSelected ? 'cursor-not-allowed' : ''"

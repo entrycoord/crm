@@ -23,8 +23,14 @@
     </template>
     <template #actions>
       <div class="flex justify-end gap-2">
-        <Button variant="ghost" :label="__('Not now')" @click="open = false" />
         <Button
+          iconLeft="lucide-x"
+          variant="ghost"
+          :label="__('Not now')"
+          @click="open = false"
+        />
+        <Button
+          iconLeft="lucide-send"
           variant="solid"
           :label="__('Send feedback')"
           :disabled="!rating"

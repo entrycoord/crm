@@ -20,6 +20,7 @@
 
         <Button
           v-if="!isLocal && docResource?.document?.syncLeads"
+          iconLeft="lucide-refresh-cw"
           :label="__('Sync Now')"
           variant="outline"
           :loading="docResource?.document?.syncLeads.loading"

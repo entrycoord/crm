@@ -58,7 +58,7 @@
         </template>
         <template #item-label="{ option }">
           <Tooltip :text="option.value">
-            <div class="cursor-pointer text-ink-gray-9">
+            <div class="min-w-0 cursor-pointer truncate text-ink-gray-9">
               {{ getUser(option.value).full_name }}
             </div>
           </Tooltip>
@@ -70,6 +70,7 @@
         <div><ErrorMessage :message="__(error)" /></div>
         <div class="flex items-center justify-end gap-2">
           <Button
+            iconLeft="lucide-x"
             variant="subtle"
             :label="__('Cancel')"
             @click="
@@ -80,6 +81,7 @@
             "
           />
           <Button
+            iconLeft="lucide-check"
             variant="solid"
             :label="__('Update')"
             @click="updateAssignees()"

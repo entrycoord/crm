@@ -13,6 +13,7 @@
               variant="ghost"
               class="w-7"
               icon="lucide-x"
+              :tooltip="__('Close')"
               @click="handleCancel"
             />
           </div>
@@ -31,18 +32,35 @@
         </div>
       </div>
       <div class="px-4 pb-7 pt-4 sm:px-6">
-        <div class="space-y-2">
-          <Button
-            v-for="(action, idx) in resolvedActions"
-            :key="action.label + idx"
-            class="w-full"
-            :label="__(action.label)"
-            :variant="action.variant"
-            :theme="action.theme"
-            :icon="action.icon"
-            :loading="action.loading"
-            @click="action.onClick"
+        <div v-if="actionRows.layout === 'column'" class="space-y-2">
+          <FormDialogActionButton
+            v-for="action in actionRows.right"
+            :key="action.index"
+            :class="action.iconOnly ? '' : 'w-full'"
+            :action="action"
           />
+        </div>
+        <!-- one row that wraps instead of scrolling: secondary / danger actions left, main action right -->
+        <div v-else class="flex flex-wrap items-center gap-2">
+          <div
+            v-if="actionRows.left.length"
+            class="flex min-w-0 flex-wrap items-center gap-2"
+          >
+            <FormDialogActionButton
+              v-for="action in actionRows.left"
+              :key="action.index"
+              :action="action"
+            />
+          </div>
+          <div
+            class="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2"
+          >
+            <FormDialogActionButton
+              v-for="action in actionRows.right"
+              :key="action.index"
+              :action="action"
+            />
+          </div>
         </div>
       </div>
     </template>
@@ -51,8 +69,13 @@
 
 <script setup>
 import FieldLayout from '@/components/FieldLayout/FieldLayout.vue'
+import FormDialogActionButton from '@/components/Modals/FormDialogActionButton.vue'
 import { findMissingMandatory } from '@/utils/fieldTransforms'
-import { spriteIcon } from '@/utils/spriteIcon'
+import {
+  layoutDialogActions,
+  normalizeDialogAction,
+  resolveActionsLayout,
+} from '@/utils/formDialogActions'
 import { getMeta } from '@/stores/meta'
 import { Dialog, ErrorMessage, createResource } from 'frappe-ui'
 import { ref, reactive, computed, watch } from 'vue'
@@ -71,6 +94,7 @@ const props = defineProps({
   onCancel: { type: Function, default: null },
   submitLabel: { type: String, default: 'Submit' },
   cancelLabel: { type: String, default: null },
+  actionsLayout: { type: String, default: 'row' },
 })
 
 const emit = defineEmits(['resolve'])
@@ -231,10 +255,7 @@ const resolvedActions = computed(() => {
   // Custom actions — full control, onSubmit ignored
   if (props.actions) {
     return props.actions.map((action, idx) => ({
-      label: action.label || '',
-      variant: action.variant,
-      theme: action.theme,
-      icon: spriteIcon(action.icon),
+      ...normalizeDialogAction(action, idx),
       loading: actionLoadingMap[idx] || false,
       onClick: async () => {
         if (action.onClick) {
@@ -264,8 +285,10 @@ const resolvedActions = computed(() => {
   // Default buttons — Submit (always) + Cancel (if cancelLabel provided)
   const buttons = [
     {
-      label: props.submitLabel,
-      variant: 'solid',
+      ...normalizeDialogAction(
+        { label: props.submitLabel, variant: 'solid' },
+        0,
+      ),
       loading: actionLoadingMap[0] || false,
       onClick: async () => {
         if (!validate()) return
@@ -289,7 +312,7 @@ const resolvedActions = computed(() => {
 
   if (props.cancelLabel) {
     buttons.push({
-      label: props.cancelLabel,
+      ...normalizeDialogAction({ label: props.cancelLabel, align: 'left' }, 1),
       loading: false,
       onClick: () => {
         show.value = false
@@ -300,4 +323,11 @@ const resolvedActions = computed(() => {
 
   return buttons
 })
+
+const actionRows = computed(() =>
+  layoutDialogActions(
+    resolvedActions.value,
+    resolveActionsLayout(props.actionsLayout),
+  ),
+)
 </script>

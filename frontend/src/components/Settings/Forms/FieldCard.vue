@@ -168,6 +168,7 @@
             }}
           </p>
           <Button
+            iconLeft="lucide-key-round"
             size="sm"
             variant="outline"
             :loading="granting"

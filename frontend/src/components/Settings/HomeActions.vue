@@ -13,6 +13,7 @@
       <div class="flex item-center space-x-2 w-3/12 justify-end">
         <Button
           v-if="document.isDirty"
+          iconLeft="lucide-check"
           :label="__('Update')"
           variant="solid"
           :loading="document.loading"

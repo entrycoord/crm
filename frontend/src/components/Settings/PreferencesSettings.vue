@@ -46,6 +46,7 @@
           </div>
           <Button
             v-if="isDirty"
+            iconLeft="lucide-save"
             :label="__('Save')"
             :loading="user.save.loading"
             @click="save()"

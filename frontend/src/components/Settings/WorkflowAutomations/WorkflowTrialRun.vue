@@ -15,6 +15,7 @@
       </div>
       <Button
         v-if="playing"
+        iconLeft="lucide-skip-forward"
         :label="__('Skip')"
         variant="subtle"
         @click="finishPlayback"
@@ -53,6 +54,7 @@
       </span>
       <Button
         v-if="failures.length"
+        :iconLeft="showFailures ? 'lucide-chevron-up' : 'lucide-chevron-down'"
         class="ml-auto shrink-0"
         variant="ghost"
         size="sm"
@@ -199,19 +201,26 @@ function branchIdx(node) {
 function triggerNode(node) {
   return {
     ...node,
-    data: { ...node.data, detail: docname.value || node.data.detail },
+    data: {
+      ...node.data,
+      detail: docname.value || node.data.detail,
+      lines: docname.value ? [docname.value] : node.data.lines,
+    },
   }
 }
 
 function stepNode(node) {
   const step = node.data.step
   const outcome = outcomes[step.step_key]
+  const outcomeText = outcome ? outcome.message || outcome.detail : ''
   return {
     ...node,
     data: {
       ...node.data,
       status: activeKey.value === step.step_key ? 'running' : outcome?.status,
-      detail: outcome ? outcome.message || outcome.detail : node.data.detail,
+      detail: outcome ? outcomeText : node.data.detail,
+      lines: outcomeText ? [outcomeText] : node.data.lines,
+      summary: [node.data.summary, outcomeText].filter(Boolean).join('\n'),
       dimmed:
         states.value.get(node.id)?.offPath || (finished.value && !outcome),
       forced: Boolean(overrides[String(branchIdx(step))]),

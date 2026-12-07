@@ -53,6 +53,7 @@
     <template #actions>
       <div class="flex justify-end gap-2">
         <Button
+          iconLeft="lucide-plus"
           variant="solid"
           :label="__('Add')"
           :disabled="!newUsers.length"

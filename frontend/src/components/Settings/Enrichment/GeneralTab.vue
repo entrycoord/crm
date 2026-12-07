@@ -1,8 +1,8 @@
 <template>
   <div class="flex-1 flex flex-col">
     <div class="flex gap-4 items-center justify-between py-3">
-      <div class="flex flex-col">
-        <div class="text-p-base-medium text-ink-gray-7 truncate">
+      <div class="flex flex-col min-w-0">
+        <div v-truncate-tip class="text-p-base-medium text-ink-gray-7 truncate">
           {{ __('Enable enrichment') }}
         </div>
         <div class="text-p-sm text-ink-gray-5">
@@ -24,8 +24,11 @@
 
     <template v-if="doc.enabled">
       <div class="flex gap-4 items-start justify-between py-3">
-        <div class="flex flex-col">
-          <div class="text-p-base-medium text-ink-gray-7 truncate">
+        <div class="flex flex-col min-w-0">
+          <div
+            v-truncate-tip
+            class="text-p-base-medium text-ink-gray-7 truncate"
+          >
             {{ __('Maximum pages') }}
           </div>
           <div class="text-p-sm text-ink-gray-5">
@@ -57,8 +60,11 @@
       </div>
 
       <div class="flex gap-4 items-center justify-between py-3">
-        <div class="flex flex-col">
-          <div class="text-p-base-medium text-ink-gray-7 truncate">
+        <div class="flex flex-col min-w-0">
+          <div
+            v-truncate-tip
+            class="text-p-base-medium text-ink-gray-7 truncate"
+          >
             {{ __('Auto-enrich new records') }}
           </div>
           <div class="text-p-sm text-ink-gray-5">

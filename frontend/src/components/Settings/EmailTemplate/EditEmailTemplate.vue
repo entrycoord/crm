@@ -18,6 +18,7 @@
           <span class="text-sm text-ink-gray-7">{{ __('Enabled') }}</span>
         </div>
         <Button
+          iconLeft="lucide-save"
           :label="__('Save')"
           variant="solid"
           :disabled="!dirty"

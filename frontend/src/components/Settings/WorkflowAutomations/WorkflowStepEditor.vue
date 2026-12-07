@@ -202,7 +202,7 @@ import {
   capabilitiesFor,
   stepParams,
 } from './workflowCapabilities'
-import { defaultStepKey } from './workflowSteps'
+import { defaultStepKey, waitUnitChoices } from './workflowSteps'
 import ChevronIcon from '~icons/lucide/chevron-right'
 import { Combobox, FormControl } from 'frappe-ui'
 import { computed, ref } from 'vue'
@@ -220,7 +220,7 @@ const stepTypeOptions = [
   { label: __('If / Else'), value: 'If' },
 ].map((option) => ({ ...option, ...stepTypeIcon(option.value) }))
 
-const waitUnits = ['Seconds', 'Minutes', 'Hours', 'Days']
+const waitUnits = waitUnitChoices()
 const correlationPlaceholder = '{{ doc.message_id or doc.name }}'
 
 const step = computed(() => props.step)

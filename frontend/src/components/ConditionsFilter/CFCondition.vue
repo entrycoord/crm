@@ -99,6 +99,7 @@
       />
       <Button
         v-if="props.isGroup && (props.level == 2 || props.level == 4)"
+        iconLeft="lucide-braces"
         variant="outline"
         :label="__('Open Nested Conditions')"
         @click="show = true"

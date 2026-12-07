@@ -1,25 +1,32 @@
 <template>
-  <template v-if="normalActions.length && !isMobileView">
+  <template v-if="plan.buttons.length && !isMobileView">
     <Button
-      v-for="action in normalActions"
-      :key="action.label"
-      :label="action.label"
-      @click="action.onClick(close)"
-    >
-      <template v-if="action.icon" #prefix>
-        <Icon :icon="action.icon" class="h-4 w-4" />
-      </template>
-    </Button>
+      v-for="entry in plan.buttons"
+      :key="entry.label + entry.icon"
+      :label="entry.iconOnly ? undefined : entry.label"
+      :icon="entry.iconOnly ? spriteIcon(entry.icon) : undefined"
+      :iconLeft="entry.iconOnly ? undefined : spriteIcon(entry.icon)"
+      :tooltip="entry.tooltip"
+      :aria-label="entry.iconOnly ? entry.label : undefined"
+      @click="entry.action.onClick(close)"
+    />
   </template>
-  <Dropdown v-if="groupedActions.length" :options="groupedActions">
-    <Button icon="lucide-more-horizontal" label="" />
+  <Dropdown v-if="groupedActions.length" :options="groupedActions" align="end">
+    <Button
+      icon="lucide-more-horizontal"
+      :tooltip="__('More actions')"
+      :aria-label="__('More actions')"
+    />
   </Dropdown>
   <template v-if="groupedWithLabelActions.length && !isMobileView">
     <div v-for="g in groupedWithLabelActions" :key="g.label">
       <Dropdown v-slot="{ open }" :options="g.action">
         <Button
-          :label="g.label"
+          :label="g.button.iconOnly ? undefined : g.label"
+          :iconLeft="spriteIcon(g.button.icon)"
           :iconRight="open ? 'lucide-chevron-up' : 'lucide-chevron-down'"
+          :tooltip="g.button.tooltip"
+          :aria-label="g.button.iconOnly ? g.label : undefined"
         />
       </Dropdown>
     </div>
@@ -29,8 +36,9 @@
 <script setup>
 import { computed } from 'vue'
 import { Dropdown } from 'frappe-ui'
-import Icon from '@/components/Icon.vue'
 import { isMobileView } from '@/composables/settings'
+import { isWideHeader } from '@/composables/useWideHeader'
+import { planGroupButton, planHeaderActions } from '@/utils/customActions'
 import { spriteIcon } from '@/utils/spriteIcon'
 
 const props = defineProps({
@@ -42,27 +50,40 @@ const normalActions = computed(() => {
   return props.actions.filter((action) => !action.group)
 })
 
+const plan = computed(() =>
+  planHeaderActions(normalActions.value, {
+    wide: isWideHeader.value,
+    mobile: isMobileView.value,
+  }),
+)
+
+// the menu entries of a group action; a copy, so a recompute never wraps the script's own callbacks twice
+function withMenuOptions(action) {
+  return {
+    ...action,
+    options: (action.options || action.items).map((item) => ({
+      ...item,
+      icon: spriteIcon(item.icon),
+      onClick: () => item.onClick(props.close),
+    })),
+  }
+}
+
 const groupedWithLabelActions = computed(() => {
   let _actions = []
 
   props.actions
     .filter((action) => action.buttonLabel && action.group)
-    .forEach((action) => {
+    .forEach((source) => {
+      const action = withMenuOptions(source)
       let groupIndex = _actions.findIndex((a) => a.label === action.buttonLabel)
-
-      action.options = (action.options || action.items).map((item) => {
-        return {
-          ...item,
-          icon: spriteIcon(item.icon),
-          onClick: () => item.onClick(props.close),
-        }
-      })
 
       if (groupIndex > -1) {
         _actions[groupIndex].action.push(action)
       } else {
         _actions.push({
           label: action.buttonLabel,
+          button: planGroupButton(action, { wide: isWideHeader.value }),
           action: [action],
         })
       }
@@ -72,16 +93,15 @@ const groupedWithLabelActions = computed(() => {
 
 const groupedActions = computed(() => {
   let _actions = []
-  let _normalActions = normalActions.value
-
-  if (isMobileView.value && _normalActions.length) {
+  // mobile (every action) and the narrow header (the `secondary` ones) list the buttons in this menu
+  if (plan.value.menu.length) {
     _actions.push({
       group: __('Actions'),
       hideLabel: true,
-      options: _normalActions.map((action) => ({
-        label: action.label,
-        onClick: () => action.onClick(props.close),
-        icon: spriteIcon(action.icon),
+      options: plan.value.menu.map((entry) => ({
+        label: entry.label,
+        onClick: () => entry.action.onClick(props.close),
+        icon: spriteIcon(entry.icon),
       })),
     })
   }
@@ -93,16 +113,7 @@ const groupedActions = computed(() => {
 
   props.actions
     .filter((action) => action.group && !action.buttonLabel)
-    .forEach((action) => {
-      action.options = (action.options || action.items).map((item) => {
-        return {
-          ...item,
-          icon: spriteIcon(item.icon),
-          onClick: () => item.onClick(props.close),
-        }
-      })
-      _actions.push(action)
-    })
+    .forEach((action) => _actions.push(withMenuOptions(action)))
 
   return _actions
 })

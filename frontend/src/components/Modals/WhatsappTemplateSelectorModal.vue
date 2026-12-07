@@ -58,6 +58,7 @@
             {{ __('No Templates Found') }}
           </div>
           <Button
+            iconLeft="lucide-plus"
             :label="__('Create New')"
             class="mt-4"
             @click="newWhatsappTemplate"

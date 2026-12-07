@@ -21,7 +21,11 @@
             {{ __('Start with sample 10 leads') }}
           </div>
         </div>
-        <Button variant="outline" :label="__('Add Sample Data')" />
+        <Button
+          iconLeft="lucide-database"
+          variant="outline"
+          :label="__('Add Sample Data')"
+        />
       </div>
       <div
         class="flex flex-col px-6 pt-13 pb-7 justify-between bg-surface-gray-1 rounded-8 items-center space-y-2 size-56"
@@ -32,10 +36,15 @@
             {{ __('Sync your Contacts, Email and Calendars') }}
           </div>
         </div>
-        <Button variant="outline" :label="__('Connect your Email')" />
+        <Button
+          iconLeft="lucide-mail"
+          variant="outline"
+          :label="__('Connect your Email')"
+        />
       </div>
     </div>
     <Button
+      iconLeft="lucide-plus"
       variant="ghost"
       :label="__('Or create leads manually')"
       @click="showLeadModal = true"

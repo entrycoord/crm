@@ -52,11 +52,13 @@
     <div class="mt-auto flex items-center gap-2 pt-8">
       <Button
         v-if="result && !succeeded"
+        iconLeft="lucide-rotate-ccw"
         :label="__('Start over')"
         @click="emit('restart')"
       />
       <Button
         v-if="!result"
+        iconLeft="lucide-upload"
         class="flex-1"
         variant="solid"
         :label="__('Import {0} leads', [totalRows])"
@@ -65,6 +67,7 @@
       />
       <Button
         v-else-if="succeeded"
+        iconLeft="lucide-arrow-right"
         class="flex-1"
         variant="solid"
         :label="__('Continue')"

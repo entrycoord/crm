@@ -1,7 +1,23 @@
-import { actionSchema } from './workflowCapabilities'
+import {
+  actionSchema,
+  aliasTargets,
+  capabilitiesFor,
+  eventLabel as registeredEventLabel,
+  relationshipDefinition,
+} from './workflowCapabilities'
 import { TRIGGER_STYLE, stepIcon } from './workflowIcons'
-import { summarizeCondition } from './workflowConditions'
-import { armLabels, isBranching, layoutSteps } from './workflowSteps'
+import {
+  cardLines,
+  outlineItems,
+  summaryFor,
+  triggerLines,
+} from './workflowSummaries'
+import {
+  armLabels,
+  isBranching,
+  layoutSteps,
+  stepsBefore,
+} from './workflowSteps'
 import { stepIssue, triggerIssue } from './workflowValidation'
 export { workflowEdges } from './workflowEdges'
 import { triggerDefinition } from './workflowTriggers'
@@ -9,12 +25,67 @@ import { triggerDefinition } from './workflowTriggers'
 export function workflowNodes(doc, errors = {}) {
   const actions = doc.actions || []
   const tails = tailIds(actions)
+  const ctx = summaryContext(doc)
   return [
-    triggerNode(doc),
+    triggerNode(doc, ctx),
     ...layoutSteps(actions).map(({ node, position }) =>
-      stepNode(node, position, errors, tails),
+      stepNode(node, position, errors, tails, ctx),
     ),
   ]
+}
+
+/**
+ * The flow as the overview lists it: the trigger with every line it has, then the numbered
+ * steps. `doc.actions` is the step tree, as for `workflowNodes`.
+ */
+export function workflowOutline(doc) {
+  const ctx = summaryContext(doc)
+  const { data } = triggerNode(doc, ctx)
+  return {
+    trigger: { ...data, lines: doc.trigger_type ? triggerLines(doc, ctx) : [] },
+    items: outlineItems(doc.actions || [], ctx),
+  }
+}
+
+/**
+ * What a summary needs from outside the step: the registry's action and event names and the
+ * field labels of the DocType the step acts on. Each lookup is allowed to find nothing (the
+ * registry may still be loading, or a field may be gone); the summary copes with that.
+ */
+export function summaryContext(doc) {
+  const relationships = parseRelationships(doc.relationships)
+  const targets = (step) =>
+    aliasTargets(
+      doc.document_type,
+      relationships,
+      stepsBefore(doc.actions || [], step),
+    )
+  return {
+    actionSchema: (actionType) => actionSchema(null, actionType),
+    eventLabel: (name) => registeredEventLabel(name),
+    targetDoctype: (step) => {
+      if (!step?.target || step.target === 'trigger') return doc.document_type
+      return targets(step).find((target) => target.alias === step.target)
+        ?.doctype
+    },
+    fieldLabel: (doctype, fieldname) =>
+      (capabilitiesFor(doctype)?.fields || []).find(
+        (field) => field.fieldname === fieldname,
+      )?.label || null,
+    hasFields: (doctype) => Boolean(capabilitiesFor(doctype)?.fields?.length),
+    relationshipLabel: (doctype, relationship) =>
+      relationshipDefinition(doctype, relationship)?.label || null,
+  }
+}
+
+function parseRelationships(value) {
+  if (Array.isArray(value)) return value
+  try {
+    const parsed = JSON.parse(value || '[]')
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
 }
 
 /** Ids that end a chain - only those grow the flow, so only those offer an add button. */
@@ -38,8 +109,9 @@ function openArms(node) {
     .map((arm) => ({ branch: arm, label: labels[arm] }))
 }
 
-function triggerNode(doc) {
+function triggerNode(doc, ctx) {
   const trigger = triggerDefinition(doc)
+  const lines = triggerLines(doc, ctx)
   return {
     id: 'trigger',
     type: 'automation',
@@ -51,25 +123,34 @@ function triggerNode(doc) {
       empty: !doc.trigger_type,
       kicker: __('Trigger'),
       label: trigger?.label || __('Start from scratch'),
-      detail: doc.trigger_type
-        ? __('on {0}', [doc.document_type])
-        : __('Pick initial trigger'),
+      detail: doc.trigger_type ? lines.join(' · ') : __('Pick initial trigger'),
+      lines: cardLines(doc.trigger_type ? lines : []),
+      summary: [trigger?.label, ...lines].filter(Boolean).join('\n'),
       incomplete: triggerIssue(doc),
     },
   }
 }
 
-/** How a step reads on a card: its icon and the three lines around it. */
-export function stepPresentation(node) {
+/**
+ * How a step reads on a card: its icon, its kind, a title in plain words and up to three short
+ * lines (`lines`; `summary` is the complete text for the tooltip). `notice` is set when the step
+ * could not be described fully, `stepKey` is the author's name for the step.
+ */
+export function stepPresentation(node, ctx = {}) {
+  const { title, lines, notice, full } = summaryFor(node, ctx)
   return {
     ...stepIcon(node),
-    kicker: kickerFor(node),
-    label: labelFor(node),
-    detail: detailFor(node),
+    kicker: stepKicker(node),
+    label: title,
+    detail: lines.join(' · '),
+    lines: cardLines(lines),
+    summary: full,
+    notice,
+    stepKey: node.step_key || '',
   }
 }
 
-function stepNode(node, position, errors, tails = new Set()) {
+function stepNode(node, position, errors, tails = new Set(), ctx = {}) {
   const arms = openArms(node)
   return {
     id: node._id,
@@ -77,7 +158,7 @@ function stepNode(node, position, errors, tails = new Set()) {
     position,
     data: {
       step: node,
-      ...stepPresentation(node),
+      ...stepPresentation(node, ctx),
       branching: isBranching(node),
       arms,
       // Continuing past a branch only makes sense once both arms lead somewhere.
@@ -89,79 +170,11 @@ function stepNode(node, position, errors, tails = new Set()) {
   }
 }
 
-function kickerFor(node) {
+export function stepKicker(node) {
   if (node.step_type === 'If') return __('Condition')
   if (node.step_type === 'WaitForEvent') return __('Wait for')
   if (node.step_type === 'Wait') return __('Wait')
   return node.target && node.target !== 'trigger'
     ? __('Action on {0}', [node.target])
     : __('Action')
-}
-
-/** Nodes read as sentences, not class names - the canvas is the first thing anyone scans. */
-function labelFor(node) {
-  if (node.step_type === 'If')
-    return node.step_condition
-      ? summarizeCondition(node.step_condition)
-      : __('Set a condition')
-  if (node.step_type === 'Wait') return waitLabel(node)
-  if (node.step_type === 'WaitForEvent') return eventLabel(node)
-  return actionLabel(node)
-}
-
-function waitLabel(node) {
-  const { value, unit } = parseParams(node)
-  return value
-    ? __('Wait {0} {1}', [value, unit || 'Minutes'])
-    : __('Pause the run')
-}
-
-function eventLabel(node) {
-  const { event_name: event } = parseParams(node)
-  return event ? prettyEvent(event) : __('Pick an event')
-}
-
-/** `crm.prospect_message_received` reads as "Prospect message received". */
-function prettyEvent(event) {
-  const words = String(event).split('.').pop().replace(/_/g, ' ')
-  return words.charAt(0).toUpperCase() + words.slice(1)
-}
-
-function actionLabel(node) {
-  if (!node.action_type) return __('Configure action')
-  const schema = actionSchema(null, node.action_type)
-  return schema?.label || node.action_type
-}
-
-function detailFor(node) {
-  if (node.step_type !== 'Action' || !node.action_type) return ''
-  return paramSummary(actionSchema(null, node.action_type), parseParams(node))
-}
-
-const SUMMARY_FIELDTYPES = [
-  'Data',
-  'Select',
-  'Link',
-  'Int',
-  'Float',
-  'Currency',
-  'Percent',
-]
-
-/** The first couple of simple params, so "Set Lead Temperature" becomes "…: Warm". */
-function paramSummary(schema, params) {
-  return (schema?.params_schema || [])
-    .filter((field) => SUMMARY_FIELDTYPES.includes(field.fieldtype))
-    .map((field) => params[field.fieldname])
-    .filter((value) => value !== undefined && value !== null && value !== '')
-    .slice(0, 2)
-    .join(', ')
-}
-
-function parseParams(node) {
-  try {
-    return JSON.parse(node.params || '{}')
-  } catch {
-    return {}
-  }
 }

@@ -22,12 +22,19 @@
       <div v-if="twilio.doc?.enabled && !twilio.get.loading" class="flex gap-2">
         <Button
           v-if="isDirty"
+          iconLeft="lucide-undo-2"
           :label="__('Discard Changes')"
           variant="subtle"
           @click="twilio.reload()"
         />
-        <Button :label="__('Disable')" variant="subtle" @click="disable" />
         <Button
+          iconLeft="lucide-power-off"
+          :label="__('Disable')"
+          variant="subtle"
+          @click="disable"
+        />
+        <Button
+          iconLeft="lucide-check"
           variant="solid"
           :label="__('Update')"
           :loading="twilio.save.loading"
@@ -63,8 +70,11 @@
             v-if="twilio.originalDoc?.account_sid && twilioApps.length > 0"
             class="flex items-center justify-between gap-8"
           >
-            <div class="flex flex-col">
-              <div class="text-p-base-medium text-ink-gray-7 truncate">
+            <div class="flex flex-col min-w-0">
+              <div
+                v-truncate-tip
+                class="text-p-base-medium text-ink-gray-7 truncate"
+              >
                 {{ __('Twilio App Name') }}
               </div>
               <div class="text-p-sm text-ink-gray-5">
@@ -88,11 +98,14 @@
             </div>
           </div>
           <div class="flex items-center justify-between">
-            <div class="flex flex-col">
-              <div class="text-p-base-medium text-ink-gray-7 truncate">
+            <div class="flex flex-col min-w-0">
+              <div
+                v-truncate-tip
+                class="text-p-base-medium text-ink-gray-7 truncate"
+              >
                 {{ __('Record Calls') }}
               </div>
-              <div class="text-p-sm text-ink-gray-5 truncate">
+              <div v-truncate-tip class="text-p-sm text-ink-gray-5 truncate">
                 {{
                   __('Enable call recording for incoming and outgoing calls')
                 }}
@@ -121,7 +134,12 @@
                   )
                 }}
               </span>
-              <Button :label="__('Enable')" variant="solid" @click="enable" />
+              <Button
+                iconLeft="lucide-power"
+                :label="__('Enable')"
+                variant="solid"
+                @click="enable"
+              />
             </div>
           </div>
         </div>

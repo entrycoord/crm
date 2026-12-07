@@ -17,17 +17,23 @@
       <div class="flex flex-col gap-3">
         <div class="flex justify-between gap-2">
           <Button
+            :iconLeft="preview ? 'lucide-eye-off' : 'lucide-eye'"
             :label="preview ? __('Hide Preview') : __('Show Preview')"
             @click="preview = !preview"
           />
           <div class="flex flex-row-reverse gap-2">
             <Button
+              iconLeft="lucide-save"
               :loading="loading"
               :label="__('Save')"
               variant="solid"
               @click="saveChanges"
             />
-            <Button :label="__('Reset')" @click="reload" />
+            <Button
+              iconLeft="lucide-rotate-ccw"
+              :label="__('Reset')"
+              @click="reload"
+            />
           </div>
         </div>
         <div v-if="tabs?.data">

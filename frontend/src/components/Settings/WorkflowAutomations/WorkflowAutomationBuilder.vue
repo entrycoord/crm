@@ -51,6 +51,7 @@
           </Badge>
 
           <Button
+            iconLeft="lucide-save"
             :label="__('Save')"
             variant="solid"
             :loading="saving"

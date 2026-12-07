@@ -38,15 +38,18 @@
 
       <template #item-label="{ active, selected, option }">
         <slot name="item-label" v-bind="{ active, selected, option }">
-          <div v-if="option.description" class="flex flex-col gap-1">
-            <div class="flex-1 font-semibold truncate text-ink-gray-7">
+          <div
+            v-if="option.description"
+            class="flex min-w-0 flex-1 flex-col gap-1"
+          >
+            <div class="min-w-0 font-semibold truncate text-ink-gray-7">
               {{ option.label }}
             </div>
-            <div class="flex-1 text-sm truncate text-ink-gray-5">
+            <div class="min-w-0 text-sm truncate text-ink-gray-5">
               {{ option.description }}
             </div>
           </div>
-          <div v-else class="flex-1 truncate text-ink-gray-7">
+          <div v-else class="min-w-0 flex-1 truncate text-ink-gray-7">
             {{ option.label }}
           </div>
         </slot>
@@ -79,6 +82,7 @@
 <script setup>
 import Autocomplete from '@/components/frappe-ui/Autocomplete.vue'
 import { linkValueLabel } from '@/utils/linkValueLabel'
+import { dedupeDescription } from '@/utils/linkOption'
 import { watchDebounced } from '@vueuse/core'
 import { createResource } from 'frappe-ui'
 import { useAttrs, computed, ref, useId } from 'vue'
@@ -158,7 +162,11 @@ const options = createResource({
       return {
         label: option.label || option.value,
         value: option.value,
-        description: stripHtml(option.description),
+        description: dedupeDescription(
+          option.label || option.value,
+          option.value,
+          stripHtml(option.description),
+        ),
       }
     })
     retainSelectedOption(allData)

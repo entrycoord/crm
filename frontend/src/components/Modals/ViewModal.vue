@@ -53,6 +53,7 @@
     <template #actions>
       <div class="flex justify-end">
         <Button
+          iconLeft="lucide-save"
           variant="solid"
           :disabled="!view.label?.trim()"
           :label="

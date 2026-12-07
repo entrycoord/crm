@@ -145,6 +145,7 @@
             </Combobox>
             <Button
               v-if="filters?.size"
+              iconLeft="lucide-filter-x"
               class="!text-ink-gray-5"
               variant="ghost"
               :label="__('Clear All Filters')"

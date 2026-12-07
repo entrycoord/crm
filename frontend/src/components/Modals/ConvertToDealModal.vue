@@ -75,7 +75,12 @@
     </template>
     <template #actions>
       <div class="flex justify-end">
-        <Button :label="__('Convert')" variant="solid" @click="convertToDeal" />
+        <Button
+          iconLeft="lucide-arrow-right-left"
+          :label="__('Convert')"
+          variant="solid"
+          @click="convertToDeal"
+        />
       </div>
     </template>
   </Dialog>

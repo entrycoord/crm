@@ -66,6 +66,7 @@
         <div class="px-4 pb-7 pt-4 sm:px-6">
           <div class="flex flex-row-reverse gap-2">
             <Button
+              iconLeft="lucide-plus"
               variant="solid"
               :label="__('Create')"
               :loading="isDealCreating"

@@ -21,6 +21,7 @@
     <template #header-actions>
       <Button
         v-if="isDirty"
+        iconLeft="lucide-check"
         variant="solid"
         :label="__('Update')"
         @click="update"

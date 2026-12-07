@@ -34,6 +34,20 @@ function translate(message, replace, context = null) {
   return format(translatedMessage, replace)
 }
 
+// The translation of `message` that is registered for exactly this context (a Translation
+// record whose context is e.g. the status DocType), or null. Unlike `__` it never falls back
+// to the context-less text, so a record name that merely equals some UI string is not
+// translated by accident.
+export function contextTranslation(message, context) {
+  if (!message || !context) return null
+  try {
+    const translatedMessages = getConfig('translatedMessages') || {}
+    return translatedMessages[`${message}:${context}`] || null
+  } catch {
+    return null // a label lookup must never break the rendering of a list
+  }
+}
+
 // Only translate unmodified, shipped Select definitions; custom values are data.
 const shippedSelectOptions = {
   "Contact::status": "Passive\nOpen\nReplied",

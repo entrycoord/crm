@@ -11,6 +11,7 @@
         />
         <span v-else />
         <Button
+          iconLeft="lucide-skip-forward"
           variant="ghost"
           class="!text-ink-gray-5"
           :label="__('Skip setup')"

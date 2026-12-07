@@ -166,7 +166,12 @@ function patch(values) {
   emit('update', values)
 }
 
-const runAsOptions = ['Triggering User', 'Document Owner', 'Automation User']
+// The stored value is the identifier; the person sees the translated name.
+const runAsOptions = [
+  'Triggering User',
+  'Document Owner',
+  'Automation User',
+].map((value) => ({ label: __(value), value }))
 const capabilities = computed(() => capabilitiesFor(props.doc.document_type))
 const fields = computed(() => capabilities.value?.fields || [])
 const events = computed(() => capabilities.value?.custom_events || [])

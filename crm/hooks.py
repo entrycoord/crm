@@ -299,6 +299,47 @@ doc_events = {
 	"CRM Lead": {
 		"on_update": ["crm.automation.events.on_lead_update"],
 	},
+	"CRM Lead Status": {
+		"after_insert": ["crm.utils.status_views.status_inserted"],
+		"on_update": [
+			"crm.utils.status_views.status_updated",
+			"crm.api.status_realtime.publish_statuses_updated",
+		],
+		"on_trash": [
+			"crm.utils.status_views.status_deleted",
+			"crm.api.status_realtime.publish_statuses_updated",
+		],
+		# views and translations that rename_doc cannot reach follow the new name
+		"after_rename": [
+			"crm.utils.rename_follow.follow_status_rename",
+			"crm.api.status_realtime.publish_statuses_updated",
+		],
+	},
+	"CRM Deal Status": {
+		"after_insert": ["crm.utils.status_views.status_inserted"],
+		"on_update": [
+			"crm.utils.status_views.status_updated",
+			"crm.api.status_realtime.publish_statuses_updated",
+		],
+		"on_trash": [
+			"crm.utils.status_views.status_deleted",
+			"crm.api.status_realtime.publish_statuses_updated",
+		],
+		# views and translations that rename_doc cannot reach follow the new name
+		"after_rename": [
+			"crm.utils.rename_follow.follow_status_rename",
+			"crm.api.status_realtime.publish_statuses_updated",
+		],
+	},
+	"CRM Communication Status": {
+		"on_update": ["crm.api.status_realtime.publish_statuses_updated"],
+		"on_trash": ["crm.api.status_realtime.publish_statuses_updated"],
+		# views and translations that rename_doc cannot reach follow the new name
+		"after_rename": [
+			"crm.utils.rename_follow.follow_status_rename",
+			"crm.api.status_realtime.publish_statuses_updated",
+		],
+	},
 	"Sales Order": {
 		"before_validate": [
 			"crm.fcrm.doctype.erpnext_crm_settings.erpnext_crm_settings.create_customer_on_sales_order"

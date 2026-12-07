@@ -31,6 +31,7 @@
           </span>
         </div>
         <Button
+          iconLeft="lucide-save"
           :label="__('Save')"
           theme="gray"
           variant="solid"
@@ -148,6 +149,7 @@
                   conditions from this UI.
                 </span>
                 <Button
+                  iconLeft="lucide-check"
                   :label="__('I understand, add conditions')"
                   variant="subtle"
                   theme="gray"

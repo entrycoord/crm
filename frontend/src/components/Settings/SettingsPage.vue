@@ -28,6 +28,7 @@
       </div>
       <div class="flex item-center space-x-2 w-3/12 justify-end">
         <Button
+          iconLeft="lucide-check"
           :loading="data.save.loading"
           :label="__('Update')"
           variant="solid"

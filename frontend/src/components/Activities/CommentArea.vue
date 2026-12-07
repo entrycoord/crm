@@ -37,8 +37,13 @@
           @change="editContent = $event"
         />
         <div class="mt-2 flex justify-end gap-2">
-          <Button :label="__('Cancel')" @click="cancelEdit" />
           <Button
+            iconLeft="lucide-x"
+            :label="__('Cancel')"
+            @click="cancelEdit"
+          />
+          <Button
+            iconLeft="lucide-save"
             variant="solid"
             :label="__('Save')"
             :loading="saving"

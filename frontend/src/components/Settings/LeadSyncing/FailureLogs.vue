@@ -10,6 +10,7 @@
       </Button>
       <Button
         v-if="logDoc?.document?.retrySync && selectedLog.type != 'Synced'"
+        iconLeft="lucide-refresh-cw"
         :loading="logDoc?.document?.retrySync.loading"
         @click="logDoc?.document?.retrySync.submit()"
       >

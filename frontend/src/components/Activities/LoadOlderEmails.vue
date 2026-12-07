@@ -1,6 +1,7 @@
 <template>
   <div class="flex justify-center px-3 pb-4 sm:px-10">
     <Button
+      iconLeft="lucide-chevrons-down"
       variant="subtle"
       :label="__('Show older emails')"
       :loading="loading"

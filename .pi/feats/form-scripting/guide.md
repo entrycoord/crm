@@ -644,6 +644,10 @@ class CRMLead {
 }
 ```
 
+Every header button shows an icon (the `icon` you give, else one chosen from the label, else a generic one). Below 1600 px
+wide the buttons show the icon only, with the label as tooltip; add `secondary: true` to move an action into the "..." menu
+there. See [ui-actions-contract.md](./ui-actions-contract.md).
+
 ---
 
 ## Dynamic Statuses (Status Dropdown)

@@ -128,6 +128,7 @@
     </template>
     <template #actions>
       <Button
+        iconLeft="lucide-plus"
         class="w-full"
         variant="solid"
         :label="__('Create form')"

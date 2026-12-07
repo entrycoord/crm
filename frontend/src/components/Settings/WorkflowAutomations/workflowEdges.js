@@ -40,6 +40,8 @@ function edge(source, target, label) {
     sourceHandle: 'output',
     targetHandle: 'input',
     label,
+    // vue-flow reads the connection out as "Edge from step-1 to step-2" otherwise
+    ariaLabel: __('Connection to the next step'),
     type: 'bezier',
     labelBgPadding: [14, 2],
     labelBgBorderRadius: 6,

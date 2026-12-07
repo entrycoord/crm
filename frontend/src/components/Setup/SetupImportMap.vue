@@ -55,6 +55,7 @@
     </p>
     <div class="mt-auto flex pt-8">
       <Button
+        iconLeft="lucide-arrow-right"
         class="flex-1"
         variant="solid"
         :label="__('Continue')"

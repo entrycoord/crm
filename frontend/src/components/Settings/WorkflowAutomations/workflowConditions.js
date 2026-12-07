@@ -134,19 +134,39 @@ export function isFilterExpression(expression) {
 }
 
 /** A one-line reading of a condition, for canvas nodes and the read-only view. */
-export function summarizeCondition(expression) {
-  const conditions = toFilters(expression)
-  if (!conditions) return String(expression || '')
-  return describeConditions(conditions)
+export function summarizeCondition(expression, labelOf) {
+  return describeExpression(expression, labelOf) ?? String(expression || '')
 }
 
-function describeConditions(conditions) {
+/**
+ * The same reading, or `null` when the expression is more than field/operator/value clauses -
+ * so a caller that must never show raw Python can say so instead. `labelOf(fieldname)` gives
+ * the field's translated label; without one the field name is made readable.
+ */
+export function describeExpression(expression, labelOf) {
+  const conditions = toFilters(expression)
+  return conditions ? describeConditions(conditions, labelOf) : null
+}
+
+/** A plain list of `[field, operator, value]` rows, all of which must hold, as one sentence. */
+export function describeFilterRows(rows, labelOf) {
+  const clauses = (Array.isArray(rows) ? rows : [])
+    .map((row) => (Array.isArray(row) && row.length === 4 ? row.slice(1) : row))
+    .filter((row) => Array.isArray(row) && row.length === 3)
+  if (!clauses.length) return ''
+  return describeConditions(
+    clauses.flatMap((row, index) => (index ? ['and', row] : [row])),
+    labelOf,
+  )
+}
+
+function describeConditions(conditions, labelOf) {
   return conditions
     .map((item) => {
       if (typeof item === 'string') return item === 'or' ? __('or') : __('and')
       return isGroup(item)
-        ? `(${describeConditions(item)})`
-        : describeFilter(item)
+        ? `(${describeConditions(item, labelOf)})`
+        : describeFilter(item, labelOf)
     })
     .join(' ')
 }
@@ -160,8 +180,8 @@ const PHRASES = {
   'not like': (field, value) => __('{0} does not contain {1}', [field, value]),
 }
 
-function describeFilter([fieldname, operator, value]) {
-  const field = prettyField(fieldname)
+function describeFilter([fieldname, operator, value], labelOf) {
+  const field = labelOf?.(fieldname) || prettyField(fieldname)
   if (operator === 'is')
     return value === 'set'
       ? __('{0} is set', [field])
@@ -173,7 +193,8 @@ function describeFilter([fieldname, operator, value]) {
 
 function prettyField(fieldname) {
   const words = String(fieldname || '').replace(/_/g, ' ')
-  return words.charAt(0).toUpperCase() + words.slice(1)
+  // a name made readable can still match a field label the site translated
+  return __(words.charAt(0).toUpperCase() + words.slice(1))
 }
 
 function clauseFor(filter, fields) {

@@ -179,6 +179,7 @@ import {
   Popover,
 } from 'frappe-ui'
 import { ConfirmDelete, getGridTemplateColumnsForTable } from '../../../utils'
+import { formatClockTime } from '@/utils/dateTime'
 import { slaData, slaDataErrors } from './utils'
 import { ref } from 'vue'
 import WorkDayModal from './WorkDayModal.vue'
@@ -285,18 +286,8 @@ const editHolidayList = (holidayList) => {
   )
 }
 
-const formatTime = (time) => {
-  if (!time) return '00:00'
-  const [hours, minutes] = time.split(':')
-  const date = new Date()
-  date.setHours(parseInt(hours) || 0, parseInt(minutes) || 0, 0)
-
-  return date.toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true,
-  })
-}
+const formatTime = (time) =>
+  formatClockTime(time, { seconds: false }) || '00:00'
 </script>
 
 <style scoped>

@@ -166,6 +166,7 @@
         class="px-4 pb-7 pt-4 sm:px-6"
       >
         <Button
+          iconLeft="lucide-plus"
           class="w-full"
           variant="solid"
           :label="__('Create Lead')"

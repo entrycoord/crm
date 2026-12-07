@@ -142,6 +142,7 @@
             </Combobox>
             <Button
               v-if="sortValues?.size"
+              iconLeft="lucide-x"
               class="!text-ink-gray-5"
               variant="ghost"
               :label="__('Clear Sort')"

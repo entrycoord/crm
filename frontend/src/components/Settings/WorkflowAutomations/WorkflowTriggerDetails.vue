@@ -55,7 +55,7 @@
         variant="outline"
         type="select"
         :label="__('Date Direction')"
-        :options="['Before', 'After']"
+        :options="directionOptions"
         @update:model-value="patch('date_direction', $event)"
       />
     </template>
@@ -97,6 +97,11 @@ const isNamedEvent = computed(() =>
     (trigger) => trigger.value === triggerValue(props.doc),
   ),
 )
+
+const directionOptions = ['Before', 'After'].map((value) => ({
+  label: __(value),
+  value,
+}))
 
 const fieldOptions = computed(() => {
   return props.fields.map((field) => ({

@@ -22,6 +22,7 @@
       >
         <Button
           v-if="isDisableButtonVisible"
+          iconLeft="lucide-power-off"
           variant="subtle"
           @click="toggleEnable(erpnextCRMSettingsResource.doc.enabled)"
         >
@@ -29,6 +30,7 @@
         </Button>
         <Button
           v-if="isUpdateButtonVisible"
+          iconLeft="lucide-check"
           variant="solid"
           :loading="erpnextCRMSettingsResource.setValue.loading"
           :disabled="!isDirty || isDisabled"
@@ -94,6 +96,7 @@
                 areSiteSettingsChanged
               "
               variant="subtle"
+              iconLeft="lucide-plug-zap"
               :disabled="
                 erpnextCRMSettingsResource.getExternalCompanies.loading ||
                 !erpnextCRMSettingsResource.doc.erpnext_site_url ||
@@ -143,11 +146,17 @@
             </div>
             <div v-show="activeSettingsTab === 'general'">
               <div class="flex items-center justify-between pb-3 px-2">
-                <div class="flex flex-col">
-                  <div class="text-p-base-medium text-ink-gray-7 truncate">
+                <div class="flex flex-col min-w-0">
+                  <div
+                    v-truncate-tip
+                    class="text-p-base-medium text-ink-gray-7 truncate"
+                  >
                     {{ __('Company Name') }}
                   </div>
-                  <div class="text-p-sm text-ink-gray-5 truncate">
+                  <div
+                    v-truncate-tip
+                    class="text-p-sm text-ink-gray-5 truncate"
+                  >
                     {{ __('Select your ERPNext company to connect with') }}
                   </div>
                 </div>
@@ -207,8 +216,11 @@
                 v-if="erpnextCRMSettingsResource.isERPNextInstalled.data"
                 class="flex items-center justify-between py-3 px-2 gap-4"
               >
-                <div class="flex flex-col">
-                  <div class="text-p-base-medium text-ink-gray-7 truncate">
+                <div class="flex flex-col min-w-0">
+                  <div
+                    v-truncate-tip
+                    class="text-p-base-medium text-ink-gray-7 truncate"
+                  >
                     {{ __('Bidirectional Product Sync') }}
                   </div>
                   <div class="text-p-sm text-ink-gray-5">
@@ -234,8 +246,11 @@
                 v-if="erpnextCRMSettingsResource.isERPNextInstalled.data"
                 class="flex items-center justify-between py-3 px-2 gap-4"
               >
-                <div class="flex flex-col">
-                  <div class="text-p-base-medium text-ink-gray-7 truncate">
+                <div class="flex flex-col min-w-0">
+                  <div
+                    v-truncate-tip
+                    class="text-p-base-medium text-ink-gray-7 truncate"
+                  >
                     {{ __('Manual Sync') }}
                   </div>
                   <div class="text-p-sm text-ink-gray-5">
@@ -261,11 +276,17 @@
               </div>
               <div class="h-px border-t border-outline-elevation-2" />
               <div class="flex items-center justify-between py-3 px-2">
-                <div class="flex flex-col">
-                  <div class="text-p-base-medium text-ink-gray-7 truncate">
+                <div class="flex flex-col min-w-0">
+                  <div
+                    v-truncate-tip
+                    class="text-p-base-medium text-ink-gray-7 truncate"
+                  >
                     {{ __('Auto Create Customer') }}
                   </div>
-                  <div class="text-p-sm text-ink-gray-5 truncate">
+                  <div
+                    v-truncate-tip
+                    class="text-p-sm text-ink-gray-5 truncate"
+                  >
                     {{
                       __(
                         'Create customer in ERPNext when the deal status is changed',
@@ -439,6 +460,7 @@
                 }}
               </span>
               <Button
+                iconLeft="lucide-power"
                 variant="solid"
                 @click="erpnextCRMSettingsResource.doc.enabled = true"
               >

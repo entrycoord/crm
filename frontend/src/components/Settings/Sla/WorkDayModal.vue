@@ -70,12 +70,18 @@
         </div>
         <div class="flex gap-2">
           <Button
+            iconLeft="lucide-x"
             variant="subtle"
             theme="gray"
             :label="__('Cancel')"
             @click="dialog.show = false"
           />
-          <Button variant="solid" :label="__('Save')" @click="onSave" />
+          <Button
+            iconLeft="lucide-save"
+            variant="solid"
+            :label="__('Save')"
+            @click="onSave"
+          />
         </div>
       </div>
     </template>

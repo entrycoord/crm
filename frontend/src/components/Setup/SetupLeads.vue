@@ -41,11 +41,13 @@
     </div>
     <div class="mt-auto flex items-center gap-2 pt-8">
       <Button
+        iconLeft="lucide-clock"
         variant="ghost"
         :label="__('I\'ll add leads later')"
         @click="emit('skip')"
       />
       <Button
+        iconLeft="lucide-arrow-right"
         class="flex-1"
         variant="solid"
         :label="__('Continue')"

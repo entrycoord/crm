@@ -54,6 +54,7 @@
         </div>
 
         <Button
+          iconLeft="lucide-check"
           variant="solid"
           :label="__('Update')"
           :disabled="

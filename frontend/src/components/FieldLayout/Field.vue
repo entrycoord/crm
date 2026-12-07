@@ -43,6 +43,7 @@
           'HTML',
           'Geolocation',
           'Text Editor',
+          'Checklist',
         ].includes(field.fieldtype)
       "
       v-model="data[field.fieldname]"
@@ -168,7 +169,7 @@
       </template>
       <template #item-label="{ option }">
         <Tooltip :text="option.value">
-          <div class="cursor-pointer text-ink-gray-9">
+          <div class="min-w-0 cursor-pointer truncate text-ink-gray-9">
             {{ getUser(option.value).full_name }}
           </div>
         </Tooltip>
@@ -313,6 +314,12 @@
       :disabled="Boolean(field.disabled)"
       @change="(v) => fieldChange(v, field)"
     />
+    <ChecklistControl
+      v-else-if="field.fieldtype === 'Checklist'"
+      :items="data[field.fieldname]"
+      :disabled="Boolean(field.disabled || field.read_only)"
+      @change="(items) => fieldChange(items, field)"
+    />
     <GeolocationControl
       v-else-if="field.fieldtype === 'Geolocation'"
       :value="data[field.fieldname]"
@@ -361,6 +368,7 @@ import AttachControl from '@/components/Controls/AttachControl.vue'
 import HtmlControl from '@/components/Controls/HtmlControl.vue'
 import TextEditorControl from '@/components/Controls/TextEditorControl.vue'
 import GeolocationControl from '@/components/Controls/GeolocationControl.vue'
+import ChecklistControl from '@/components/Controls/ChecklistControl.vue'
 import ButtonControl, {
   getButtonTheme,
   getButtonVariant,

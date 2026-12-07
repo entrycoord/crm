@@ -42,6 +42,7 @@
       >
         <div class="inline-flex">
           <Button
+            iconLeft="lucide-arrow-right-left"
             :label="__('Convert to Deal')"
             variant="solid"
             :disabled="isLeadConversionDisabled"

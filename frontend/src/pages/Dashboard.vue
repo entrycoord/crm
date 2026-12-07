@@ -27,9 +27,15 @@
           v-bind="headerButton(__('Reset to Default'), LucideUndo2)"
           @click="resetToDefault"
         />
-        <Button v-if="editing" :label="__('Cancel')" @click="cancel" />
         <Button
           v-if="editing"
+          iconLeft="lucide-x"
+          :label="__('Cancel')"
+          @click="cancel"
+        />
+        <Button
+          v-if="editing"
+          iconLeft="lucide-save"
           variant="solid"
           :label="__('Save')"
           :disabled="!dirty"
@@ -107,7 +113,7 @@
         </template>
         <template #item-label="{ option }">
           <Tooltip :text="option.value">
-            <div class="cursor-pointer text-ink-gray-9">
+            <div class="min-w-0 cursor-pointer truncate text-ink-gray-9">
               {{ getUser(option.value).full_name }}
             </div>
           </Tooltip>

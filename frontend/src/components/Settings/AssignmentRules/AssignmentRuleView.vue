@@ -32,6 +32,7 @@
           <span class="text-sm text-ink-gray-7">{{ __('Enabled') }}</span>
         </div>
         <Button
+          iconLeft="lucide-save"
           :disabled="Boolean(!isDirty && step.data)"
           :label="__('Save')"
           theme="gray"
@@ -197,6 +198,7 @@
               }}
             </span>
             <Button
+              iconLeft="lucide-check"
               :label="__('I understand, add conditions')"
               variant="subtle"
               theme="gray"
@@ -283,6 +285,7 @@
               }}
             </span>
             <Button
+              iconLeft="lucide-check"
               :label="__('I understand, add conditions')"
               variant="subtle"
               theme="gray"

@@ -21,6 +21,7 @@
       <div class="flex item-center space-x-2 w-3/12 justify-end">
         <Button
           v-if="isDirty"
+          iconLeft="lucide-check"
           :loading="
             isNewDoc ? insertResource.loading : telephonyAgent.save?.loading
           "
@@ -33,8 +34,11 @@
 
     <div v-if="telephonyAgent.doc" class="flex-1 flex flex-col overflow-y-auto">
       <div class="flex items-center justify-between gap-8 py-3 pl-2 pr-1">
-        <div class="flex flex-col">
-          <div class="text-p-base-medium text-ink-gray-7 truncate">
+        <div class="flex flex-col min-w-0">
+          <div
+            v-truncate-tip
+            class="text-p-base-medium text-ink-gray-7 truncate"
+          >
             {{ __('Default Medium') }}
           </div>
           <div class="text-p-sm text-ink-gray-5">
@@ -69,8 +73,11 @@
         v-if="isEnabled('twilio')"
         class="flex items-center justify-between gap-8 py-3 pl-2 pr-1"
       >
-        <div class="flex flex-col">
-          <div class="text-p-base-medium text-ink-gray-7 truncate">
+        <div class="flex flex-col min-w-0">
+          <div
+            v-truncate-tip
+            class="text-p-base-medium text-ink-gray-7 truncate"
+          >
             {{ __('Twilio Number') }}
           </div>
           <div class="text-p-sm text-ink-gray-5">
@@ -100,8 +107,11 @@
         v-if="isEnabled('exotel')"
         class="flex items-center justify-between gap-8 py-3 pl-2 pr-1"
       >
-        <div class="flex flex-col">
-          <div class="text-p-base-medium text-ink-gray-7 truncate">
+        <div class="flex flex-col min-w-0">
+          <div
+            v-truncate-tip
+            class="text-p-base-medium text-ink-gray-7 truncate"
+          >
             {{ __('Exotel Number') }}
           </div>
           <div class="text-p-sm text-ink-gray-5">
@@ -127,8 +137,11 @@
         v-if="isEnabled('exotel')"
         class="flex items-center justify-between gap-8 py-3 pl-2 pr-1"
       >
-        <div class="flex flex-col">
-          <div class="text-p-base-medium text-ink-gray-7 truncate">
+        <div class="flex flex-col min-w-0">
+          <div
+            v-truncate-tip
+            class="text-p-base-medium text-ink-gray-7 truncate"
+          >
             {{ __('Personal Mobile Number') }}
           </div>
           <div class="text-p-sm text-ink-gray-5">
@@ -177,6 +190,7 @@
           </span>
         </div>
         <Button
+          iconLeft="lucide-settings"
           :label="
             isEnabled('twilio') ? __('Update Configuration') : __('Configure')
           "
@@ -204,6 +218,7 @@
           </span>
         </div>
         <Button
+          iconLeft="lucide-settings"
           :label="
             isEnabled('exotel') ? __('Update Configuration') : __('Configure')
           "

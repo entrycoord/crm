@@ -5,9 +5,17 @@
  * row and every branch child ordered after its `If`.
  */
 
-// The canvas runs left to right: each step is a column, an If's arms split vertically.
-const COLUMN_WIDTH = 300
-const BRANCH_OFFSET = 108
+/**
+ * A card has a fixed size, so the layout can place it without measuring. `WorkflowFlow.vue`
+ * sizes the card with exactly these numbers (a test reads its classes), so change them together.
+ */
+export const CARD_WIDTH = 236
+export const CARD_HEIGHT = 128
+
+// The canvas runs left to right: each step is a column, an If's arms split vertically. The
+// column leaves room for the connector and the add button between two cards.
+const COLUMN_WIDTH = CARD_WIDTH + 84
+const ROW_PITCH = CARD_HEIGHT + 24
 
 /**
  * A wait-for-event step is stored as two rows - the wait, then an `If` reading the outcome the
@@ -22,6 +30,29 @@ let uid = 0
 /** Steps that own an If and an Else arm. */
 export function isBranching(node) {
   return node?.step_type === 'If' || node?.step_type === 'WaitForEvent'
+}
+
+/** Units a Wait step counts in; the stored value is the identifier, never the translation. */
+export const WAIT_UNITS = ['Seconds', 'Minutes', 'Hours', 'Days']
+
+export function waitUnitChoices() {
+  return WAIT_UNITS.map((value) => ({ label: __(value), value }))
+}
+
+export function unitLabel(unit) {
+  return unit ? __(unit) : unit
+}
+
+/** "1 day", "4 days": a length of time as a phrase (the unit alone reads "Days" in Hungarian). */
+export function durationText(value, unit) {
+  const one = Number(value) === 1
+  const phrases = {
+    Seconds: one ? __('{0} second', [value]) : __('{0} seconds', [value]),
+    Minutes: one ? __('{0} minute', [value]) : __('{0} minutes', [value]),
+    Hours: one ? __('{0} hour', [value]) : __('{0} hours', [value]),
+    Days: one ? __('{0} day', [value]) : __('{0} days', [value]),
+  }
+  return phrases[unit] || `${value} ${unitLabel(unit) || ''}`.trim()
 }
 
 export function armLabels(node) {
@@ -224,21 +255,69 @@ function findRow(nodes, cursor) {
 /** Depth-first list of every node with its canvas position. Unlike `toRows`, it has no outcome rows. */
 export function layoutSteps(tree) {
   const placed = []
-  place(tree, COLUMN_WIDTH, 0, placed)
+  place(tree, COLUMN_WIDTH, 0, placed, new Map())
   return placed
 }
 
-// Arms of a nested If sit closer together than their parent's, keeping nested branches compact.
-function place(nodes, x, y, placed, spread = BRANCH_OFFSET) {
+/**
+ * Cards are one size, so an arm only needs as much room as the rows it and its own nested arms
+ * take. `extent` is how far (centre to centre) a chain reaches above and below its row; an If
+ * puts its arms apart by exactly that, so no two cards overlap however deep the branching goes.
+ */
+function place(nodes, x, y, placed, extents) {
   nodes.forEach((node) => {
     placed.push({ node, position: { x, y } })
     x += COLUMN_WIDTH
     if (!isBranching(node)) return
-    const ifEnd = place(node.children.If, x, y - spread, placed, spread / 2)
-    const elseEnd = place(node.children.Else, x, y + spread, placed, spread / 2)
+    const { ifOffset, elseOffset } = armOffsets(node, extents)
+    const ifEnd = place(node.children.If, x, y - ifOffset, placed, extents)
+    const elseEnd = place(
+      node.children.Else,
+      x,
+      y + elseOffset,
+      placed,
+      extents,
+    )
     x = Math.max(ifEnd, elseEnd)
   })
   return x
+}
+
+/** How far above and below the If its two arms sit. */
+function armOffsets(node, extents) {
+  const above = chainExtent(node.children.If, extents)
+  const below = chainExtent(node.children.Else, extents)
+  return {
+    ifOffset: Math.max(ROW_PITCH, above.down + ROW_PITCH / 2),
+    elseOffset: Math.max(ROW_PITCH, below.up + ROW_PITCH / 2),
+  }
+}
+
+function chainExtent(nodes, extents) {
+  return nodes.reduce(
+    (total, node) => {
+      const own = nodeExtent(node, extents)
+      return {
+        up: Math.max(total.up, own.up),
+        down: Math.max(total.down, own.down),
+      }
+    },
+    { up: 0, down: 0 },
+  )
+}
+
+function nodeExtent(node, extents) {
+  if (!isBranching(node)) return { up: 0, down: 0 }
+  if (extents.has(node)) return extents.get(node)
+  const { ifOffset, elseOffset } = armOffsets(node, extents)
+  const above = chainExtent(node.children.If, extents)
+  const below = chainExtent(node.children.Else, extents)
+  const extent = {
+    up: node.children.If.length ? ifOffset + above.up : 0,
+    down: node.children.Else.length ? elseOffset + below.down : 0,
+  }
+  extents.set(node, extent)
+  return extent
 }
 
 /** The array a node lives in, so callers can insert a sibling or splice it out. */

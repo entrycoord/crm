@@ -40,6 +40,7 @@
       <div class="px-4 pt-4 pb-7 sm:px-6">
         <div class="space-y-2">
           <Button
+            iconLeft="lucide-plus"
             class="w-full"
             variant="solid"
             :label="__('Create')"

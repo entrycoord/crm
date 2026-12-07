@@ -1,4 +1,5 @@
 import { toast } from 'frappe-ui'
+import { normalizeBundleUrl } from '@/extensions/bundleLoader'
 
 /**
  * "Report an issue" sidebar entry.
@@ -20,14 +21,8 @@ let bundlePromise = null
 let bundleUrl = null
 let opening = null
 
-// the URL comes from the server boot, but still only plain web or same-site
-// links may end up in a <script src>
-export function normalizeBundleUrl(value) {
-  if (typeof value !== 'string') return ''
-  const url = value.trim()
-  if (/^https?:\/\/\S+$/i.test(url) || /^\/(?!\/)\S*$/.test(url)) return url
-  return ''
-}
+// the shared check of every bundle URL (also used by the Settings page loader)
+export { normalizeBundleUrl }
 
 // null when the extension is missing, switched off or has no usable bundle
 export function getReportIssueExtension() {

@@ -79,6 +79,7 @@
               />
               <div class="border-t p-1.5 flex justify-end">
                 <Button
+                  iconLeft="lucide-plus"
                   variant="solid"
                   :disabled="!selected.length"
                   :label="__('Add ({0})', [selected.length])"

@@ -33,8 +33,18 @@
     </template>
     <template #actions>
       <div class="flex items-center justify-end gap-2">
-        <Button variant="outline" :label="__('Cancel')" @click="show = false" />
-        <Button variant="solid" :label="__('Add')" @click="addChart" />
+        <Button
+          iconLeft="lucide-x"
+          variant="outline"
+          :label="__('Cancel')"
+          @click="show = false"
+        />
+        <Button
+          iconLeft="lucide-plus"
+          variant="solid"
+          :label="__('Add')"
+          @click="addChart"
+        />
       </div>
     </template>
   </Dialog>

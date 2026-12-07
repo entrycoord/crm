@@ -37,6 +37,7 @@
           </template>
         </Button>
         <Button
+          iconLeft="lucide-save"
           :disabled="!dirty"
           :label="__('Save')"
           theme="gray"
@@ -530,7 +531,11 @@
             <div class="text-lg font-semibold text-ink-gray-9">
               {{ form.success_message || __('Thank you!') }}
             </div>
-            <Button :label="__('Preview again')" @click="resetPreview" />
+            <Button
+              iconLeft="lucide-eye"
+              :label="__('Preview again')"
+              @click="resetPreview"
+            />
           </div>
 
           <template v-else>
@@ -564,8 +569,8 @@
                     class="flex flex-col gap-4"
                   >
                     <div
-                      v-show="fieldVisible(f)"
                       v-for="f in col"
+                      v-show="fieldVisible(f)"
                       :key="f.fieldname"
                     >
                       <div
@@ -638,12 +643,14 @@
               </div>
               <div class="mt-1 flex justify-end gap-2.5">
                 <Button
+                  iconLeft="lucide-x"
                   variant="subtle"
                   size="md"
                   :label="__('Discard')"
                   @click="resetPreview"
                 />
                 <Button
+                  iconLeft="lucide-check"
                   variant="solid"
                   size="md"
                   :label="form.submit_button_label || __('Submit')"

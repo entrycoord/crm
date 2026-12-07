@@ -62,6 +62,7 @@
         </template>
       </Draggable>
       <Button
+        iconLeft="lucide-plus"
         variant="ghost"
         class="!h-6.5 !text-ink-gray-5 hover:!text-ink-gray-9"
         :label="__('Add Tab')"

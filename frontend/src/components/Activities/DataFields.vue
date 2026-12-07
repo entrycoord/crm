@@ -20,6 +20,7 @@
           @click="showDataFieldsModal = true"
         />
         <Button
+          iconLeft="lucide-save"
           :label="__('Save')"
           :disabled="!document.isDirty || document.enriching"
           variant="solid"

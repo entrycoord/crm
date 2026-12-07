@@ -79,11 +79,13 @@
       <div class="flex items-center gap-2 justify-end">
         <Button
           v-if="dirty"
+          iconLeft="lucide-rotate-ccw"
           class="w-full"
           :label="__('Reset')"
           @click="reset"
         />
         <Button
+          iconLeft="lucide-save"
           class="w-full"
           :label="__('Save')"
           variant="solid"

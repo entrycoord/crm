@@ -76,7 +76,7 @@
               </button>
             </div>
             <ComboboxOptions
-              class="my-1 max-h-[12rem] overflow-y-auto p-1.5 pt-0"
+              class="my-1 max-h-[12rem] overflow-y-auto overflow-x-hidden p-1.5 pt-0"
               static
             >
               <div
@@ -100,7 +100,7 @@
                 >
                   <li
                     :class="[
-                      'flex cursor-pointer items-center rounded-4 px-2.5 py-1.5 text-base',
+                      'flex min-w-0 cursor-pointer items-center rounded-4 px-2.5 py-1.5 text-base',
                       { 'bg-surface-gray-3': active },
                     ]"
                   >
@@ -112,7 +112,7 @@
                       name="item-label"
                       v-bind="{ active, selected, option }"
                     >
-                      <div class="flex-1 truncate text-ink-gray-7">
+                      <div class="min-w-0 flex-1 truncate text-ink-gray-7">
                         {{ option.label }}
                       </div>
                     </slot>

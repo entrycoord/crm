@@ -48,6 +48,7 @@
     />
     <div v-else-if="title == 'WhatsApp'" class="flex gap-2 shrink-0">
       <Button
+        iconLeft="lucide-send"
         :label="__('Send Template')"
         @click="showWhatsappTemplates = true"
       />

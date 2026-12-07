@@ -95,6 +95,7 @@
             @click="deleteDocs()"
           />
           <Button
+            iconLeft="lucide-x"
             :label="__('Cancel')"
             variant="subtle"
             @click="confirmDeleteInfo.show = false"

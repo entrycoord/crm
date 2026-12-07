@@ -1,3 +1,4 @@
+import { userDateFormat } from '@/utils/dateTime'
 import { dayjs } from 'frappe-ui'
 
 export type DashboardDateRange = string | [string, string] | [] | null
@@ -23,14 +24,7 @@ export function formatter(range: DashboardDateRange) {
   return `${formatRange(from)} to ${formatRange(to)}`
 }
 
+// The range dates are plain local dates; they follow the System Settings date format
 export function formatRange(date: string) {
-  const dateObj = new Date(date)
-  return dateObj.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year:
-      dateObj.getFullYear() === new Date().getFullYear()
-        ? undefined
-        : 'numeric',
-  })
+  return dayjs(date).format(userDateFormat())
 }

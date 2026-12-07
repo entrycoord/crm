@@ -54,6 +54,7 @@
     </template>
     <template #actions>
       <Button
+        iconLeft="lucide-check"
         class="w-full"
         variant="solid"
         :loading="loading"

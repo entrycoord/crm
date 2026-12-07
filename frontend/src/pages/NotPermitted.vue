@@ -16,6 +16,7 @@
       </p>
 
       <Button
+        iconLeft="lucide-log-in"
         class="mt-5 w-full"
         variant="solid"
         :label="__('Login with Different Account')"

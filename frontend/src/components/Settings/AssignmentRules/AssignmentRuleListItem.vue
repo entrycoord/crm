@@ -58,11 +58,17 @@
     <template #actions>
       <div class="flex gap-2 justify-end">
         <Button
+          iconLeft="lucide-x"
           variant="subtle"
           :label="__('Close')"
           @click="duplicateDialog.show = false"
         />
-        <Button variant="solid" :label="__('Duplicate')" @click="duplicate()" />
+        <Button
+          iconLeft="lucide-copy"
+          variant="solid"
+          :label="__('Duplicate')"
+          @click="duplicate()"
+        />
       </div>
     </template>
   </Dialog>

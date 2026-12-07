@@ -78,7 +78,7 @@ class CRMTask(Document):
 				"label": "Due Date",
 				"type": "Date",
 				"key": "due_date",
-				"width": "8rem",
+				"width": "11rem",  # date and time in the System Settings format
 			},
 			{
 				"label": "Assigned To",

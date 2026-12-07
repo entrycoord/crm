@@ -6,7 +6,7 @@
         <InfoIcon class="size-3.5 text-ink-gray-5" />
       </Tooltip>
     </div>
-    <ConditionBuilder
+    <WorkflowConditionBuilder
       v-if="tree.conditions.length"
       :key="doctype"
       :model-value="tree"
@@ -43,11 +43,11 @@
 
 <script setup>
 import {
-  ConditionBuilder,
   emptyTree,
   fromFrappeConditions,
   toFrappeConditions,
 } from '@framework/ui/components/ConditionBuilder'
+import WorkflowConditionBuilder from './WorkflowConditionBuilder.vue'
 import InfoIcon from '~icons/lucide/info'
 import { Button, Dropdown, Tooltip } from 'frappe-ui'
 import { ref, watch } from 'vue'

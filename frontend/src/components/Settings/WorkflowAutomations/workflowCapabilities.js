@@ -34,11 +34,105 @@ export async function loadCapabilities(doctype) {
   }
 }
 
+/**
+ * Everything a read-only view of a flow needs from the registry: the trigger's DocType first
+ * (it knows the actions that name the aliases), then each DocType a step can act on. A failed
+ * load leaves the technical names, so callers may ignore the error.
+ */
+export async function loadFlowCapabilities(doc) {
+  await loadCapabilities(doc.document_type)
+  const targets = aliasTargets(
+    doc.document_type,
+    parseList(doc.relationships),
+    doc.actions || [],
+  )
+  await Promise.all(targets.map((target) => loadCapabilities(target.doctype)))
+}
+
+function parseList(value) {
+  if (Array.isArray(value)) return value
+  try {
+    const parsed = JSON.parse(value || '[]')
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
 function offeredHere(capabilities) {
-  return {
+  return translateCapabilities({
     ...capabilities,
     actions: (capabilities.actions || []).map(offeredParams),
+  })
+}
+
+/** The page language's text for a server-side label; the stored identifier is never touched. */
+export function translateLabel(text) {
+  return typeof text === 'string' && text ? __(text) : text
+}
+
+function translated(item, keys) {
+  if (!item || typeof item !== 'object') return item
+  const copy = { ...item }
+  keys.forEach((key) => {
+    if (key in copy) copy[key] = translateLabel(copy[key])
+  })
+  return copy
+}
+
+function translatedEvent(event) {
+  const copy = translated(event, ['label', 'description'])
+  if (Array.isArray(copy?.correlation_options)) {
+    copy.correlation_options = copy.correlation_options.map((option) =>
+      translated(option, ['label']),
+    )
   }
+  return copy
+}
+
+function translatedAction(action) {
+  const copy = translated(action, ['label', 'description', 'app_title'])
+  if (Array.isArray(copy?.params_schema)) {
+    copy.params_schema = copy.params_schema.map((param) =>
+      translated(param, ['label', 'description']),
+    )
+  }
+  return copy
+}
+
+/**
+ * Every text the editor shows from the registry (action, parameter, event, relationship and
+ * field labels, descriptions, app titles) goes through `__()` here, once, so cards, block
+ * list, inspectors and summaries all read the page language. Values and identifiers stay as
+ * stored (rule 12). Select option values are translated where they are displayed
+ * (`selectChoices`), because they are also what is saved. A missing translation leaves the
+ * original text, never an empty one.
+ */
+export function translateCapabilities(capabilities) {
+  if (!capabilities || typeof capabilities !== 'object') return capabilities
+  const result = { ...capabilities }
+  Object.entries(TRANSLATED_LISTS).forEach(([key, translate]) => {
+    if (Array.isArray(result[key])) result[key] = result[key].map(translate)
+  })
+  return result
+}
+
+const translatedLabel = (item) => translated(item, ['label'])
+
+const TRANSLATED_LISTS = {
+  actions: translatedAction,
+  custom_events: translatedEvent,
+  trigger_events: translatedEvent,
+  relationships: translatedLabel,
+  fields: translatedLabel,
+}
+
+/** A Select parameter's newline-separated options as `{label, value}` choices. */
+export function selectChoices(options) {
+  return String(options || '')
+    .split('\n')
+    .filter(Boolean)
+    .map((option) => ({ label: translateLabel(option), value: option }))
 }
 
 function offeredParams(action) {
@@ -64,6 +158,23 @@ export function actionSchema(doctype, actionType) {
     (a) => a.action_type === actionType,
   )
   return scoped || anyActionSchema(actionType)
+}
+
+/**
+ * Events are global like actions. The registered label (already translated), or the event's
+ * own name made readable when no loaded DocType offers it, so a card never shows an id.
+ */
+export function eventLabel(eventName) {
+  if (!eventName) return ''
+  for (const capabilities of Object.values(cache)) {
+    const match = [
+      ...(capabilities.custom_events || []),
+      ...(capabilities.trigger_events || []),
+    ].find((event) => event.value === eventName)
+    if (match?.label) return match.label
+  }
+  const words = String(eventName).split('.').pop().replace(/_/g, ' ')
+  return translateLabel(words.charAt(0).toUpperCase() + words.slice(1))
 }
 
 /** Action definitions are global; only their availability is scoped to a DocType. */

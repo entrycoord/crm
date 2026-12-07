@@ -131,11 +131,12 @@
           {{ confirmDeleteInfo.message }}
         </div>
         <div class="flex justify-end gap-2 mt-6">
-          <Button variant="ghost" @click="cancel()">
+          <Button iconLeft="lucide-x" variant="ghost" @click="cancel()">
             {{ __('Cancel') }}
           </Button>
           <Button
             variant="solid"
+            iconLeft="lucide-trash-2"
             :label="confirmDeleteInfo.title"
             theme="red"
             @click="removeDocLinks()"

@@ -201,6 +201,7 @@
 
         <Button
           v-if="(note.name || task.name) && dirty"
+          iconLeft="lucide-check"
           class="bg-surface-base !text-ink-gray-9 hover:!bg-surface-gray-3"
           variant="solid"
           :label="__('Update')"
@@ -213,6 +214,7 @@
             !note.name &&
             !task.name
           "
+          iconLeft="lucide-save"
           class="bg-surface-base !text-ink-gray-9 hover:!bg-surface-gray-3"
           variant="solid"
           :label="__('Save')"

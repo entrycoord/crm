@@ -11,11 +11,14 @@
 
     <div class="flex-1 flex flex-col overflow-y-auto">
       <div class="flex items-center justify-between py-3 px-2">
-        <div class="flex flex-col">
-          <div class="text-p-base-medium text-ink-gray-7 truncate">
+        <div class="flex flex-col min-w-0">
+          <div
+            v-truncate-tip
+            class="text-p-base-medium text-ink-gray-7 truncate"
+          >
             {{ __('Update timestamp on new communication') }}
           </div>
-          <div class="text-p-sm text-ink-gray-5 truncate">
+          <div class="text-p-sm text-ink-gray-5">
             {{
               __(
                 'Update the modified timestamp on new email communication & comments for leads & deals',
@@ -33,8 +36,11 @@
       </div>
       <div class="h-px border-t mx-2 border-outline-elevation-2" />
       <div class="flex gap-4 items-center justify-between py-3 px-2">
-        <div class="flex flex-col">
-          <div class="text-p-base-medium text-ink-gray-7 truncate">
+        <div class="flex flex-col min-w-0">
+          <div
+            v-truncate-tip
+            class="text-p-base-medium text-ink-gray-7 truncate"
+          >
             {{ __('Mark lead/deal as replied on response') }}
           </div>
           <div class="text-p-sm text-ink-gray-5">
@@ -55,8 +61,11 @@
       </div>
       <div class="h-px border-t mx-2 border-outline-elevation-2" />
       <div class="flex gap-4 items-center justify-between py-3 px-2">
-        <div class="flex flex-col">
-          <div class="text-p-base-medium text-ink-gray-7 truncate">
+        <div class="flex flex-col min-w-0">
+          <div
+            v-truncate-tip
+            class="text-p-base-medium text-ink-gray-7 truncate"
+          >
             {{ __('Reopen lead/deal on new communication') }}
           </div>
           <div class="text-p-sm text-ink-gray-5">
@@ -77,8 +86,11 @@
       </div>
       <div class="h-px border-t mx-2 border-outline-gray-modals" />
       <div class="flex gap-4 items-center justify-between py-3 px-2">
-        <div class="flex flex-col">
-          <div class="text-p-base font-medium text-ink-gray-7 truncate">
+        <div class="flex flex-col min-w-0">
+          <div
+            v-truncate-tip
+            class="text-p-base font-medium text-ink-gray-7 truncate"
+          >
             {{ __('Timeline timestamp format') }}
           </div>
           <div class="text-p-sm text-ink-gray-5">
@@ -102,8 +114,11 @@
       </div>
       <div class="h-px border-t mx-2 border-outline-gray-modals" />
       <div class="flex gap-4 items-center justify-between py-3 px-2">
-        <div class="flex flex-col">
-          <div class="text-p-base font-medium text-ink-gray-7 truncate">
+        <div class="flex flex-col min-w-0">
+          <div
+            v-truncate-tip
+            class="text-p-base font-medium text-ink-gray-7 truncate"
+          >
             {{ __('Timeline sort order') }}
           </div>
           <div class="text-p-sm text-ink-gray-5">

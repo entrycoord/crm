@@ -21,6 +21,7 @@
         class="flex item-center space-x-2 w-3/12 justify-end"
       >
         <Button
+          iconLeft="lucide-power-off"
           :label="__('Disable')"
           :loading="fcrmSettings.setValue.loading"
           @click="toggleEnable(true)"
@@ -58,6 +59,7 @@
             {{ __('Restrict visibility using a reporting tree') }}
           </span>
           <Button
+            iconLeft="lucide-power"
             variant="solid"
             :loading="fcrmSettings.setValue.loading"
             @click="toggleEnable(false)"

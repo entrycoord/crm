@@ -13,6 +13,7 @@
       <div class="flex item-center space-x-2 w-3/12 justify-end">
         <Button
           v-if="settings.isDirty"
+          iconLeft="lucide-check"
           :label="__('Update')"
           variant="solid"
           :loading="settings.loading"
@@ -25,8 +26,11 @@
     <div class="flex flex-1 flex-col p-2 gap-4 overflow-y-auto">
       <!-- Brand Anm -->
       <div class="flex items-center justify-between gap-8">
-        <div class="flex flex-col">
-          <div class="text-p-base-medium text-ink-gray-7 truncate">
+        <div class="flex flex-col min-w-0">
+          <div
+            v-truncate-tip
+            class="text-p-base-medium text-ink-gray-7 truncate"
+          >
             {{ __('Brand Name') }}
           </div>
           <div class="text-p-sm text-ink-gray-5">

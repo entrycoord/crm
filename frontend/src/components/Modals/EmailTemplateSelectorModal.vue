@@ -56,7 +56,12 @@
           <div class="text-lg text-ink-gray-4">
             {{ __('No Templates Found') }}
           </div>
-          <Button :label="__('Create New')" class="mt-4" @click="create" />
+          <Button
+            iconLeft="lucide-plus"
+            :label="__('Create New')"
+            class="mt-4"
+            @click="create"
+          />
         </div>
       </div>
     </template>

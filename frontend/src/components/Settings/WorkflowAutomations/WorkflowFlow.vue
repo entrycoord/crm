@@ -6,6 +6,7 @@
     :edges="edges"
     class="workflow-flow"
     :fit-view-options="fitViewOptions"
+    :min-zoom="MIN_ZOOM"
     :nodes-draggable="!readonly"
     :nodes-connectable="false"
     :elements-selectable="!readonly"
@@ -82,7 +83,7 @@
     <template #node-automation="{ id, data }">
       <div class="relative">
         <div class="flex items-center">
-          <div class="relative w-[212px] shrink-0">
+          <div class="relative w-[236px] shrink-0">
             <Handle
               v-if="!data.isTrigger"
               id="input"
@@ -105,7 +106,7 @@
               </template>
               <template #trigger>
                 <div
-                  class="workflow-node relative flex h-[87px] w-[212px] flex-col overflow-hidden rounded-[10px] border bg-surface-base shadow-sm transition-all"
+                  class="workflow-node relative flex h-[128px] w-[236px] flex-col overflow-hidden rounded-[10px] border bg-surface-base shadow-sm transition-all"
                   :class="[
                     nodeClasses(id, data),
                     { 'opacity-40': data.dimmed || isFaded(id, data) },
@@ -118,7 +119,7 @@
                   @keydown.space.prevent="selectNode(id)"
                 >
                   <div
-                    class="flex h-[47px] shrink-0 items-center gap-1.5 border-b border-outline-gray-3 px-2"
+                    class="flex h-10 shrink-0 items-center gap-1.5 border-b border-outline-gray-3 px-2"
                   >
                     <component
                       :is="data.icon"
@@ -127,8 +128,9 @@
                       :class="data.tone"
                     />
                     <div
-                      class="min-w-0 flex-1 truncate text-base font-medium text-ink-gray-9"
+                      class="line-clamp-2 min-w-0 flex-1 break-words text-[13px] font-medium leading-4 text-ink-gray-9"
                       :class="{ 'text-center': data.empty }"
+                      :title="data.label"
                     >
                       {{ data.label }}
                     </div>
@@ -154,27 +156,44 @@
                       class="size-4 shrink-0 text-ink-red-3"
                     />
                     <Tooltip
-                      v-else-if="data.incomplete"
-                      :text="data.incomplete"
+                      v-else-if="data.incomplete || data.notice"
+                      :text="data.incomplete || data.notice"
                     >
                       <IncompleteIcon
                         class="size-4 shrink-0 text-ink-amber-5"
                       />
                     </Tooltip>
                   </div>
+                  <Tooltip :disabled="!data.summary" side="bottom">
+                    <div
+                      class="flex min-h-0 flex-1 flex-col justify-start gap-0.5 px-2 py-1.5 text-xs leading-4 text-ink-gray-7"
+                    >
+                      <div
+                        v-for="(line, index) in data.lines || []"
+                        :key="index"
+                        class="min-w-0 truncate"
+                      >
+                        {{ line }}
+                      </div>
+                    </div>
+                    <template #content>
+                      <div
+                        class="max-w-[320px] whitespace-pre-line break-words text-left"
+                      >
+                        {{ data.summary }}
+                      </div>
+                    </template>
+                  </Tooltip>
                   <div
-                    class="flex min-h-0 flex-1 items-end gap-2 px-2 py-[7px]"
+                    class="flex h-[22px] shrink-0 items-center justify-between gap-2 border-t border-outline-gray-2 px-2 text-[10px] leading-3"
                   >
                     <div
-                      class="line-clamp-2 min-w-0 flex-1 text-[10px] leading-3 text-ink-gray-7"
+                      class="min-w-0 flex-1 truncate font-mono text-ink-gray-5"
+                      :title="data.stepKey"
                     >
-                      <template v-if="data.detail">
-                        {{ data.detail }}
-                      </template>
+                      {{ data.stepKey }}
                     </div>
-                    <div
-                      class="shrink-0 text-[10px] font-medium leading-3 text-ink-gray-8"
-                    >
+                    <div class="shrink-0 font-medium text-ink-gray-8">
                       {{ data.kicker }}
                     </div>
                   </div>
@@ -346,6 +365,8 @@ const RUN_COLORS = {
 const flowId = useId()
 const flowRoot = ref(null)
 const EDGE_PADDING = 48
+// Below this a card's text stops being readable, so a wide flow scrolls instead of shrinking.
+const MIN_ZOOM = 0.6
 const isBlankFlow = computed(
   () => props.nodes.length === 1 && props.nodes[0]?.data?.empty,
 )
@@ -353,7 +374,7 @@ const isBlankFlow = computed(
 // Fit as tight as the flow allows: a short flow can pass 100%, a long one caps there.
 const fitViewOptions = computed(() => ({
   padding: 0.08,
-  minZoom: 0.3,
+  minZoom: MIN_ZOOM,
   maxZoom: isBlankFlow.value ? 1.1 : props.nodes.length <= 3 ? 1.25 : 1,
   duration: 200,
 }))

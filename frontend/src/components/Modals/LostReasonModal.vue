@@ -41,8 +41,13 @@
       <div class="flex justify-between items-center gap-2">
         <div><ErrorMessage :message="error" /></div>
         <div class="flex gap-2">
-          <Button :label="__('Cancel')" @click="cancel" />
-          <Button variant="solid" :label="__('Save')" @click="save" />
+          <Button iconLeft="lucide-x" :label="__('Cancel')" @click="cancel" />
+          <Button
+            iconLeft="lucide-save"
+            variant="solid"
+            :label="__('Save')"
+            @click="save"
+          />
         </div>
       </div>
     </template>
