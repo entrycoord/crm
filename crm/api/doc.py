@@ -13,6 +13,7 @@ from pypika import Criterion
 from crm.api.views import get_views
 from crm.fcrm.doctype.crm_form_script.crm_form_script import get_form_script
 from crm.utils import is_frappe_version
+from crm.utils.converted_leads import converted_leads_shown
 from crm.utils.status_views import status_order_by
 
 COUNT_NAME = (
@@ -197,7 +198,8 @@ def get_quick_filters(doctype: str, cached: bool = True):
 			}
 		)
 
-	if doctype == "CRM Lead":
+	# the lead list hides converted leads (FCRM Settings "converted_leads_in_list"), so a filter on it would be a no-op there
+	if doctype == "CRM Lead" and not converted_leads_shown():
 		quick_filters = [filter for filter in quick_filters if filter.get("fieldname") != "converted"]
 
 	return quick_filters

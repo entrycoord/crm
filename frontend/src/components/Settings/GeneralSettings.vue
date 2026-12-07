@@ -140,12 +140,14 @@
           />
         </div>
       </div>
+      <ConvertedLeadsSetting />
       <LeadCopySettings />
     </div>
   </div>
 </template>
 
 <script setup>
+import ConvertedLeadsSetting from '@/components/Settings/ConvertedLeadsSetting.vue'
 import LeadCopySettings from '@/components/Settings/LeadCopySettings.vue'
 import { getSettings } from '@/stores/settings'
 import { FormControl, Switch, toast } from 'frappe-ui'

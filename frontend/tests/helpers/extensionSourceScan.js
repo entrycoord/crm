@@ -60,8 +60,11 @@ export function rawControls(source) {
   return found
 }
 
+// One import statement (it starts a line or follows a `;`). What sits between `import` and `from`
+// has no quote or `;`, so the match can never swallow an earlier import (a `vue` import above the
+// `frappe-ui` one used to be read as foreign names).
 const IMPORT =
-  /import\s+(?:type\s+)?([\s\S]*?)\s+from\s+['"](frappe-ui(?:\/[^'"]*)?)['"]/g
+  /(?:^|;)[ \t]*import(?:\s+type)?\s*([^'";]*?)\s*from\s*['"](frappe-ui(?:\/[^'"]*)?)['"]/gm
 
 /** [{ line, name }] for frappe-ui imports the host does not provide */
 export function foreignFrappeUiImports(source, allowed = HOST_FRAPPE_UI_NAMES) {

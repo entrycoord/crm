@@ -40,6 +40,7 @@ class FCRMSettings(Document):
 		auto_update_expected_deal_value: DF.Check
 		brand_logo: DF.Attach | None
 		brand_name: DF.Data | None
+		converted_leads_in_list: DF.Literal["Hide", "Show"]
 		currency: DF.Link | None
 		default_calendar_view: DF.Literal["Daily", "Weekly", "Monthly"]
 		dropdown_items: DF.Table[CRMDropdownItem]

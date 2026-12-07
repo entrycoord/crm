@@ -66,6 +66,28 @@ describe('the scanner itself', () => {
     ).toEqual([])
   })
 
+  it('does not read an import placed before the frappe-ui one as part of it', () => {
+    expect(
+      foreignFrappeUiImports(
+        [
+          "import { ref, computed } from 'vue'",
+          "import { onMounted } from 'vue'; import { Button } from 'frappe-ui'",
+          "import Local from './Local.vue'",
+          "import 'side-effect.css'",
+          "import { Badge } from 'frappe-ui'",
+          "import type { Foo } from '@/types'",
+        ].join('\n'),
+      ),
+    ).toEqual([])
+    const found = foreignFrappeUiImports(
+      [
+        "import { ref } from 'vue'",
+        "import { Button, Autocomplete } from 'frappe-ui'",
+      ].join('\n'),
+    )
+    expect(found).toEqual([{ line: 2, name: 'Autocomplete' }])
+  })
+
   it('finds names the host does not provide, namespace and subpath imports', () => {
     const found = foreignFrappeUiImports(
       [

@@ -129,6 +129,8 @@ The buttons a Form Script adds to the page header (`actions: [...]` of a form cl
 |---|---|
 | `label`, `icon`, `onClick(close)` | as before; `icon` falls back to the table icon of the label, then to a generic icon |
 | `tooltip` | help text; default is the label |
+| `theme` | `'gray'` (default) \| `'blue'` \| `'green'` \| `'red'`: colours the button, e.g. `theme: 'red'` for a warning badge such as "Check incomplete (2)". Anything else keeps the default look. In the "…" menu only `'red'` is kept (red text) |
+| `variant` | `'subtle'` (default) \| `'solid'` \| `'outline'` \| `'ghost'`; anything else keeps the default |
 | `secondary` | `true`: when the header is narrow the action moves to the "…" menu |
 | `group`, `buttonLabel`, `items`/`options` | as before; the dropdown button of a group takes `buttonIcon` (default `lucide-list`) |
 
@@ -137,6 +139,12 @@ Responsive rule (window width, `WIDE_HEADER_MIN_WIDTH` = 1600 px):
 - wide (≥ 1600): icon + label for every action;
 - narrower: icon only with a tooltip; `secondary` actions are listed in the "…" menu (label + icon there);
 - mobile view: every action is in the "…" menu (as before).
+
+```js
+actions: [
+  { label: 'Check incomplete (2)', icon: 'lucide-triangle-alert', theme: 'red', onClick() { ... } },
+]
+```
 
 Pure functions (unit tested): `utils/customActions.js` (`planHeaderActions`, `planGroupButton`).
 

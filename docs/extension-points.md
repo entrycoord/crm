@@ -140,6 +140,7 @@ window.crmExtensionHost.register('status-checks', {
   `frappe-ui` names in `HOST_FRAPPE_UI_NAMES` may be imported:
   `tests/unit/extensionSourceGuard.test.js` scans `platform_customize/frontend/src/crm_settings_pages/`
   (keep the page sources there).
+  The scanner reads each `import` statement on its own, so a `vue` import may sit above the `frappe-ui` one.
 * No sideways scroll (rule 13): `e2e/tests/horizontal-scroll.spec.ts` walks every Settings page
   at runtime, including these (it waits while `data-extension-state="loading"`).
 * Styling: the host CSS variables and Tailwind classes the CRM itself uses are available. Classes the
@@ -276,6 +277,9 @@ Extra tabs on the **Lead** and **Deal** pages (next to Activity, Emails, Data ..
 belongs to the record but not to the CRM itself (for example a media gallery). It uses the same
 loader, the same bundle contract (1.2), the same `ctx.components` and the same failure rules (1.4)
 as the Settings pages; only the registration and two members of `ctx` differ.
+
+The tabs show on the desktop pages and on the phone pages (`MobileLead`, `MobileDeal`) alike: all four pass their tab list
+through `withExtensionTabs` (`composables/useRecordTabs.js`); `tests/unit/recordTabsPages.test.js` guards it.
 
 ```python
 # hooks.py of the other app

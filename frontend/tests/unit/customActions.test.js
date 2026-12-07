@@ -60,6 +60,30 @@ describe('planHeaderActions', () => {
     expect(buttons[0].tooltip).toBe('Longer help')
   })
 
+  it('theme and variant colour the button; unknown values are dropped, the default look stays', () => {
+    const { buttons } = planHeaderActions(
+      [
+        act('Check missing (2)', { theme: 'red', variant: 'solid' }),
+        act('Odd', { theme: 'purple', variant: 'bold' }),
+        act('Plain'),
+      ],
+      { wide: true },
+    )
+    expect(buttons.map((b) => [b.theme, b.variant])).toEqual([
+      ['red', 'solid'],
+      [undefined, undefined],
+      [undefined, undefined],
+    ])
+  })
+
+  it('theme and variant also reach the menu entries', () => {
+    const { menu } = planHeaderActions(
+      [act('Warn', { theme: 'red', secondary: true })],
+      { wide: false },
+    )
+    expect(menu[0].theme).toBe('red')
+  })
+
   it('a missing or odd action list and entries do not throw', () => {
     expect(planHeaderActions(undefined, { wide: true })).toEqual({
       buttons: [],

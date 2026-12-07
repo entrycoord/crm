@@ -7,6 +7,8 @@
       :icon="entry.iconOnly ? spriteIcon(entry.icon) : undefined"
       :iconLeft="entry.iconOnly ? undefined : spriteIcon(entry.icon)"
       :tooltip="entry.tooltip"
+      :theme="entry.theme"
+      :variant="entry.variant"
       :aria-label="entry.iconOnly ? entry.label : undefined"
       @click="entry.action.onClick(close)"
     />
@@ -102,6 +104,8 @@ const groupedActions = computed(() => {
         label: entry.label,
         onClick: () => entry.action.onClick(props.close),
         icon: spriteIcon(entry.icon),
+        // the menu knows gray and red only
+        theme: entry.theme === 'red' ? 'red' : undefined,
       })),
     })
   }

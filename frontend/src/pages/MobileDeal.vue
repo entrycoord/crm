@@ -328,6 +328,7 @@ import { whatsappEnabled } from '@/composables/whatsapp'
 import { callEnabled } from '@/composables/telephony'
 import { canViewQuotations } from '@/composables/erpnext'
 import { useActiveTabManager } from '@/composables/useActiveTabManager'
+import { withExtensionTabs } from '@/composables/useRecordTabs'
 import { useVisitedRecords } from '@/composables/useVisitedRecords'
 import {
   createResource,
@@ -528,7 +529,11 @@ const tabs = computed(() => {
       condition: () => canViewQuotations.value,
     },
   ]
-  return tabOptions.filter((tab) => (tab.condition ? tab.condition() : true))
+  // same loader as the desktop page: tabs of other apps (hook `crm_record_tabs`) show on phones too
+  return withExtensionTabs(
+    tabOptions.filter((tab) => (tab.condition ? tab.condition() : true)),
+    'CRM Deal',
+  )
 })
 const { activeTab } = useActiveTabManager(tabs, 'lastDealTab')
 

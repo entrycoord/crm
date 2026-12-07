@@ -23,7 +23,7 @@
     v-model:resizeColumn="triggerResize"
     v-model:updatedPageCount="updatedPageCount"
     doctype="CRM Lead"
-    :filters="{ converted: 0 }"
+    :filters="defaultLeadListFilters"
     :options="{
       allowedViews: ['list', 'group_by', 'kanban'],
     }"
@@ -285,6 +285,7 @@ import { usersStore } from '@/stores/users'
 import { statusesStore } from '@/stores/statuses'
 import { callEnabled } from '@/composables/telephony'
 import { useBroadcast } from '@/composables/useBroadcast'
+import { defaultLeadListFilters } from '@/composables/useConvertedLeads'
 import {
   formatDate,
   timeAgo,

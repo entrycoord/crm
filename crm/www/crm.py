@@ -14,6 +14,7 @@ from frappe.utils import cint, get_system_timezone
 from crm.automation.events import HAS_AUTOMATION_ENGINE
 from crm.telemetry import capture
 from crm.utils.boot_extensions import collect_boot_extensions
+from crm.utils.converted_leads import converted_leads_shown
 from crm.utils.head_stylesheets import collect_head_stylesheets
 from crm.utils.record_tabs import collect_record_tabs
 from crm.utils.settings_pages import collect_settings_access, collect_settings_pages
@@ -102,6 +103,8 @@ def get_boot():
 	)
 
 	boot["settings_access"] = collect_settings_access()
+	# FCRM Settings "converted_leads_in_list": does the lead list show converted leads
+	boot["converted_leads_in_list"] = "Show" if converted_leads_shown() else "Hide"
 
 	# Other apps contribute extra boot data (e.g. sidebar entries) through the
 	# `crm_boot_extensions` hook; a broken extension is logged and skipped.

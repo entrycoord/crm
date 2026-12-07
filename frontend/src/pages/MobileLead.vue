@@ -166,6 +166,7 @@ import { isMobileView } from '@/composables/settings'
 import { whatsappEnabled } from '@/composables/whatsapp'
 import { canViewLeadQuotations } from '@/composables/erpnext'
 import { useActiveTabManager } from '@/composables/useActiveTabManager'
+import { withExtensionTabs } from '@/composables/useRecordTabs'
 import { useVisitedRecords } from '@/composables/useVisitedRecords'
 import {
   createResource,
@@ -368,7 +369,11 @@ const tabs = computed(() => {
       condition: () => canViewLeadQuotations.value,
     },
   ]
-  return tabOptions.filter((tab) => (tab.condition ? tab.condition() : true))
+  // same loader as the desktop page: tabs of other apps (hook `crm_record_tabs`) show on phones too
+  return withExtensionTabs(
+    tabOptions.filter((tab) => (tab.condition ? tab.condition() : true)),
+    'CRM Lead',
+  )
 })
 
 const { activeTab } = useActiveTabManager(tabs, 'lastLeadTab')

@@ -23,6 +23,8 @@
   "calls_and_contacts_section",
   "prefill_call_log",
   "show_contact_labels",
+  "lead_list_section",
+  "converted_leads_in_list",
   "lead_copy_section",
   "enable_lead_copy",
   "lead_copy_fields",
@@ -241,6 +243,19 @@
    "fieldtype": "Check",
    "hidden": 1,
    "label": "Setup Completed"
+  },
+  {
+   "fieldname": "lead_list_section",
+   "fieldtype": "Section Break",
+   "label": "Lead List"
+  },
+  {
+   "default": "Hide",
+   "description": "Hide: a lead that was converted into a deal leaves the lead list and the kanban (the standard behaviour). Show: it stays in the lists, in the column of its status, and Converted can be used as a quick filter.",
+   "fieldname": "converted_leads_in_list",
+   "fieldtype": "Select",
+   "label": "Converted Leads in Lists",
+   "options": "Hide\nShow"
   },
   {
    "fieldname": "lead_copy_section",
