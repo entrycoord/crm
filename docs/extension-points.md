@@ -9,6 +9,7 @@ logged and skipped, and the rest of the CRM keeps working.
 |---|---|---|
 | `crm_boot_extensions` | extra boot data (`window.extensions.*`), e.g. the "Report an issue" entry | existing |
 | `crm_head_stylesheets` | stylesheets after the CRM CSS (theme) | existing |
+| `crm_head_scripts` | deferred `<script src>` tags at the end of `<head>` (e.g. an analytics loader) | 6 |
 | `crm_settings_pages` | pages in the CRM **Settings** dialog | 1 |
 | `crm_record_tabs` | extra tabs on the **Lead** and **Deal** pages | 4 |
 | `crm_where_used` | "where is this status used" rows for the merge / delete confirmation | 2 |
@@ -374,3 +375,26 @@ or nothing. A listed field that was removed from the Lead is skipped and reporte
 Customer-facing automation must not repeat for a copy: an Automation Flow filter `copied_from is not set`
 keeps a flow away from it (the field is set at insert, so `Doc Created` flows see it), and hooks may test
 `doc.flags.in_copy`. The Lead's own `after_insert` does (no second website enrichment).
+
+---
+
+## 6. Head scripts (`crm_head_scripts`)
+
+Same contract as `crm_head_stylesheets` (collector: `crm/utils/head_stylesheets.py`). Each entry is a dotted
+path to a `callable() -> list[str]` of URLs; order is kept, duplicates are dropped. Only site-local paths
+(`/...`, not `//...`) and `https://` URLs without whitespace, quotes, backslashes or angle brackets are kept; anything
+else is ignored. A hook that fails to import, raises or returns a non-list is logged (`CRM head script failed: <path>`)
+and skipped; the page always renders. `crm.html` renders each URL as `<script src="..." defer></script>` after the
+head stylesheets; there is no inline code. Return `[]` to load nothing for the current user. With no app
+registering the hook the page is byte-identical to before.
+
+```python
+# hooks.py of the other app
+crm_head_scripts = ["my_app.crm_head.scripts"]
+
+# my_app/crm_head.py
+def scripts():
+    if not tracking_enabled_for(frappe.session.user):
+        return []
+    return ["/assets/my_app/js/loader.js?v=1"]
+```

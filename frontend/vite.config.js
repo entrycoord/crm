@@ -5,6 +5,7 @@ import path from 'path'
 import { VitePWA } from 'vite-plugin-pwa'
 import frappeui from 'frappe-ui/vite'
 import frappeUiI18nPatch from './vite-plugins/frappeUiI18nPatch.js'
+import headScripts from './vite-plugins/headScripts.js'
 import headStylesheets from './vite-plugins/headStylesheets.js'
 
 // https://vitejs.dev/config/
@@ -133,6 +134,8 @@ export default defineConfig(() => {
 
   // renders the `crm_head_stylesheets` hook output after the app CSS
   config.plugins.push(headStylesheets())
+  // renders the `crm_head_scripts` hook output (deferred) after the stylesheets
+  config.plugins.push(headScripts())
 
   config.plugins.unshift(
     frappeui({

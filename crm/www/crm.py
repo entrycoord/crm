@@ -15,7 +15,7 @@ from crm.automation.events import HAS_AUTOMATION_ENGINE
 from crm.telemetry import capture
 from crm.utils.boot_extensions import collect_boot_extensions
 from crm.utils.converted_leads import converted_leads_shown
-from crm.utils.head_stylesheets import collect_head_stylesheets
+from crm.utils.head_stylesheets import collect_head_scripts, collect_head_stylesheets
 from crm.utils.record_tabs import collect_record_tabs
 from crm.utils.settings_pages import collect_settings_access, collect_settings_pages
 
@@ -36,6 +36,9 @@ def get_context():
 	# Other apps add stylesheets (e.g. a theme) through the `crm_head_stylesheets`
 	# hook; crm.html renders them after the CRM's own CSS.
 	context.head_stylesheets = collect_head_stylesheets(frappe.get_hooks("crm_head_stylesheets"))
+	# Other apps add deferred scripts (e.g. an analytics loader) through the
+	# `crm_head_scripts` hook; crm.html renders them at the end of <head>.
+	context.head_scripts = collect_head_scripts(frappe.get_hooks("crm_head_scripts"))
 	if frappe.session.user != "Guest":
 		capture("active_site", "crm")
 	return context
