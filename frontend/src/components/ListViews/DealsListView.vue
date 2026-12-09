@@ -1,5 +1,6 @@
 <template>
   <ListView
+    class="crm-phone-cards"
     ref="listRef"
     :class="$attrs.class"
     :columns="fittedColumns"
@@ -18,7 +19,7 @@
     @update:selections="(selections) => emit('selectionsChanged', selections)"
   >
     <ListHeader
-      class="sm:mx-5 mx-3"
+      class="sm:mx-5 mx-3 max-md:hidden"
       @columnWidthUpdated="emit('columnWidthUpdated')"
     >
       <ListHeaderItem
@@ -45,7 +46,12 @@
       :rows="rows"
       doctype="CRM Deal"
     >
-      <ListRowItem :item="item" :align="column.align" class="overflow-hidden">
+      <ListRowItem
+        :item="item"
+        :align="column.align"
+        class="overflow-hidden"
+        v-bind="phoneCell(column, row)"
+      >
         <template #prefix>
           <div
             v-if="column.key === '_assign'"
@@ -255,6 +261,7 @@ import ListFooter from '@/components/ListViews/ListFooter.vue'
 import { sessionStore } from '@/stores/session'
 import { fitColumnsToWidth } from '@/utils/listColumns'
 import { useElementSize } from '@vueuse/core'
+import { usePhoneListCells } from '@/composables/usePhoneListCells'
 import { ref, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -272,6 +279,8 @@ const props = defineProps({
     }),
   },
 })
+
+const { phoneCell } = usePhoneListCells(() => props.columns)
 
 const emit = defineEmits([
   'loadMore',

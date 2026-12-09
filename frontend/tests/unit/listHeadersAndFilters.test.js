@@ -12,9 +12,11 @@ describe('quick filters', () => {
     expect(controls).toMatch(/quick-filters flex min-h-9 flex-1 flex-wrap/)
   })
 
-  it('get their own full-width row on a phone, with the next field peeking in', () => {
-    expect(controls).toMatch(/quick-filters flex w-full snap-x[^"]*overflow-x-auto/)
-    expect(controls).toContain('class="m-1 w-36 shrink-0 snap-start"')
+  it('fold behind one button on a phone and open into a grid, so no field or checkbox is cut off', () => {
+    expect(controls).toContain('showPhoneQuickFilters = !showPhoneQuickFilters')
+    expect(controls).toContain('quick-filters grid grid-cols-2 gap-2')
+    expect(controls).not.toMatch(/snap-x/)
+    expect(controls).toMatch(/activeQuickFilterCount = computed/)
   })
 
   it('end a placeholder that is too long for its field with an ellipsis', () => {

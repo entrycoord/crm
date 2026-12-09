@@ -128,3 +128,66 @@ export function fitColumnsToWidth(
     return copy
   })
 }
+
+// Phone lists show every row as a card: one title, the status, and a few secondary values. They are
+// picked from the view's own columns, in the user's column order, so no field is named here beyond
+// the status column, which every status-carrying list calls `status`.
+const PHONE_SECONDARY_MAX = 3
+const PHONE_STATUS_KEY = 'status'
+// Columns that say nothing on a card: the like heart, the comment counter, a bare tick box.
+const PHONE_SKIP_KEYS = ['_liked_by', '_comment_count']
+// Not a title either: who is assigned, when it changed, the status itself.
+const PHONE_NOT_A_TITLE = ['_assign', 'modified', 'creation', PHONE_STATUS_KEY]
+// A formatted zero ("Ft 0,00", "0 %") is a missing value, not information.
+const FORMATTED_ZERO = /^[^\d]*0+([.,]0+)?[^\d]*$/
+
+/** Whether a list cell (string, number, `{ label }`, `{ label, timeAgo }`, avatar list) holds a value. */
+export function hasCellValue(item) {
+  if (item === null || item === undefined || item === false) return false
+  if (Array.isArray(item)) return item.length > 0
+  if (typeof item === 'object') {
+    const shown = [item.label, item.value, item.timeAgo, item.full_name]
+    return shown.some((part) => hasCellValue(part))
+  }
+  const text = String(item).trim()
+  return text !== '' && text !== '[]' && !FORMATTED_ZERO.test(text)
+}
+
+/**
+ * Which part of the phone card each column of a row is: `title`, `status`, `secondary` or `hidden`.
+ * Title = the first column with a value that is not status / assignees / a timestamp; secondary =
+ * the next columns with a value (at most `max`), so an empty phone number does not leave a blank line
+ * and the card keeps the order the user set in the column editor.
+ */
+export function phoneCardRoles(columns, row, { max = PHONE_SECONDARY_MAX } = {}) {
+  const roles = {}
+  const valueOf = (column) => row?.[column.key]
+  let titleKey = null
+  for (const column of columns || []) {
+    roles[column.key] = 'hidden'
+    if (
+      titleKey === null &&
+      !PHONE_SKIP_KEYS.includes(column.key) &&
+      !PHONE_NOT_A_TITLE.includes(column.key) &&
+      column.type !== 'Check' &&
+      hasCellValue(valueOf(column))
+    )
+      titleKey = column.key
+  }
+  let secondary = 0
+  for (const column of columns || []) {
+    if (!hasCellValue(valueOf(column))) continue
+    if (column.key === titleKey) roles[column.key] = 'title'
+    else if (column.key === PHONE_STATUS_KEY) roles[column.key] = 'status'
+    else if (
+      secondary < max &&
+      !PHONE_SKIP_KEYS.includes(column.key) &&
+      column.type !== 'Check' &&
+      column.type !== 'Rating'
+    ) {
+      roles[column.key] = 'secondary'
+      secondary++
+    }
+  }
+  return roles
+}

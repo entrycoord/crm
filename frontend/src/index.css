@@ -39,3 +39,91 @@
 .mention[data-id] {
   cursor: default;
 }
+
+/*
+ * Record lists on a phone (below md): every row is a card instead of the desktop table squeezed into
+ * 350px. The list views add `crm-phone-cards` to their ListView and mark each cell with its part of the
+ * card (`data-phone-cell`, see composables/usePhoneListCells.js): title (wraps, never cut), status
+ * (right of the title), and a few secondary values in the user's column order, flowing as small lines.
+ * The column header row is hidden there (sorting and columns live in the toolbar; select-all in the
+ * selection banner). From md up none of this applies.
+ */
+@media (max-width: 767.98px) {
+  .crm-phone-cards {
+    width: 100% !important;
+  }
+
+  .crm-phone-cards .grid.items-center.gap-4.px-2[style*='grid-template-columns'] {
+    position: relative;
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 2px 12px;
+    height: auto !important;
+    padding: 10px 8px;
+  }
+  .crm-phone-cards
+    .grid.items-center.gap-4.px-2[style*='grid-template-columns']:has(> .pe-2) {
+    padding-left: 2.25rem;
+  }
+
+  /* selection checkbox: a bigger tap area at the card's top left */
+  .crm-phone-cards .grid[style*='grid-template-columns'] > .pe-2 {
+    position: absolute;
+    left: 0;
+    top: 0;
+    padding: 12px 8px;
+  }
+
+  /* a forced line break between title / status and the secondary values */
+  .crm-phone-cards .grid[style*='grid-template-columns']::after {
+    content: '';
+    order: 3;
+    flex-basis: 100%;
+    height: 0;
+  }
+
+  .crm-phone-cards .grid[style*='grid-template-columns'] > div:has(> [data-phone-cell='hidden']) {
+    display: none;
+  }
+  .crm-phone-cards .grid[style*='grid-template-columns'] > div:has(> [data-phone-cell='title']) {
+    order: 1;
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: visible;
+  }
+  .crm-phone-cards .grid[style*='grid-template-columns'] > div:has(> [data-phone-cell='status']) {
+    order: 2;
+    flex: none;
+    max-width: 45%;
+  }
+  .crm-phone-cards .grid[style*='grid-template-columns'] > div:has(> [data-phone-cell='secondary']) {
+    order: 4;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* the title and the status are shown whole: they wrap */
+  .crm-phone-cards [data-phone-cell='title'],
+  .crm-phone-cards [data-phone-cell='status'] {
+    align-items: flex-start;
+  }
+  .crm-phone-cards [data-phone-cell='title'] .truncate,
+  .crm-phone-cards [data-phone-cell='status'] .truncate {
+    overflow: visible;
+    white-space: normal;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
+
+  .crm-phone-cards [data-phone-cell='secondary'] {
+    font-size: 13px;
+    line-height: 18px;
+  }
+  .crm-phone-cards [data-phone-cell='secondary'] .text-base,
+  .crm-phone-cards [data-phone-cell='secondary'] .truncate {
+    @apply text-ink-gray-6 font-normal !important;
+    font-size: 13px;
+    line-height: 18px;
+  }
+}

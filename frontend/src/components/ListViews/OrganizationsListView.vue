@@ -1,5 +1,6 @@
 <template>
   <ListView
+    class="crm-phone-cards"
     :columns="columns"
     :rows="rows"
     :options="{
@@ -16,7 +17,7 @@
     @update:selections="(selections) => emit('selectionsChanged', selections)"
   >
     <ListHeader
-      class="sm:mx-5 mx-3"
+      class="sm:mx-5 mx-3 max-md:hidden"
       @columnWidthUpdated="emit('columnWidthUpdated')"
     >
       <ListHeaderItem
@@ -44,7 +45,12 @@
       :rows="rows"
       doctype="CRM Organization"
     >
-      <ListRowItem :item="item" :align="column.align" class="overflow-hidden">
+      <ListRowItem
+        :item="item"
+        :align="column.align"
+        class="overflow-hidden"
+        v-bind="phoneCell(column, row)"
+      >
         <template #prefix>
           <div v-if="column.key === 'organization_name'">
             <Avatar
@@ -173,10 +179,11 @@ import { ListView, ListHeader, ListHeaderItem, ListRowItem } from 'frappe-ui/exp
 import ListSelectBanner from '@/components/ListViews/ListSelectBanner.vue'
 import ListFooter from '@/components/ListViews/ListFooter.vue'
 import { sessionStore } from '@/stores/session'
+import { usePhoneListCells } from '@/composables/usePhoneListCells'
 import { ref, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
-defineProps({
+const props = defineProps({
   rows: { type: Array, required: true },
   columns: { type: Array, required: true },
   options: {
@@ -190,6 +197,8 @@ defineProps({
     }),
   },
 })
+
+const { phoneCell } = usePhoneListCells(() => props.columns)
 
 const emit = defineEmits([
   'loadMore',

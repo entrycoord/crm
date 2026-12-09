@@ -4,72 +4,81 @@
     class="flex flex-col justify-between gap-2 sm:px-5 px-3 py-4"
   >
     <div class="flex flex-col gap-2">
-      <!-- The filters get the whole width of their own row: beside the buttons the strip was ~170px and
-           showed one cut-off field; here the next field peeks in, which says it scrolls. -->
-      <FadedScrollableDiv
-        v-if="quickFilterList.length"
-        class="quick-filters flex w-full snap-x snap-proximity items-center overflow-x-auto -ml-1 h-9"
-        orientation="horizontal"
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <!-- The quick filters (text fields, selects, checkboxes) opened into a grid under the buttons:
+             a sideways strip hid most of them, the checkboxes always. The count shows active ones. -->
+        <Button
+          v-if="quickFilterList.length"
+          :tooltip="__('Quick Filters')"
+          :aria-label="__('Quick Filters')"
+          :aria-expanded="showPhoneQuickFilters"
+          :variant="activeQuickFilterCount ? 'subtle' : 'outline'"
+          :theme="activeQuickFilterCount ? 'blue' : 'gray'"
+          class="mr-auto"
+          iconLeft="lucide-sliders-horizontal"
+          :label="activeQuickFilterCount ? String(activeQuickFilterCount) : undefined"
+          @click="showPhoneQuickFilters = !showPhoneQuickFilters"
+        />
+        <Button
+          v-if="filterChip"
+          :label="filterChip.label"
+          iconRight="lucide-x"
+          :tooltip="__('Show all records')"
+          @click="filterChip.clear"
+        />
+        <Button
+          :tooltip="__('Refresh')"
+          icon="lucide-refresh-ccw"
+          :loading="isLoading"
+          @click="reload()"
+        />
+        <GroupBy
+          v-if="route.params.viewType === 'group_by'"
+          v-model="list"
+          :doctype="doctype"
+          :hideLabel="isMobileView"
+          @update="updateGroupBy"
+        />
+        <Filter
+          v-model="list"
+          :doctype="doctype"
+          :default_filters="defaultFilters"
+          @update="updateFilter"
+        />
+        <SortBy
+          v-if="route.params.viewType !== 'kanban'"
+          v-model="list"
+          :doctype="doctype"
+          :hideLabel="isMobileView"
+          @update="updateSort"
+        />
+        <KanbanSettings
+          v-if="route.params.viewType === 'kanban'"
+          v-model="list"
+          :doctype="doctype"
+          @update="updateKanbanSettings"
+        />
+        <ColumnSettings
+          v-else-if="!options.hideColumnsButton"
+          v-model="list"
+          :doctype="doctype"
+          :hideLabel="isMobileView"
+          @update="(isDefault) => updateColumns(isDefault)"
+        />
+      </div>
+      <div
+        v-if="quickFilterList.length && showPhoneQuickFilters"
+        class="quick-filters grid grid-cols-2 gap-2"
       >
         <div
           v-for="filter in quickFilterList"
           :key="filter.fieldname"
-          class="m-1 w-36 shrink-0 snap-start"
+          class="min-w-0"
         >
           <QuickFilterField
             :filter="filter"
             :doctype="doctype"
             @applyQuickFilter="(f, v) => applyQuickFilter(f, v)"
-          />
-        </div>
-      </FadedScrollableDiv>
-      <div class="flex items-center justify-end gap-2">
-        <div class="flex shrink-0 gap-2">
-          <Button
-            v-if="filterChip"
-            :label="filterChip.label"
-            iconRight="lucide-x"
-            :tooltip="__('Show all records')"
-            @click="filterChip.clear"
-          />
-          <Button
-            :tooltip="__('Refresh')"
-            icon="lucide-refresh-ccw"
-            :loading="isLoading"
-            @click="reload()"
-          />
-          <GroupBy
-            v-if="route.params.viewType === 'group_by'"
-            v-model="list"
-            :doctype="doctype"
-            :hideLabel="isMobileView"
-            @update="updateGroupBy"
-          />
-          <Filter
-            v-model="list"
-            :doctype="doctype"
-            :default_filters="defaultFilters"
-            @update="updateFilter"
-          />
-          <SortBy
-            v-if="route.params.viewType !== 'kanban'"
-            v-model="list"
-            :doctype="doctype"
-            :hideLabel="isMobileView"
-            @update="updateSort"
-          />
-          <KanbanSettings
-            v-if="route.params.viewType === 'kanban'"
-            v-model="list"
-            :doctype="doctype"
-            @update="updateKanbanSettings"
-          />
-          <ColumnSettings
-            v-else-if="!options.hideColumnsButton"
-            v-model="list"
-            :doctype="doctype"
-            :hideLabel="isMobileView"
-            @update="(isDefault) => updateColumns(isDefault)"
           />
         </div>
       </div>
@@ -1024,6 +1033,12 @@ const quickFilterList = computed(() => {
 
   return filters
 })
+
+// phone: the quick filters are folded away behind one button; it shows how many have a value
+const showPhoneQuickFilters = ref(false)
+const activeQuickFilterCount = computed(
+  () => quickFilterList.value.filter((filter) => filter.value).length,
+)
 
 const quickFilters = createResource({
   url: 'crm.api.doc.get_quick_filters',
