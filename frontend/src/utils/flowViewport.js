@@ -21,3 +21,10 @@ export function planInitialViewport(nodes, pane, zoom, padding) {
     y: (free > padding * 2 ? free / 2 : padding) - top * zoom,
   }
 }
+
+/**
+ * Lowest zoom of the workflow canvas. "Show the whole flow" fits the flow into the pane whatever its length, so this is
+ * an overview floor, far below the readable size the canvas opens at: the 10-step follow-up flow with its open-arm
+ * gaps is about 4500 px wide and needs ~0.22 in a 1440 px window and ~0.07 on a 390 px phone (the old floor of 0.3 cut both ends of it).
+ */
+export const MIN_ZOOM = 0.05

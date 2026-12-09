@@ -406,11 +406,12 @@
                       />
                       <FormControl
                         v-else
-                        v-model="row[field.fieldname]"
+                        :model-value="displayedFieldText(field, row, __)"
                         class="text-sm text-ink-gray-8"
                         type="text"
                         variant="outline"
                         :options="field.options"
+                        @update:modelValue="(v) => (row[field.fieldname] = v)"
                         @change="fieldChange($event.target.value, field, row)"
                       />
                     </template>
@@ -502,6 +503,7 @@ import {
   isTouchScreenDevice,
   interpolateTemplate,
 } from '@/utils'
+import { displayedFieldText } from '@/translation'
 import { flt } from '@/utils/numberFormat.js'
 import { usersStore } from '@/stores/users'
 import { getMeta } from '@/stores/meta'

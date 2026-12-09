@@ -88,6 +88,28 @@ export const PATCHES = [
     ],
   },
   {
+    // the accessible name of the sidebar's <nav> (read out by screen readers, not shown)
+    file: 'components/Sidebar/Sidebar.vue',
+    edits: [
+      {
+        find: "ariaLabel: 'Main',",
+        replace:
+          "ariaLabel: () => globalThis.__ ? globalThis.__('Main navigation') : 'Main navigation',",
+      },
+    ],
+  },
+  {
+    // the toast region's accessible name ("Notifications alt+T"; the hotkey part is appended by vue-sonner)
+    file: 'components/Toast/ToastProvider.vue',
+    edits: [
+      {
+        find: 'position="bottom-right"',
+        replace:
+          'position="bottom-right"\n    :container-aria-label="__(\'Notifications\')"',
+      },
+    ],
+  },
+  {
     file: 'components/InputLabeling/RequiredIndicator.vue',
     edits: [
       {
@@ -236,9 +258,11 @@ export const PATCHES = [
 export const PATCH_MSGIDS = [
   '(required)',
   'Close',
+  'Main navigation',
   'No data to show',
   'No options',
   'No results',
+  'Notifications',
   'Now',
   'Select a Value',
   'Select an Option',

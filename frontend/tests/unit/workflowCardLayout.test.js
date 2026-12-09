@@ -8,6 +8,7 @@ import {
   newStep,
   toTree,
 } from '../../src/components/Settings/WorkflowAutomations/workflowSteps'
+import { MIN_ZOOM } from '../../src/utils/flowViewport'
 import { FOLLOW_UP_FLOW } from '../helpers/followUpFlow'
 
 const FLOW_SOURCE = fs.readFileSync(
@@ -64,11 +65,24 @@ describe('card size and layout agree', () => {
     expect(FLOW_SOURCE).toContain(`relative w-[${CARD_WIDTH}px] shrink-0`)
   })
 
-  it('opens at a readable zoom (0.9) and lets the user zoom out further (0.3)', () => {
+  it('opens at a readable zoom (0.9) and lets the user zoom out further (0.05, an overview floor)', () => {
     expect(FLOW_SOURCE).toContain('const READABLE_ZOOM = 0.9')
     expect(FLOW_SOURCE).toContain('minZoom: READABLE_ZOOM')
-    expect(FLOW_SOURCE).toContain('const MIN_ZOOM = 0.3')
+    expect(FLOW_SOURCE).toContain("import { MIN_ZOOM, planInitialViewport } from '@/utils/flowViewport'")
     expect(FLOW_SOURCE).toContain(':min-zoom="MIN_ZOOM"')
+  })
+})
+
+describe('"show the whole flow"', () => {
+  it('fits the 10-step follow-up flow whole into the editor pane at 390, 1440 and 1920 (zoom floor not hit)', () => {
+    const cards = layoutSteps(toTree(FOLLOW_UP_FLOW))
+    const left = Math.min(...cards.map(({ position }) => position.x))
+    const right = Math.max(...cards.map(({ position }) => position.x)) + CARD_WIDTH
+    // the editor pane is ~1136 px wide at 1440 and ~1500 px at 1920; fitView pads 8 % on each side
+    for (const pane of [340, 1136, 1500]) {
+      const zoom = pane / ((right - left) * 1.16)
+      expect(zoom).toBeGreaterThanOrEqual(MIN_ZOOM)
+    }
   })
 })
 

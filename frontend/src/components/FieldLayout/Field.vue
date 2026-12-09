@@ -46,7 +46,7 @@
           'Checklist',
         ].includes(field.fieldtype)
       "
-      v-model="data[field.fieldname]"
+      :model-value="displayedFieldText(field, data, __)"
       type="text"
       :placeholder="getPlaceholder(field)"
       :disabled="true"
@@ -345,7 +345,7 @@
         class="flex-1"
         type="text"
         :placeholder="getPlaceholder(field)"
-        :value="data[field.fieldname]"
+        :value="displayedFieldText(field, data, __)"
         :disabled="Boolean(field.disabled)"
         :description="field.description ? __(field.description) : field.description"
         @change="fieldChange($event.target.value, field)"
@@ -359,7 +359,7 @@
   </div>
 </template>
 <script setup>
-import { selectOptionLabels } from '@/translation'
+import { displayedFieldText, selectOptionLabels } from '@/translation'
 import Password from '@/components/Controls/Password.vue'
 import FormattedInput from '@/components/Controls/FormattedInput.vue'
 import DurationInput from '@/components/Controls/DurationInput.vue'

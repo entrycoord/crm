@@ -331,7 +331,7 @@ import WaitingIcon from '~icons/lucide/clock'
 import WorkflowComboboxIcon from './WorkflowComboboxIcon.vue'
 import WorkflowComboboxOption from './WorkflowComboboxOption.vue'
 import { Badge, Button, Combobox, Spinner, Tooltip } from 'frappe-ui'
-import { planInitialViewport } from '@/utils/flowViewport'
+import { MIN_ZOOM, planInitialViewport } from '@/utils/flowViewport'
 import { useDebounceFn, useResizeObserver } from '@vueuse/core'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 
@@ -376,9 +376,8 @@ const flowId = useId()
 const flowRoot = ref(null)
 const EDGE_PADDING = 48
 // Card text is 11-13 px at 100 % (10-12 px at 90 %). A flow opens at no less than READABLE_ZOOM (a long one is panned, not shrunk to
-// dots); the user can zoom out further (zoom buttons, wheel, "fit entire flow") down to MIN_ZOOM.
+// dots); the user can zoom out further (zoom buttons, wheel, "fit entire flow") down to MIN_ZOOM (flowViewport.js).
 const READABLE_ZOOM = 0.9
-const MIN_ZOOM = 0.3
 const isBlankFlow = computed(
   () => props.nodes.length === 1 && props.nodes[0]?.data?.empty,
 )

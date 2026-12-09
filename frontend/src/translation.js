@@ -129,3 +129,17 @@ export function selectColumnLabel(doctype, column, value, translateLabel) {
     (!column.options || column.options === shippedOptions)
   return shipped ? translateLabel(value) : value
 }
+
+// Text a plain or read-only text control shows for a stored value. A Select is shown by the
+// (already translated) label of the chosen option, and the English label a shipped (is_standard)
+// row carries is translated; the stored value itself is never changed.
+export function displayedFieldText(field, row, translateLabel) {
+  const value = row?.[field.fieldname]
+  if (field.fieldtype === 'Select' && Array.isArray(field.options)) {
+    return field.options.find((option) => option.value === value)?.label ?? value
+  }
+  if (row?.is_standard && field.fieldname === 'label' && value) {
+    return translateLabel(value)
+  }
+  return value
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planInitialViewport } from '@/utils/flowViewport'
+import { MIN_ZOOM, planInitialViewport } from '@/utils/flowViewport'
 
 const node = (x, y) => ({ x, y, width: 236, height: 128 })
 const PAD = 48
@@ -55,5 +55,22 @@ describe('planInitialViewport', () => {
       PAD,
     )
     expect(y).toBeCloseTo((602 - 128) / 2)
+  })
+})
+
+describe('MIN_ZOOM (the floor of "show the whole flow")', () => {
+  it('lets the longest realistic flow fit whole into a laptop and a desktop pane', () => {
+    // the 10-step follow-up flow with the open-arm gaps: ~4500 px wide; panes of the editor at 1440 and 1920
+    const fitZoom = (flowWidth, paneWidth) => (paneWidth - 48 * 2) / flowWidth
+    expect(fitZoom(4500, 1136)).toBeGreaterThanOrEqual(MIN_ZOOM)
+    expect(fitZoom(4500, 1500)).toBeGreaterThanOrEqual(MIN_ZOOM)
+    // a 390 px phone: the editor pane is ~340 px wide
+    expect(fitZoom(4500, 340)).toBeGreaterThanOrEqual(MIN_ZOOM)
+    // even a flow of 8000 px (twice the longest demo flow) still fits at 1440
+    expect(fitZoom(8000, 1136)).toBeGreaterThanOrEqual(MIN_ZOOM)
+  })
+
+  it('stays below the readable first-view zoom so the overview really is an overview', () => {
+    expect(MIN_ZOOM).toBeLessThan(0.3)
   })
 })
