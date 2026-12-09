@@ -39,6 +39,9 @@
         <div class="flex min-w-0 items-start gap-3">
           <span
             class="mt-0.5 inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-surface-gray-2 px-1.5 text-xs-semibold tabular-nums text-ink-gray-7"
+            :title="
+              item.stepKey ? __('Step name: {0}', [item.stepKey]) : undefined
+            "
           >
             {{ item.number }}
           </span>
@@ -75,12 +78,6 @@
                 {{ line }}
               </li>
             </ul>
-            <div
-              v-if="item.stepKey"
-              class="mt-0.5 break-all font-mono text-xs text-ink-gray-5"
-            >
-              {{ item.stepKey }}
-            </div>
           </div>
         </div>
         <div

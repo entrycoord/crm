@@ -187,13 +187,18 @@ export function formatCurrency(value, format, currency = 'USD', precision = 2) {
   //   }
   // }
 
-  format = getNumberFormat(format)
+  const info = currencyFormats()[currency]
+  // Frappe takes a Currency's own number format over the system one.
+  format = getNumberFormat(format || info?.number_format)
 
   if (currency) {
-    let symbol = getCurrencySymbol(currency)
+    const symbol = getCurrencySymbol(currency)
 
     if (symbol) {
-      return __(symbol) + ' ' + formatNumber(value, format, precision)
+      const number = formatNumber(value, format, precision)
+      return info?.symbol_on_right
+        ? number + ' ' + __(symbol)
+        : __(symbol) + ' ' + number
     }
   }
 
@@ -204,7 +209,20 @@ function getNumberFormat(format = null) {
   return format || window.sysdefaults.number_format || '#,###.##'
 }
 
+// `currency_formats` is the boot's symbol, side and number format of the enabled
+// Currencies (what Desk reads from the Currency documents).
+function currencyFormats() {
+  return window.currency_formats || {}
+}
+
+/**
+ * Frappe's rule: the Currency's symbol, else its code; no symbol at all when System
+ * Settings hides them. A currency the boot does not list falls back to the browser's symbol.
+ */
 function getCurrencySymbol(currencyCode) {
+  if (String(window.sysdefaults?.hide_currency_symbol) === 'Yes') return null
+  const info = currencyFormats()[currencyCode]
+  if (info) return info.symbol || currencyCode
   try {
     const formatter = new Intl.NumberFormat('en-US', {
       style: 'currency',

@@ -9,7 +9,7 @@
           :model-value="docname"
           :doctype="doc.document_type"
           :label="__('Select a record')"
-          :placeholder="__('Pick a {0}', [doc.document_type])"
+          :placeholder="__('Pick a {0}', [doctypeLabel(doc.document_type)])"
           @update:model-value="pickDocument"
         />
       </div>
@@ -75,8 +75,7 @@
         <pre
           v-if="traceOf(step)"
           class="overflow-x-auto text-xs text-ink-gray-6"
-          >{{ traceOf(step) }}</pre
-        >
+          >{{ traceOf(step) }}</pre>
       </div>
     </div>
 
@@ -95,6 +94,7 @@
 
 <script setup>
 import Link from '@/components/Controls/Link.vue'
+import { doctypeLabel } from '@/utils/doctypeLabel'
 import WorkflowFlow from './WorkflowFlow.vue'
 import { workflowEdges, workflowNodes } from './workflowGraph'
 import { armLabels, isBranching, toRows } from './workflowSteps'
@@ -241,7 +241,9 @@ function retryArms(step) {
 
 /** A run that fell over before its first step records itself against a `setup` key. */
 function stepLabel(step) {
-  return step.step_key === 'setup' ? __('Before the first step') : step.step_key
+  if (step.step_key === 'setup') return __('Before the first step')
+  const node = nodes.value.find((n) => n.data.step?.step_key === step.step_key)
+  return node?.data.label || step.step_key
 }
 
 /** A step failure carries a traceback of its own; a setup failure only has its detail. */

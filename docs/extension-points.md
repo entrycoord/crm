@@ -413,3 +413,20 @@ all of them. Optional keys for the app that adds actions: `priority` (number, lo
 icon only; a status-bearing one keeps its compact state as text next to the icon: `badge` (string, up to 8 characters), else the first short
 `(…)` part of its label (`Check (0/1) → Next` shows `0/1`). Full contract:
 `.pi/feats/form-scripting/ui-actions-contract.md` section 2. An action never has to know the width of the screen.
+
+---
+
+## 8. What a Lead or Deal is called, and how money reads
+
+**Record title.** A Deal made from a Lead has no Organization, so its header, list and kanban card used to show the record id. The title is
+now the first non-empty entry of a chain: the DocType's `title_field`, then its `search_fields` (both are set in Customize Form, nothing
+to add in an app), then the generic defaults of `crm/utils/record_title.py` (`DEFAULT_FALLBACK_FIELDS`: Deal: organization,
+organization_name, lead_name, first + last name, email; Lead: lead_name, first + last name, organization, email), then the id. A field the DocType
+no longer has drops out of the chain. The chain is delivered in the boot key `record_title_fields`; the frontend reads it with
+`recordTitle(doc, doctype, titleField, fallbackId)` (`frontend/src/utils/recordTitle.js`) and `get_data` fetches the chain's fields for list rows and
+kanban cards without changing the view's saved `rows`.
+
+**Currency.** The boot key `currency_formats` carries the symbol, side (`symbol_on_right`) and number format of every enabled Currency (what Desk reads from
+the Currency documents). `formatCurrency` prints `Ft 0,00` (or `0,00 Ft`), falls back to the currency code when the symbol is empty, prints no symbol when
+System Settings hides currency symbols, and uses the browser's symbol only for a currency the boot does not list. Dashboard number cards get the same
+prefix or suffix from `get_base_currency_affixes()`.

@@ -13,13 +13,25 @@ import frappeUiI18nPatch, {
   frappeUiSourcePath,
 } from '../../vite-plugins/frappeUiI18nPatch.js'
 
-const SRC = path.resolve(import.meta.dirname, '../../node_modules/frappe-ui/src')
+const SRC = path.resolve(
+  import.meta.dirname,
+  '../../node_modules/frappe-ui/src',
+)
 const sfcFs = {
   fileExists: (f: string) => fs.existsSync(f),
   readFile: (f: string) => fs.readFileSync(f, 'utf8'),
   realpath: (f: string) => fs.realpathSync(f),
 }
-const read = (file: string) => fs.readFileSync(path.join(SRC, file), 'utf8')
+const FRAMEWORK_SRC = path.resolve(
+  import.meta.dirname,
+  '../../../../frappe/ui/src',
+)
+// patch-table paths: frappe-ui/src, or `framework/` + the framework's ui/src
+const resolveFile = (file: string) =>
+  file.startsWith('framework/')
+    ? path.join(FRAMEWORK_SRC, file.slice('framework/'.length))
+    : path.join(SRC, file)
+const read = (file: string) => fs.readFileSync(resolveFile(file), 'utf8')
 
 afterEach(() => {
   dayjs.locale('en')
@@ -36,7 +48,9 @@ describe('patch table against the installed frappe-ui', () => {
     '%s: patched SFC still compiles',
     (file) => {
       const patched = applyPatch(file as string, read(file as string))!.code
-      const { descriptor, errors } = parse(patched, { filename: path.join(SRC, file as string) })
+      const { descriptor, errors } = parse(patched, {
+        filename: resolveFile(file as string),
+      })
       expect(errors).toEqual([])
       const script = compileScript(descriptor, {
         id: 'x',
@@ -45,7 +59,7 @@ describe('patch table against the installed frappe-ui', () => {
       })
       const template = compileTemplate({
         source: descriptor.template!.content,
-        filename: path.join(SRC, file as string),
+        filename: resolveFile(file as string),
         id: 'x',
         compilerOptions: { bindingMetadata: script.bindings },
       })
@@ -72,9 +86,11 @@ describe('patch table against the installed frappe-ui', () => {
       'components/Select/Select.vue',
     ]) {
       const patched = applyPatch(file, read(file))!.code
-      const { descriptor } = parse(patched, { filename: path.join(SRC, file) })
+      const { descriptor } = parse(patched, { filename: resolveFile(file) })
       const out = compileScript(descriptor, { id: 'x', fs: sfcFs }).content
-      const line = out.split('\n').find((l) => l.includes("__('Select option')"))
+      const line = out
+        .split('\n')
+        .find((l) => l.includes("__('Select option')"))
       expect(line, file).toBeTruthy()
       expect(line).toMatch(/default: \(\) => __\('Select option'\)/)
       expect(line).not.toMatch(/skipFactory/)
@@ -84,7 +100,7 @@ describe('patch table against the installed frappe-ui', () => {
   it('CalendarPanel: header and months become computed bindings', () => {
     const file = 'components/DatePicker/CalendarPanel.vue'
     const patched = applyPatch(file, read(file))!.code
-    const { descriptor } = parse(patched, { filename: path.join(SRC, file) })
+    const { descriptor } = parse(patched, { filename: resolveFile(file) })
     const script = compileScript(descriptor, { id: 'x', fs: sfcFs })
     expect(script.bindings).toMatchObject({
       WEEKDAYS: expect.stringMatching(/^setup-/),
@@ -98,8 +114,18 @@ describe('calendar header / month names', () => {
     new Function('i18nDayjs', 'return ' + WEEKDAYS_EXPR)(dayjs) as string[]
   const months = () => {
     const monthsEn = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ]
     return new Function('i18nDayjs', 'monthsEn', 'return ' + MONTHS_EXPR)(
       dayjs,
@@ -116,15 +142,31 @@ describe('calendar header / month names', () => {
   it('follows the Hungarian locale: Monday first, Hungarian names', () => {
     dayjs.locale('hu')
     expect(weekdays().map((d) => d.toUpperCase())).toEqual([
-      'H', 'K', 'SZ', 'CS', 'P', 'SZ', 'V',
+      'H',
+      'K',
+      'SZ',
+      'CS',
+      'P',
+      'SZ',
+      'V',
     ])
     expect(months()).toEqual([
-      'jan', 'feb', 'márc', 'ápr', 'máj', 'jún',
-      'júl', 'aug', 'szept', 'okt', 'nov', 'dec',
+      'jan',
+      'feb',
+      'márc',
+      'ápr',
+      'máj',
+      'jún',
+      'júl',
+      'aug',
+      'szept',
+      'okt',
+      'nov',
+      'dec',
     ])
   })
 
-  it('header column 0 is the grid\'s first weekday (startOf week)', () => {
+  it("header column 0 is the grid's first weekday (startOf week)", () => {
     dayjs.locale('hu')
     const firstColumn = weekdays()[0].toUpperCase()
     expect(dayjs('2026-11-01').startOf('week').format('dd').toUpperCase()).toBe(
@@ -136,15 +178,26 @@ describe('calendar header / month names', () => {
 describe('plugin plumbing', () => {
   it('maps module ids to frappe-ui/src paths and ignores everything else', () => {
     expect(
-      frappeUiSourcePath('/a/node_modules/frappe-ui/src/components/Dialog/Dialog.vue'),
+      frappeUiSourcePath(
+        '/a/node_modules/frappe-ui/src/components/Dialog/Dialog.vue',
+      ),
     ).toBe('components/Dialog/Dialog.vue')
     expect(
-      frappeUiSourcePath('C:\\a\\node_modules\\frappe-ui\\src\\components\\Dialog\\Dialog.vue'),
+      frappeUiSourcePath(
+        'C:\\a\\node_modules\\frappe-ui\\src\\components\\Dialog\\Dialog.vue',
+      ),
     ).toBe('components/Dialog/Dialog.vue')
     expect(
-      frappeUiSourcePath('/a/node_modules/frappe-ui/src/components/Dialog/Dialog.vue?vue&type=style'),
+      frappeUiSourcePath(
+        '/a/node_modules/frappe-ui/src/components/Dialog/Dialog.vue?vue&type=style',
+      ),
     ).toBeNull()
     expect(frappeUiSourcePath('/a/src/components/Foo.vue')).toBeNull()
+    expect(
+      frappeUiSourcePath(
+        '/w/apps/frappe/ui/src/components/Fields/SelectField.vue',
+      ),
+    ).toBe('framework/components/Fields/SelectField.vue')
   })
 
   it('transform patches known files, warns on drift, and can be disabled', () => {
@@ -154,7 +207,11 @@ describe('plugin plumbing', () => {
     const plugin: any = frappeUiI18nPatch({ enabled: true })
     expect(plugin.enforce).toBe('pre')
 
-    const ok = plugin.transform.call(ctx, read('components/DatePicker/DateTimePicker.vue'), id)
+    const ok = plugin.transform.call(
+      ctx,
+      read('components/DatePicker/DateTimePicker.vue'),
+      id,
+    )
     expect(ok.code).toContain(`:today-label="__('Now')"`)
     expect(warns).toEqual([])
 
@@ -164,11 +221,19 @@ describe('plugin plumbing', () => {
 
     expect(plugin.transform.call(ctx, 'x', '/n/other/file.vue')).toBeNull()
     const off: any = frappeUiI18nPatch({ enabled: false })
-    expect(off.transform.call(ctx, read('components/DatePicker/DateTimePicker.vue'), id)).toBeNull()
+    expect(
+      off.transform.call(
+        ctx,
+        read('components/DatePicker/DateTimePicker.vue'),
+        id,
+      ),
+    ).toBeNull()
   })
 
   it('applyPatch enforces the expected occurrence count', () => {
-    const table = [{ file: 'f', edits: [{ find: 'a', replace: 'b', count: 2 }] }]
+    const table = [
+      { file: 'f', edits: [{ find: 'a', replace: 'b', count: 2 }] },
+    ]
     expect(applyPatch('f', 'a a', table)).toEqual({ code: 'b b', missing: [] })
     expect(applyPatch('f', 'a', table)!.missing).toHaveLength(1)
     expect(applyPatch('nope', 'a', table)).toBeNull()

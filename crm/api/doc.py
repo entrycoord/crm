@@ -14,6 +14,7 @@ from crm.api.views import get_views
 from crm.fcrm.doctype.crm_form_script.crm_form_script import get_form_script
 from crm.utils import is_frappe_version
 from crm.utils.converted_leads import converted_leads_shown
+from crm.utils.record_title import with_title_fields
 from crm.utils.status_views import status_order_by
 
 COUNT_NAME = (
@@ -406,7 +407,7 @@ def get_data(
 		data = (
 			frappe.get_list(
 				doctype,
-				fields=rows,
+				fields=with_title_fields(doctype, rows),
 				filters=filters,
 				order_by=order_by,
 				page_length=page_length,
@@ -458,12 +459,12 @@ def get_data(
 
 				if order:
 					column_data = get_records_based_on_order(
-						doctype, rows, column_filters, column_page_length, order
+						doctype, with_title_fields(doctype, rows), column_filters, column_page_length, order
 					)
 				else:
 					column_data = frappe.get_list(
 						doctype,
-						fields=rows,
+						fields=with_title_fields(doctype, rows),
 						filters=convert_filter_to_tuple(doctype, column_filters),
 						order_by=order_by,
 						page_length=column_page_length,

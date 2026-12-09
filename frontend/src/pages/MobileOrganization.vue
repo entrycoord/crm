@@ -3,7 +3,7 @@
     <header
       class="relative flex h-10.5 items-center justify-between gap-2 py-2.5 pl-2"
     >
-      <Breadcrumbs :items="breadcrumbs">
+      <Breadcrumbs :items="breadcrumbs.slice(-1)">
         <template #prefix="{ item }">
           <Icon v-if="item.icon" :icon="item.icon" class="mr-2 h-4" />
         </template>

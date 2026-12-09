@@ -74,13 +74,16 @@
         >
           <ListRow :value="row.name" @click="openAutomation(row)">
             <ListCell>
-              <span class="truncate text-base-medium text-ink-gray-7">
+              <span
+                class="truncate text-base-medium text-ink-gray-7"
+                :title="row.title || row.name"
+              >
                 {{ row.title || row.name }}
               </span>
             </ListCell>
             <ListCell>
               <span class="truncate text-sm">
-                {{ row.document_type || __('Any document') }}
+                {{ doctypeLabel(row.document_type) || __('Any document') }}
               </span>
             </ListCell>
 
@@ -161,6 +164,7 @@ import WorkflowAutomationDetail from './WorkflowAutomationDetail.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import WorkflowIcon from '~icons/lucide/workflow'
 import { ConfirmDelete } from '@/utils'
+import { doctypeLabel } from '@/utils/doctypeLabel'
 import { createDialog } from '@/utils/dialogs'
 import { usersStore } from '@/stores/users'
 import { disableSettingModalOutsideClick } from '@/composables/settings'
@@ -199,9 +203,9 @@ const toggling = reactive(new Set())
 const listColumns = [
   'minmax(0, 4fr)',
   'minmax(0, 2fr)',
-  'minmax(0, 1.3fr)',
-  'minmax(0, 1fr)',
-  'minmax(0, 1.5fr)',
+  'minmax(104px, 1.3fr)',
+  'minmax(104px, 1fr)',
+  'minmax(80px, 1.2fr)',
 ]
 
 // While the builder is up, a click outside must not take the settings dialog with it.
@@ -237,7 +241,13 @@ const filteredAutomations = computed(() => {
 
 function matchesSearch(row) {
   const query = search.value.toLowerCase()
-  return [row.title, row.name, row.document_type, getUser(row.owner).full_name]
+  return [
+    row.title,
+    row.name,
+    row.document_type,
+    doctypeLabel(row.document_type),
+    getUser(row.owner).full_name,
+  ]
     .filter(Boolean)
     .some((value) => value.toLowerCase().includes(query))
 }

@@ -108,10 +108,14 @@ describe('WorkflowOutline', () => {
     expect(text).not.toContain('Nothing here')
   })
 
-  it('shows the author key of each step, and never raw Python', () => {
+  it('keeps the author key of a step out of the visible text (tooltip of its number only), and never shows raw Python', () => {
     const root = render({ trigger, items })
 
-    expect(root.textContent).toContain('followup_basic')
+    expect(root.textContent).not.toContain('followup_basic')
+    const keyed = [...root.querySelectorAll('[title]')].map((el) =>
+      el.getAttribute('title'),
+    )
+    expect(keyed).toContain('Step name: followup_basic')
     expect(root.textContent).not.toMatch(/context\[|doc\.get|\{\{/)
   })
 

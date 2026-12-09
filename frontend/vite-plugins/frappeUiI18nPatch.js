@@ -11,6 +11,9 @@
 // (app.config.globalProperties.__); in script it is the global window.__ and is
 // evaluated at render time, after the dictionary has loaded.
 //
+// The same table also patches the few framework (`@framework/ui`, apps/frappe/ui/src) files whose
+// option labels reach the screen in English; their `file` is prefixed `framework/`.
+//
 // Off switch: set CRM_FRAPPE_UI_I18N_PATCH=0 when running vite.
 
 // --- date picker: names follow the active dayjs locale ----------------------
@@ -30,6 +33,51 @@ export const MONTHS_EXPR =
   "monthsEn.map((_, i) => i18nDayjs('2000-01-01').month(i).format('MMM')))"
 
 export const PATCHES = [
+  {
+    // a Select's options are a newline-joined string; their labels go through the dictionary
+    // like Frappe's own selects (the condition builder's Check value "Yes" read "Yes" in Hungarian)
+    file: 'framework/components/Fields/SelectField.vue',
+    edits: [
+      {
+        find: '.map((o) => ({ label: o, value: o }))',
+        replace: '.map((o) => ({ label: o ? __(o) : o, value: o }))',
+      },
+    ],
+  },
+  {
+    // the value input's placeholder (a Check shows "Yes" while its value is not one of Yes/No)
+    file: 'framework/components/Filter/valueControl.ts',
+    edits: [
+      {
+        find: 'if (f.operator === "is" || f.operator === "is not") return "Set";',
+        replace:
+          'if (f.operator === "is" || f.operator === "is not") return __(\'Set\');',
+      },
+      {
+        find: 'if (CHECK_TYPES.includes(fieldtype)) return "Yes";',
+        replace: "if (CHECK_TYPES.includes(fieldtype)) return __('Yes');",
+      },
+      {
+        find: 'if (LINK_TYPES.includes(fieldtype)) return "Select a Value";',
+        replace:
+          "if (LINK_TYPES.includes(fieldtype)) return __('Select a Value');",
+      },
+      {
+        find: 'if (SELECT_TYPES.includes(fieldtype)) return "Select an Option";',
+        replace:
+          "if (SELECT_TYPES.includes(fieldtype)) return __('Select an Option');",
+      },
+    ],
+  },
+  {
+    file: 'components/InputLabeling/RequiredIndicator.vue',
+    edits: [
+      {
+        find: '>(required)</span>',
+        replace: ">{{ __('(required)') }}</span>",
+      },
+    ],
+  },
   {
     file: 'components/DatePicker/CalendarPanel.vue',
     edits: [
@@ -147,14 +195,19 @@ export const PATCHES = [
 
 /** Source msgids the patches introduce (for the translation catalog). */
 export const PATCH_MSGIDS = [
+  '(required)',
   'Close',
   'No data to show',
   'No options',
   'No results',
   'Now',
+  'Select a Value',
+  'Select an Option',
   'Select option',
   'Select time',
+  'Set',
   'Today',
+  'Yes',
 ]
 
 /**
@@ -179,13 +232,21 @@ export function applyPatch(file, code, patches = PATCHES) {
   return { code: out, missing }
 }
 
-/** Path of `id` relative to frappe-ui/src, or null when it is not such a file. */
+/**
+ * Path of `id` relative to frappe-ui/src, `framework/` + the path relative to the framework's
+ * ui/src for a framework file, or null when it is neither.
+ */
 export function frappeUiSourcePath(id) {
   if (id.includes('?')) return null // SFC sub-requests re-use the patched main module
   const normalized = id.replace(/\\/g, '/')
   const marker = '/frappe-ui/src/'
   const at = normalized.lastIndexOf(marker)
-  return at === -1 ? null : normalized.slice(at + marker.length)
+  if (at !== -1) return normalized.slice(at + marker.length)
+  const frameworkMarker = '/frappe/ui/src/'
+  const frameworkAt = normalized.lastIndexOf(frameworkMarker)
+  return frameworkAt === -1
+    ? null
+    : 'framework/' + normalized.slice(frameworkAt + frameworkMarker.length)
 }
 
 export default function frappeUiI18nPatch(options = {}) {

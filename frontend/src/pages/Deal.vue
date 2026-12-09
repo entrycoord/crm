@@ -391,6 +391,7 @@ import { recordErrorTexts } from '@/utils/recordError'
 import RecordTabs from '@/components/RecordTabs.vue'
 import EnrichFromWebsite from '@/components/EnrichFromWebsite.vue'
 import { openWebsite, setupCustomizations, copyToClipboard } from '@/utils'
+import { recordTitle } from '@/utils/recordTitle'
 import { getView } from '@/utils/view'
 import { getSettings } from '@/stores/settings'
 import { globalStore } from '@/stores/global'
@@ -564,10 +565,14 @@ const breadcrumbs = computed(() => {
   return items
 })
 
-const title = computed(() => {
-  let t = doctypeMeta.value?.title_field || 'name'
-  return doc.value?.[t] || props.dealId
-})
+const title = computed(() =>
+  recordTitle(
+    doc.value,
+    'CRM Deal',
+    doctypeMeta.value?.title_field,
+    props.dealId,
+  ),
+)
 
 const statuses = computed(() => {
   let customStatuses = document.statuses?.length

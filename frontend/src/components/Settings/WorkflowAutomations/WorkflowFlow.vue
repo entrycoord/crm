@@ -188,12 +188,13 @@
                     class="flex h-[22px] shrink-0 items-center justify-between gap-2 border-t border-outline-gray-2 px-2 text-[11px] leading-3"
                   >
                     <div
-                      class="min-w-0 flex-1 truncate font-mono text-ink-gray-5"
-                      :title="data.stepKey"
+                      class="min-w-0 flex-1 truncate font-medium text-ink-gray-8"
+                      :title="
+                        data.stepKey
+                          ? __('Step name: {0}', [data.stepKey])
+                          : undefined
+                      "
                     >
-                      {{ data.stepKey }}
-                    </div>
-                    <div class="shrink-0 font-medium text-ink-gray-8">
                       {{ data.kicker }}
                     </div>
                   </div>

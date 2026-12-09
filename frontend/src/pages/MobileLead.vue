@@ -3,7 +3,7 @@
     <header
       class="relative flex h-10.5 items-center justify-between gap-2 py-2.5 pl-2"
     >
-      <Breadcrumbs :items="breadcrumbs">
+      <Breadcrumbs :items="breadcrumbs.slice(-1)">
         <template #prefix="{ item }">
           <Icon v-if="item.icon" :icon="item.icon" class="mr-2 h-4" />
         </template>
@@ -160,6 +160,7 @@ import EnrichFromWebsite from '@/components/EnrichFromWebsite.vue'
 import { recordErrorTexts } from '@/utils/recordError'
 import RecordTabs from '@/components/RecordTabs.vue'
 import { setupCustomizations } from '@/utils'
+import { recordTitle } from '@/utils/recordTitle'
 import { getView } from '@/utils/view'
 import { getSettings } from '@/stores/settings'
 import { globalStore } from '@/stores/global'
@@ -291,10 +292,14 @@ const breadcrumbs = computed(() => {
   return items
 })
 
-const title = computed(() => {
-  let t = doctypeMeta.value?.title_field || 'name'
-  return doc.value?.[t] || props.leadId
-})
+const title = computed(() =>
+  recordTitle(
+    doc.value,
+    'CRM Lead',
+    doctypeMeta.value?.title_field,
+    props.leadId,
+  ),
+)
 
 usePageMeta(() => {
   return {

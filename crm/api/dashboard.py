@@ -252,7 +252,7 @@ def get_average_ongoing_deal_value(
 		"tooltip": _("Average deal value of non won/lost deals"),
 		"value": current_month_avg_value,
 		"delta": avg_value_delta,
-		"prefix": get_base_currency_symbol(),
+		**get_base_currency_affixes(),
 	}
 
 
@@ -365,7 +365,7 @@ def get_average_won_deal_value(
 		"tooltip": _("Average deal value of won deals"),
 		"value": current_month_avg_value,
 		"delta": avg_value_delta,
-		"prefix": get_base_currency_symbol(),
+		**get_base_currency_affixes(),
 	}
 
 
@@ -418,7 +418,7 @@ def get_average_deal_value(from_date: str | None = None, to_date: str | None = N
 		"title": _("Avg. deal value"),
 		"tooltip": _("Average deal value of ongoing & won deals"),
 		"value": current_month_avg,
-		"prefix": get_base_currency_symbol(),
+		**get_base_currency_affixes(),
 		"delta": delta,
 		"deltaSuffix": "%",
 	}
@@ -1154,6 +1154,20 @@ def get_base_currency_symbol():
 	"""
 	base_currency = frappe.db.get_single_value("FCRM Settings", "currency") or "USD"
 	return frappe.db.get_value("Currency", base_currency, "symbol") or ""
+
+
+def get_base_currency_affixes() -> dict:
+	"""`prefix`/`suffix` for a money number card, by Frappe's convention: the symbol and a space
+	before the figure, after it when the Currency has `symbol_on_right`, nothing when System
+	Settings hides currency symbols."""
+	base_currency = frappe.db.get_single_value("FCRM Settings", "currency") or "USD"
+	if frappe.get_system_settings("hide_currency_symbol") == "Yes":
+		return {}
+	currency = frappe.db.get_value("Currency", base_currency, ["symbol", "symbol_on_right"], as_dict=True)
+	symbol = (currency.symbol if currency else "") or ""
+	if not symbol:
+		return {}
+	return {"suffix": f" {symbol}"} if currency.symbol_on_right else {"prefix": f"{symbol} "}
 
 
 def get_deal_status_change_counts(

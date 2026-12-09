@@ -112,7 +112,15 @@
           v-else-if="getRow(itemName, titleField).label"
           class="truncate text-base"
         >
-          {{ titleField === 'status' ? statusFilterLabel('CRM Lead Status', getRow(itemName, titleField).label, __) : getRow(itemName, titleField).label }}
+          {{
+            titleField === 'status'
+              ? statusFilterLabel(
+                  'CRM Lead Status',
+                  getRow(itemName, titleField).label,
+                  __,
+                )
+              : getRow(itemName, titleField).label
+          }}
         </div>
         <div v-else class="text-ink-gray-4">{{ __('No Title') }}</div>
       </div>
@@ -189,7 +197,15 @@
           />
         </div>
         <div v-else class="truncate text-base">
-          {{ fieldName === 'status' ? statusFilterLabel('CRM Lead Status', getRow(itemName, fieldName).label, __) : getRow(itemName, fieldName).label }}
+          {{
+            fieldName === 'status'
+              ? statusFilterLabel(
+                  'CRM Lead Status',
+                  getRow(itemName, fieldName).label,
+                  __,
+                )
+              : getRow(itemName, fieldName).label
+          }}
         </div>
       </div>
     </template>
@@ -286,12 +302,9 @@ import { statusesStore } from '@/stores/statuses'
 import { callEnabled } from '@/composables/telephony'
 import { useBroadcast } from '@/composables/useBroadcast'
 import { defaultLeadListFilters } from '@/composables/useConvertedLeads'
-import {
-  formatDate,
-  timeAgo,
-  website,
-  formatTime,
-} from '@/utils'
+import { formatDate, timeAgo, website, formatTime } from '@/utils'
+import { recordTitle } from '@/utils/recordTitle'
+import { fitStatusColumn } from '@/utils/listColumns'
 import { timestampCell } from '@/composables/useTimelinePreferences'
 import { useTelemetry } from '@framework/ui/telemetry'
 import { useCrmOnboarding } from '@/composables/onboarding'
@@ -303,7 +316,7 @@ const { getFormattedPercent, getFormattedFloat, getFormattedCurrency } =
   getMeta('CRM Lead')
 const { makeCall } = globalStore()
 const { getUser } = usersStore()
-const { getLeadStatus } = statusesStore()
+const { getLeadStatus, leadStatuses } = statusesStore()
 const { on } = useBroadcast()
 const { completeStep } = useCrmOnboarding()
 const { capture } = useTelemetry()
@@ -363,7 +376,10 @@ const rows = computed(() => {
 })
 
 const columns = computed(() => {
-  let _columns = leads.value?.data?.columns || []
+  let _columns = fitStatusColumn(
+    leads.value?.data?.columns || [],
+    leadStatuses.data?.map((status) => status.name),
+  )
 
   // Set align right for last column
   if (_columns.length) {
@@ -400,7 +416,11 @@ function getGroupedByRows(listRows, groupByField, columns) {
     }
     if (groupByField.fieldname == 'status') {
       if (option) {
-        groupDetail.displayLabel = statusFilterLabel('CRM Lead Status', option, __)
+        groupDetail.displayLabel = statusFilterLabel(
+          'CRM Lead Status',
+          option,
+          __,
+        )
       }
       groupDetail.icon = () =>
         h(IndicatorIcon, {
@@ -459,7 +479,7 @@ function parseRows(rows, columns = []) {
 
       if (row == 'lead_name') {
         _rows[row] = {
-          label: lead.lead_name,
+          label: recordTitle(lead, 'CRM Lead', 'lead_name'),
           image: lead.image,
           image_label: lead.first_name,
         }

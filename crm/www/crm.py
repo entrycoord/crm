@@ -17,6 +17,7 @@ from crm.utils.boot_extensions import collect_boot_extensions
 from crm.utils.converted_leads import converted_leads_shown
 from crm.utils.head_stylesheets import collect_head_scripts, collect_head_stylesheets
 from crm.utils.record_tabs import collect_record_tabs
+from crm.utils.record_title import get_title_field_chains
 from crm.utils.settings_pages import collect_settings_access, collect_settings_pages
 
 no_cache = 1
@@ -92,6 +93,8 @@ def get_boot():
 			"csrf_token": frappe.sessions.get_csrf_token(),
 			"setup_complete": cint(frappe.get_system_settings("setup_complete")),
 			"sysdefaults": frappe.defaults.get_defaults(),
+			"currency_formats": get_currency_formats(),
+			"record_title_fields": get_title_field_chains(),
 			"demo_data_created": frappe.db.get_default("crm_demo_data_created") == "1",
 			"translated_doctypes": get_translated_doctypes(),
 			"translated_messages": get_crm_translations_for_boot(),
@@ -123,6 +126,23 @@ def get_boot():
 		extensions["record_tabs"] = record_tabs
 	boot["extensions"] = {**(boot.get("extensions") or {}), **extensions}
 	return boot
+
+
+def get_currency_formats():
+	"""Symbol, side and number format of every enabled Currency, as the Desk boot carries them,
+	so the CRM prints money the way Desk does (`Ft 0,00`, not the ISO code `HUF 0,00`)."""
+	return {
+		row.name: {
+			"symbol": row.symbol or "",
+			"symbol_on_right": cint(row.symbol_on_right),
+			"number_format": row.number_format or "",
+		}
+		for row in frappe.get_all(
+			"Currency",
+			filters={"enabled": 1},
+			fields=["name", "symbol", "symbol_on_right", "number_format"],
+		)
+	}
 
 
 def get_crm_translations_for_boot():

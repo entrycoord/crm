@@ -280,6 +280,7 @@ import {
   copyToClipboard,
   validateIsImageFile,
 } from '@/utils'
+import { recordTitle } from '@/utils/recordTitle'
 import { getView } from '@/utils/view'
 import { getSettings } from '@/stores/settings'
 import { globalStore } from '@/stores/global'
@@ -421,10 +422,14 @@ const breadcrumbs = computed(() => {
   return items
 })
 
-const title = computed(() => {
-  let t = doctypeMeta.value?.title_field || 'name'
-  return doc.value?.[t] || props.leadId
-})
+const title = computed(() =>
+  recordTitle(
+    doc.value,
+    'CRM Lead',
+    doctypeMeta.value?.title_field,
+    props.leadId,
+  ),
+)
 
 const statuses = computed(() => {
   let customStatuses = document.statuses?.length

@@ -26,7 +26,8 @@
         <Button
           variant="ghost"
           class="!min-w-0 !shrink text-lg-medium text-nowrap"
-          :label="viewLabel"
+          :label="isMobileView ? undefined : viewLabel"
+          :aria-label="viewLabel"
           :iconRight="open ? 'lucide-chevron-up' : 'lucide-chevron-down'"
         >
           <template #prefix>
@@ -65,6 +66,7 @@
 </template>
 <script setup>
 import Icon from '@/components/Icon.vue'
+import { isMobileView } from '@/composables/settings'
 import { Dropdown } from 'frappe-ui'
 import { computed } from 'vue'
 
@@ -76,7 +78,8 @@ const viewControls = defineModel({ type: Object, default: () => ({}) })
 
 const viewLabel = computed(() => {
   const view = viewControls.value?.currentView
-  return view?.is_standard && ['List', 'Kanban', 'Group By'].includes(view.label)
+  return view?.is_standard &&
+    ['List', 'Kanban', 'Group By'].includes(view.label)
     ? __(view.label)
     : view?.label
 })

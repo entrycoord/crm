@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import unittest
 
 class BootTranslationsTest(unittest.TestCase):
-    def boot(self, override, methods, base, lang="hu", hooks=None, user=None, extensions=None, full=False):
+    def boot(self, override, methods, base, lang="hu", hooks=None, user=None, extensions=None, full=False, currencies=()):
         path = Path(__file__).with_name("crm.py")
         tree = ast.parse(path.read_text(encoding="utf-8"))
         module = ast.Module(body=[n for n in tree.body if isinstance(n, ast.FunctionDef)], type_ignores=[])
@@ -13,7 +13,7 @@ class BootTranslationsTest(unittest.TestCase):
             __version__="test", _dict=dict, local=SimpleNamespace(site="test", lang=lang),
             conf=SimpleNamespace(socketio_port=9000, get=lambda key: None),
             flags=SimpleNamespace(read_only=False), sessions=SimpleNamespace(get_csrf_token=lambda: "token"),
-            defaults=SimpleNamespace(get_defaults=dict),
+            defaults=SimpleNamespace(get_defaults=dict), get_all=lambda *args, **kwargs: list(currencies), get_roles=lambda: [],
             db=SimpleNamespace(get_default=lambda key: None, get_value=lambda *args: None),
             session=SimpleNamespace(user="test"), get_system_settings=lambda key: 1,
             override_whitelisted_method=lambda method: override or method,
@@ -26,7 +26,9 @@ class BootTranslationsTest(unittest.TestCase):
                    is_fc_site=lambda: False, get_system_timezone=lambda: "UTC")
         exec(compile(module, str(path), "exec"), env)
         # the real collector has its own unit tests (crm/tests/test_boot_extensions_unit.py)
-        env.update(get_cloud_settings=dict, get_state_options=dict,
+        env.update(get_cloud_settings=dict, get_state_options=dict, get_default_route=lambda: "/crm", get_title_field_chains=dict,
+                   collect_settings_access=dict, converted_leads_shown=lambda: True,
+                   collect_settings_pages=lambda paths, roles: {}, collect_record_tabs=lambda paths, roles: {},
                    collect_boot_extensions=lambda paths: {k: v for path in paths for k, v in methods[path]().items()})
         boot = env["get_boot"]()
         return boot if full else boot["translated_messages"]
@@ -62,6 +64,15 @@ class BootTranslationsTest(unittest.TestCase):
         ext = lambda: {"report_issue": {"enabled": True, "label": "", "bundle_url": "/assets/x.js"}}
         boot = self.boot(None, {"overlay.ext": ext}, {}, extensions=["overlay.ext"], full=True)
         self.assertEqual(boot["extensions"], {"report_issue": {"enabled": True, "label": "", "bundle_url": "/assets/x.js"}})
+
+    def test_boot_carries_symbol_side_and_format_of_enabled_currencies(self):
+        huf = SimpleNamespace(name="HUF", symbol="Ft", symbol_on_right=0, number_format="#.###,##")
+        eur = SimpleNamespace(name="EUR", symbol=None, symbol_on_right=1, number_format=None)
+        boot = self.boot(None, {}, {}, full=True, currencies=[huf, eur])
+        self.assertEqual(boot["currency_formats"], {
+            "HUF": {"symbol": "Ft", "symbol_on_right": 0, "number_format": "#.###,##"},
+            "EUR": {"symbol": "", "symbol_on_right": 1, "number_format": ""},
+        })
 
     def test_boot_extensions_is_an_empty_dict_without_hooks(self):
         boot = self.boot(None, {}, {}, full=True)

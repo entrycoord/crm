@@ -96,7 +96,15 @@
           v-else-if="getRow(itemName, titleField).label"
           class="truncate text-base"
         >
-          {{ titleField === 'status' ? statusFilterLabel('CRM Deal Status', getRow(itemName, titleField).label, __) : getRow(itemName, titleField).label }}
+          {{
+            titleField === 'status'
+              ? statusFilterLabel(
+                  'CRM Deal Status',
+                  getRow(itemName, titleField).label,
+                  __,
+                )
+              : getRow(itemName, titleField).label
+          }}
         </div>
         <div v-else class="text-ink-gray-4">{{ __('No Title') }}</div>
       </div>
@@ -162,7 +170,15 @@
           />
         </div>
         <div v-else class="truncate text-base">
-          {{ fieldName === 'status' ? statusFilterLabel('CRM Deal Status', getRow(itemName, fieldName).label, __) : getRow(itemName, fieldName).label }}
+          {{
+            fieldName === 'status'
+              ? statusFilterLabel(
+                  'CRM Deal Status',
+                  getRow(itemName, fieldName).label,
+                  __,
+                )
+              : getRow(itemName, fieldName).label
+          }}
         </div>
       </div>
     </template>
@@ -259,12 +275,9 @@ import { usersStore } from '@/stores/users'
 import { organizationsStore } from '@/stores/organizations'
 import { statusesStore } from '@/stores/statuses'
 import { callEnabled } from '@/composables/telephony'
-import {
-  formatDate,
-  timeAgo,
-  website,
-  formatTime,
-} from '@/utils'
+import { formatDate, timeAgo, website, formatTime } from '@/utils'
+import { recordTitle } from '@/utils/recordTitle'
+import { fitStatusColumn } from '@/utils/listColumns'
 import { timestampCell } from '@/composables/useTimelinePreferences'
 import { useTelemetry } from '@framework/ui/telemetry'
 import { useBroadcast } from '@/composables/useBroadcast'
@@ -278,7 +291,7 @@ const { getFormattedPercent, getFormattedFloat, getFormattedCurrency } =
 const { makeCall } = globalStore()
 const { getUser } = usersStore()
 const { getOrganization } = organizationsStore()
-const { getDealStatus } = statusesStore()
+const { getDealStatus, dealStatuses } = statusesStore()
 const { completeStep } = useCrmOnboarding()
 const { capture } = useTelemetry()
 const { showModal } = useDoctypeModal()
@@ -338,7 +351,10 @@ const rows = computed(() => {
 })
 
 const columns = computed(() => {
-  let _columns = deals.value?.data?.columns || []
+  let _columns = fitStatusColumn(
+    deals.value?.data?.columns || [],
+    dealStatuses.data?.map((status) => status.name),
+  )
 
   if (_columns.length) {
     _columns = _columns.map((col, index) => {
@@ -374,7 +390,11 @@ function getGroupedByRows(listRows, groupByField, columns) {
     }
     if (groupByField.fieldname == 'status') {
       if (option) {
-        groupDetail.displayLabel = statusFilterLabel('CRM Deal Status', option, __)
+        groupDetail.displayLabel = statusFilterLabel(
+          'CRM Deal Status',
+          option,
+          __,
+        )
       }
       groupDetail.icon = () =>
         h(IndicatorIcon, {
@@ -433,7 +453,12 @@ function parseRows(rows, columns = []) {
 
       if (row == 'organization') {
         _rows[row] = {
-          label: deal.organization,
+          // a kanban card shows the organization as a field of its own: no title fallback there,
+          // it would repeat the card title
+          label:
+            view_type === 'kanban' && deals.value.data.title_field !== row
+              ? deal.organization
+              : recordTitle(deal, 'CRM Deal', 'organization'),
           logo: getOrganization(deal.organization)?.organization_logo,
         }
       } else if (row === 'website') {
