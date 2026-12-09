@@ -187,8 +187,12 @@
                           class="flex flex-col gap-1.5 text-base text-ink-gray-8"
                         >
                           <div class="flex items-center gap-3 pb-1.5 pl-1 pt-4">
-                            <Email2Icon class="h-4 w-4" />
-                            {{ contact.email }}
+                            <Email2Icon class="h-4 w-4 shrink-0" />
+                            <span
+                              class="min-w-0 truncate"
+                              :title="contact.email"
+                              >{{ contact.email }}</span
+                            >
                             <ContactLabel
                               :contact="contact.name"
                               field="email"
@@ -199,8 +203,12 @@
                             />
                           </div>
                           <div class="flex items-center gap-3 p-1 py-1.5">
-                            <PhoneIcon class="h-4 w-4" />
-                            {{ contact.mobile_no }}
+                            <PhoneIcon class="h-4 w-4 shrink-0" />
+                            <span
+                              class="min-w-0 truncate"
+                              :title="contact.mobile_no"
+                              >{{ contact.mobile_no }}</span
+                            >
                             <ContactLabel
                               :contact="contact.name"
                               field="phone"

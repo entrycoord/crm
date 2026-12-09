@@ -115,8 +115,12 @@
                     v-if="organization.doc.website"
                     class="flex items-center gap-1.5 text-base text-ink-gray-8"
                   >
-                    <WebsiteIcon class="size-4" />
-                    <span>{{ website(organization.doc.website) }}</span>
+                    <WebsiteIcon class="size-4 shrink-0" />
+                    <span
+                      class="min-w-0 truncate"
+                      :title="website(organization.doc.website)"
+                      >{{ website(organization.doc.website) }}</span
+                    >
                   </div>
                   <ErrorMessage :message="__(error)" />
                 </div>

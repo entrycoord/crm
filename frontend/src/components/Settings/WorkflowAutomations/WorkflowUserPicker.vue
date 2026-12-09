@@ -11,7 +11,10 @@
     @update:query="query = $event"
   >
     <template #item-prefix="{ item }">
-      <TokenIcon v-if="isToken(item.value)" class="size-4 text-ink-gray-6" />
+      <TokenIcon
+        v-if="isToken(item.value)"
+        class="size-4 shrink-0 text-ink-gray-6"
+      />
       <UserAvatar v-else :user="item.value" size="sm" />
     </template>
     <template #item-label="{ item }">

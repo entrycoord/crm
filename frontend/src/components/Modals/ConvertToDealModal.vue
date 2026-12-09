@@ -16,7 +16,7 @@
     </template>
     <template #default>
       <div class="mb-4 flex items-center gap-2 text-ink-gray-5">
-        <OrganizationsIcon class="h-4 w-4" />
+        <OrganizationsIcon class="h-4 w-4 shrink-0" />
         <label class="block text-base">{{ __('Organization') }}</label>
       </div>
       <div class="ml-6 text-ink-gray-9">
@@ -42,7 +42,7 @@
       </div>
 
       <div class="mb-4 mt-6 flex items-center gap-2 text-ink-gray-5">
-        <ContactsIcon class="h-4 w-4" />
+        <ContactsIcon class="h-4 w-4 shrink-0" />
         <label class="block text-base">{{ __('Contact') }}</label>
       </div>
       <div class="ml-6 text-ink-gray-9">
@@ -65,7 +65,7 @@
 
       <template v-if="quotationCandidates.length">
         <div class="mb-4 mt-6 flex items-center gap-2 text-ink-gray-5">
-          <FileTextIcon class="h-4 w-4" />
+          <FileTextIcon class="h-4 w-4 shrink-0" />
           <label class="block text-base">{{ __('Accepted Quotation') }}</label>
         </div>
         <div class="ml-6 text-ink-gray-9">

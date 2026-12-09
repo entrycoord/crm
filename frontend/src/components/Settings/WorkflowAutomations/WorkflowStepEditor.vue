@@ -140,7 +140,10 @@
         :aria-expanded="showAdvanced"
         @click="showAdvanced = !showAdvanced"
       >
-        <ChevronIcon class="size-4" :class="{ 'rotate-90': showAdvanced }" />
+        <ChevronIcon
+          class="size-4 shrink-0"
+          :class="{ 'rotate-90': showAdvanced }"
+        />
         {{ __('Advanced') }}
       </button>
       <div v-if="showAdvanced" class="mt-4 space-y-5">

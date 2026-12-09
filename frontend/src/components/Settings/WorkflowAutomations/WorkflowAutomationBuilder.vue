@@ -9,7 +9,7 @@
         <div class="flex min-w-0 items-center gap-2">
           <Breadcrumbs class="automation-breadcrumbs" :items="breadcrumbs">
             <template #prefix>
-              <WorkflowIcon class="mr-1.5 size-4 text-ink-gray-5" />
+              <WorkflowIcon class="mr-1.5 size-4 shrink-0 text-ink-gray-5" />
             </template>
           </Breadcrumbs>
           <span class="text-ink-gray-5 text-sm-semibold" aria-hidden="true"

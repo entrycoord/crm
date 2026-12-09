@@ -58,7 +58,7 @@
                 {{ currentTrigger?.label || __('Choose an event') }}
               </div>
               <template #suffix>
-                <NextIcon class="size-4 text-ink-gray-5" />
+                <NextIcon class="size-4 shrink-0 text-ink-gray-5" />
               </template>
             </ItemListRow>
           </button>
