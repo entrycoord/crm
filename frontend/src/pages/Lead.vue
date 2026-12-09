@@ -8,15 +8,9 @@
       </Breadcrumbs>
     </template>
     <template v-if="!errorTitle" #right-header>
-      <CustomActions
-        v-if="document._actions?.length"
-        :actions="document._actions"
-      />
-      <CustomActions
-        v-if="document.actions?.length"
-        :actions="document.actions"
-      />
+      <CustomActions v-if="headerActions.length" :actions="headerActions" />
       <EnrichFromWebsite
+        :icon-only="!isWideHeader"
         doctype="CRM Lead"
         :docname="leadId"
         :website="doc.website"
@@ -54,10 +48,10 @@
     </template>
   </LayoutHeader>
   <div v-if="doc.name" class="flex h-full overflow-hidden">
-    <Tabs
+    <RecordTabs
       v-model="activeTab"
       :tabs="tabs"
-      class="flex flex-1 overflow-hidden flex-col [&_[role='tab']]:px-1 [&_[role='tab']]:shrink-0 [&_[role='tablist']]:px-5 [&_[role='tablist']::-webkit-scrollbar]:h-0 [&_[role='tablist']]:min-h-[45px] [&_[role='tablist']]:gap-[22px] [&>[role='tabpanel']:not([hidden])]:flex [&>[role='tabpanel']:not([hidden])]:grow [&>[data-slot=tab-list]]:overflow-x-auto [&_[data-slot=tab-indicator]]:translate-y-0 [&>[data-slot=tab-panel]]:min-h-0 [&>[data-slot=tab-panel]]:flex-col [&>[data-slot=tab-panel]]:overflow-auto"
+      class="flex flex-1 flex-col overflow-hidden"
     >
       <template #tab-panel>
         <Activities
@@ -71,7 +65,7 @@
           @afterSave="reloadResources"
         />
       </template>
-    </Tabs>
+    </RecordTabs>
     <Resizer class="flex flex-col justify-between border-l" side="right">
       <div
         class="flex h-[45px] cursor-copy items-center border-b px-5 py-2.5 text-lg-medium text-ink-gray-9"
@@ -273,6 +267,9 @@ import FilesUploader from '@/components/FilesUploader/FilesUploader.vue'
 import SidePanelLayout from '@/components/SidePanelLayout.vue'
 import SLASection from '@/components/SLASection.vue'
 import CustomActions from '@/components/CustomActions.vue'
+import { isWideHeader } from '@/composables/useWideHeader'
+import { recordErrorTexts } from '@/utils/recordError'
+import RecordTabs from '@/components/RecordTabs.vue'
 import ConvertToDealModal from '@/components/Modals/ConvertToDealModal.vue'
 import EnrichFromWebsite from '@/components/EnrichFromWebsite.vue'
 import CopyLeadButton from '@/components/CopyLeadButton.vue'
@@ -301,7 +298,6 @@ import {
   Dropdown,
   Tooltip,
   Avatar,
-  Tabs,
   Breadcrumbs,
   call,
   usePageMeta,
@@ -346,6 +342,12 @@ const {
 const canDelete = computed(() => permissions.data?.permissions?.delete || false)
 
 const doc = computed(() => document.doc || {})
+
+// the actions of the page's scripts, as one list: one "..." menu, one limit of visible buttons
+const headerActions = computed(() => [
+  ...(document._actions || []),
+  ...(document.actions || []),
+])
 const isLeadConversionDisabled = computed(
   () => doc.value.status && getLeadStatus(doc.value.status)?.type === 'Lost',
 )
@@ -361,12 +363,9 @@ onMounted(async () => {
 
 watch(error, (err) => {
   if (err) {
-    errorTitle.value = __(
-      err.exc_type == 'DoesNotExistError'
-        ? __('Document not found')
-        : __('Error occurred'),
-    )
-    errorMessage.value = __(err.messages?.[0] || __('An error occurred'))
+    const texts = recordErrorTexts(err, __)
+    errorTitle.value = texts.title
+    errorMessage.value = texts.message
   } else {
     errorTitle.value = ''
     errorMessage.value = ''

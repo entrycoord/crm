@@ -8,10 +8,20 @@
   >
     <template #default>
       <Dialog.Title class="sr-only">{{ __('Settings') }}</Dialog.Title>
-      <div class="flex h-[calc(100vh_-_8rem)] bg-surface-gray-1">
+      <div
+        class="flex bg-surface-gray-1"
+        :class="
+          isMobileView ? 'h-[calc(100dvh_-_5rem)]' : 'h-[calc(100vh_-_8rem)]'
+        "
+      >
+        <!-- phone: the page list and the open page take turns (list -> page, back button).
+             v-show (inline style), not a `hidden` class: the CSS of an extension page that is loaded
+             later must never be able to show the pane that is switched off -->
         <div
+          v-show="!(isMobileView && mobilePageOpen)"
           ref="sidebarContainer"
-          class="flex flex-col m-1 rounded-l-6 w-56 shrink-0 bg-surface-gray-1 overflow-y-auto"
+          class="flex flex-col m-1 rounded-l-6 shrink-0 bg-surface-gray-1 overflow-y-auto"
+          :class="isMobileView ? 'w-full' : 'w-56'"
         >
           <template v-for="(tab, i) in tabs" :key="tab.label">
             <div v-if="!tab.hideLabel && i != 0" class="mx-1 mb-0.5 mt-[5px]" />
@@ -28,11 +38,12 @@
                 :label="item.label"
                 :data-page="item.key"
                 :active="activeTab?.key == item.key"
+                :title="item.label"
                 class="w-full"
                 :class="
                   activeTab?.key != item.key && 'hover:!bg-surface-gray-3'
                 "
-                @click="activeSettingsPage = item.key"
+                @click="openPage(item.key)"
               >
                 <template #prefix>
                   <Icon :icon="item.icon" class="size-4 text-ink-gray-7" />
@@ -45,9 +56,21 @@
              sideways); e2e/tests/horizontal-scroll.spec.ts fails when a page
              pushes this box wider than it is, i.e. when text is cut silently -->
         <div
+          v-show="!isMobileView || mobilePageOpen"
           data-settings-content
           class="flex flex-col flex-1 min-w-0 overflow-y-auto overflow-x-hidden bg-surface-elevation-2"
         >
+          <div
+            v-if="isMobileView"
+            class="flex shrink-0 items-center border-b px-2 py-1.5"
+          >
+            <Button
+              variant="ghost"
+              iconLeft="lucide-chevron-left"
+              :label="__('Settings')"
+              @click="mobilePageOpen = false"
+            />
+          </div>
           <component :is="activeTab.component" v-if="activeTab" />
         </div>
       </div>
@@ -95,6 +118,7 @@ import LucideFilePenLine from '~icons/lucide/file-pen-line'
 import Icon from '@/components/Icon.vue'
 import { usersStore } from '@/stores/users'
 import {
+  isMobileView,
   showSettings,
   activeSettingsPage,
   disableSettingModalOutsideClick,
@@ -104,7 +128,7 @@ import ExtensionSettingsPage from '@/components/Settings/ExtensionSettingsPage.v
 import { readSettingsPages } from '@/extensions/settingsPages'
 import { addExtensionPages, visibleTabs } from '@/extensions/settingsTabs'
 import { settingsPageAllowed } from '@/extensions/settingsAccess'
-import { Dialog, Avatar, SidebarItem } from 'frappe-ui'
+import { Button, Dialog, Avatar, SidebarItem } from 'frappe-ui'
 import { ref, markRaw, computed, watch, h, nextTick } from 'vue'
 import AssignmentRulePage from './AssignmentRules/AssignmentRulePage.vue'
 import ShieldCheck from '~icons/lucide/shield-check'
@@ -367,8 +391,18 @@ function scrollActiveIntoView() {
   })
 }
 
+// phone layout: true while a page (not the list of pages) is shown
+const mobilePageOpen = ref(false)
+
+function openPage(key) {
+  activeSettingsPage.value = key
+  mobilePageOpen.value = true
+}
+
 watch(activeSettingsPage, (activePage) => {
   setActiveTab(activePage)
   scrollActiveIntoView()
+  // a page asked for from outside (onboarding, a link) opens at once; closing the dialog resets it
+  mobilePageOpen.value = Boolean(activePage)
 })
 </script>

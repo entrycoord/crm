@@ -317,6 +317,9 @@ def record_tabs():
 * `roles` only decides who **sees** the tab; the bundle's API must check read / write permission on the
   record itself.
 * Source rules (1.3) apply: icons on captioned buttons, host components, no sideways scroll.
+* **Tab bar overflow.** The tab bar (`components/RecordTabs.vue`) never cuts a tab off: tabs that do not fit the width go
+  to a "…" menu (icon + label); the selected tab always stays in the bar. Any number of extension tabs is fine; put the
+  most important ones early (`after`). Pure logic: `utils/tabOverflow.js`, tests `tests/unit/tabOverflow.test.js`.
 * A tab that fails to load shows an error card with "Try again" inside the tab; the record page and the
   other tabs keep working. Tests: `tests/unit/extensionRecordTabs.test.js`, `crm/tests/test_record_tabs_unit.py`,
   `crm/tests/test_settings_pages_boot.py` (`TestRecordTabsBoot`).
@@ -398,3 +401,15 @@ def scripts():
         return []
     return ["/assets/my_app/js/loader.js?v=1"]
 ```
+
+---
+
+## 7. Record header actions of a Form Script (`actions`)
+
+A CRM Form Script (or the page customisation) adds buttons to the Lead / Deal header with `this.actions.push({ label, icon, onClick,
+... })`. The header keeps at most three of them as buttons and moves the rest into a "…" menu (icon + label), on the phone
+all of them. Optional keys for the app that adds actions: `priority` (number, lower = stays visible first, default 0),
+`secondary: true` (= priority 100, goes to the menu first), `tooltip`, `theme`, `variant`, `badge`. Below 1600 px the buttons are
+icon only; a status-bearing one keeps its compact state as text next to the icon: `badge` (string, up to 8 characters), else the first short
+`(…)` part of its label (`Check (0/1) → Next` shows `0/1`). Full contract:
+`.pi/feats/form-scripting/ui-actions-contract.md` section 2. An action never has to know the width of the screen.

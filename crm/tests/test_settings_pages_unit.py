@@ -207,6 +207,13 @@ class SettingsAccessTest(unittest.TestCase):
 			module, _ = load({}, writable=(doctype,))
 			self.assertTrue(module.collect_settings_access()["Statuses"], doctype)
 
+	def test_the_defaults_page_follows_the_write_right_of_system_settings(self):
+		# the page edits System Settings: a settings manager without that right must not get a blank page
+		module, _ = load({}, writable=("FCRM Settings",))
+		self.assertFalse(module.collect_settings_access()["Defaults"])
+		module, _ = load({}, writable=("System Settings",))
+		self.assertTrue(module.collect_settings_access()["Defaults"])
+
 	def test_each_page_with_its_own_doctype_follows_it(self):
 		for key, doctypes in load({})[0].BUILT_IN_PAGE_DOCTYPES.items():
 			module, _ = load({}, writable=doctypes[:1])

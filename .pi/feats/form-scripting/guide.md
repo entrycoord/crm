@@ -644,10 +644,11 @@ class CRMLead {
 }
 ```
 
-Every header button shows an icon (the `icon` you give, else one chosen from the label, else a generic one). Below 1600 px
-wide the buttons show the icon only, with the label as tooltip; add `secondary: true` to move an action into the "..." menu
-there. `theme: 'red'` (also `blue`, `green`) and `variant` (`solid`, `outline`, `ghost`) colour a button, e.g. a warning badge.
-See [ui-actions-contract.md](./ui-actions-contract.md).
+Every header button shows an icon (the `icon` you give, else one chosen from the label, else a generic one). At most three
+action buttons stay in the header (icon + label from 1600 px wide, icon + tooltip below); the rest is in the "..." menu.
+`priority` (number, lower first, default 0) decides which actions stay visible; `secondary: true` sends an action to the end
+of the order (the menu). `theme: 'red'` (also `blue`, `green`) and `variant` (`solid`, `outline`, `ghost`) colour a button,
+e.g. a warning badge. See [ui-actions-contract.md](./ui-actions-contract.md).
 
 ---
 

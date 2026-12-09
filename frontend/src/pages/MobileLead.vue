@@ -38,41 +38,42 @@
   </LayoutHeader>
   <div
     v-if="doc.name"
-    class="flex h-12 items-center justify-between gap-2 border-b px-3 py-2.5"
+    class="flex min-h-12 flex-wrap items-center justify-between gap-2 border-b px-3 py-2.5"
   >
+    <!-- flex-wrap: on a narrow phone the long conversion button moves to its own line instead of being pushed against (or past) the screen edge -->
     <AssignTo v-model="assignees.data" doctype="CRM Lead" :docname="leadId" />
     <div class="flex items-center gap-2">
-      <CustomActions
-        v-if="document._actions?.length"
-        :actions="document._actions"
-      />
-      <CustomActions
-        v-if="document.actions?.length"
-        :actions="document.actions"
+      <CustomActions v-if="headerActions.length" :actions="headerActions" />
+      <EnrichFromWebsite
+        icon-only
+        doctype="CRM Lead"
+        :docname="leadId"
+        :website="doc.website"
+        @done="onEnriched"
       />
       <CopyLeadButton :lead="leadId" />
-      <Tooltip
-        :disabled="!isLeadConversionDisabled"
-        :text="__('Cannot convert a lost lead to deal')"
-      >
-        <div class="inline-flex">
-          <Button
-            iconLeft="lucide-arrow-right-left"
-            :label="__('Convert')"
-            variant="solid"
-            :disabled="isLeadConversionDisabled"
-            @click="showConvertToDealModal = true"
-          />
-        </div>
-      </Tooltip>
     </div>
+    <Tooltip
+      :disabled="!isLeadConversionDisabled"
+      :text="__('Cannot convert a lost lead to deal')"
+    >
+      <div class="ml-auto inline-flex">
+        <Button
+          iconLeft="lucide-arrow-right-left"
+          :label="__('Convert to Deal')"
+          variant="solid"
+          :disabled="isLeadConversionDisabled"
+          @click="showConvertToDealModal = true"
+        />
+      </div>
+    </Tooltip>
   </div>
   <div v-if="doc.name" class="flex h-full overflow-hidden">
-    <Tabs
+    <RecordTabs
       v-model="activeTab"
-      as="div"
       :tabs="tabs"
-      class="flex flex-1 overflow-auto flex-col [&_[role='tab']]:px-1 [&_[role='tab']]:shrink-0 [&_[role='tablist']]:px-3 [&_[role='tablist']]:min-h-[45px] [&_[role='tablist']]:gap-[22px] [&>[role='tabpanel']:not([hidden])]:flex [&>[role='tabpanel']:not([hidden])]:grow [&>[data-slot=tab-list]]:overflow-x-auto [&_[data-slot=tab-indicator]]:translate-y-0 [&>[data-slot=tab-panel]]:min-h-0 [&>[data-slot=tab-panel]]:flex-col [&>[data-slot=tab-panel]]:overflow-auto"
+      class="flex flex-1 flex-col overflow-auto"
+      :compact="true"
     >
       <template #tab-panel="{ tab }">
         <div v-if="tab.name == 'Details'">
@@ -106,7 +107,7 @@
           @afterSave="reloadAssignees"
         />
       </template>
-    </Tabs>
+    </RecordTabs>
   </div>
   <ErrorPage
     v-else-if="errorTitle"
@@ -155,6 +156,9 @@ import AssignTo from '@/components/AssignTo.vue'
 import SidePanelLayout from '@/components/SidePanelLayout.vue'
 import SLASection from '@/components/SLASection.vue'
 import CustomActions from '@/components/CustomActions.vue'
+import EnrichFromWebsite from '@/components/EnrichFromWebsite.vue'
+import { recordErrorTexts } from '@/utils/recordError'
+import RecordTabs from '@/components/RecordTabs.vue'
 import { setupCustomizations } from '@/utils'
 import { getView } from '@/utils/view'
 import { getSettings } from '@/stores/settings'
@@ -172,7 +176,6 @@ import {
   createResource,
   Dropdown,
   Tooltip,
-  Tabs,
   Breadcrumbs,
   call,
   usePageMeta,
@@ -209,6 +212,12 @@ const {
 } = useDocument('CRM Lead', props.leadId)
 
 const doc = computed(() => document.doc || {})
+
+// the actions of the page's scripts, as one list: one "..." menu, one limit of visible buttons
+const headerActions = computed(() => [
+  ...(document._actions || []),
+  ...(document.actions || []),
+])
 const isLeadConversionDisabled = computed(
   () => doc.value.status && getLeadStatus(doc.value.status)?.type === 'Lost',
 )
@@ -222,12 +231,9 @@ onMounted(async () => {
 
 watch(error, (err) => {
   if (err) {
-    errorTitle.value = __(
-      err.exc_type == 'DoesNotExistError'
-        ? __('Document Not Found')
-        : __('Error Occurred'),
-    )
-    errorMessage.value = __(err.messages?.[0] || 'An Error Occurred')
+    const texts = recordErrorTexts(err, __)
+    errorTitle.value = texts.title
+    errorMessage.value = texts.message
   } else {
     errorTitle.value = ''
     errorMessage.value = ''
@@ -450,6 +456,11 @@ function beforeStatusChange(data) {
     })
   }
 }
+function onEnriched() {
+  document.reload?.()
+  sections.reload?.()
+}
+
 function reloadAssignees(data) {
   if (Object.hasOwn(data ?? {}, 'lead_owner')) {
     assignees.reload()

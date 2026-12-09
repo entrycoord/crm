@@ -34,7 +34,7 @@ export class LeadPage {
 		await expect(
 			dialog.getByRole('heading', { name: 'Convert to Deal' }),
 		).toBeVisible()
-		await dialog.getByRole('button', { name: 'Convert', exact: true }).click()
+		await dialog.getByRole('button', { name: 'Convert to Deal', exact: true }).click()
 		// A successful conversion closes the modal; the created deal is then
 		// asserted via the API (see convert.spec).
 		await expect(

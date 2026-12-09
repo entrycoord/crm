@@ -42,22 +42,22 @@
   >
     <AssignTo v-model="assignees.data" doctype="CRM Deal" :docname="dealId" />
     <div class="flex items-center gap-2">
-      <CustomActions
-        v-if="document._actions?.length"
-        :actions="document._actions"
-      />
-      <CustomActions
-        v-if="document.actions?.length"
-        :actions="document.actions"
+      <CustomActions v-if="headerActions.length" :actions="headerActions" />
+      <EnrichFromWebsite
+        icon-only
+        doctype="CRM Deal"
+        :docname="dealId"
+        :website="doc.website"
+        @done="onEnriched"
       />
     </div>
   </div>
   <div v-if="doc.name" class="flex h-full overflow-hidden">
-    <Tabs
+    <RecordTabs
       v-model="activeTab"
-      as="div"
       :tabs="tabs"
-      class="flex flex-1 overflow-auto flex-col [&_[role='tab']]:px-1 [&_[role='tab']]:shrink-0 [&_[role='tablist']]:px-3 [&_[role='tablist']]:min-h-[45px] [&_[role='tablist']]:gap-[22px] [&>[role='tabpanel']:not([hidden])]:flex [&>[role='tabpanel']:not([hidden])]:grow [&>[data-slot=tab-list]]:overflow-x-auto [&_[data-slot=tab-indicator]]:translate-y-0 [&>[data-slot=tab-panel]]:min-h-0 [&>[data-slot=tab-panel]]:flex-col [&>[data-slot=tab-panel]]:overflow-auto"
+      class="flex flex-1 flex-col overflow-auto"
+      :compact="true"
     >
       <template #tab-panel="{ tab }">
         <div v-if="tab.name == 'Details'">
@@ -240,7 +240,7 @@
           @afterSave="reloadAssignees"
         />
       </template>
-    </Tabs>
+    </RecordTabs>
   </div>
   <ErrorPage
     v-else-if="errorTitle"
@@ -316,6 +316,9 @@ import Link from '@/components/Controls/Link.vue'
 import SidePanelLayout from '@/components/SidePanelLayout.vue'
 import SLASection from '@/components/SLASection.vue'
 import CustomActions from '@/components/CustomActions.vue'
+import EnrichFromWebsite from '@/components/EnrichFromWebsite.vue'
+import { recordErrorTexts } from '@/utils/recordError'
+import RecordTabs from '@/components/RecordTabs.vue'
 import { setupCustomizations } from '@/utils'
 import { getView } from '@/utils/view'
 import { getSettings } from '@/stores/settings'
@@ -334,7 +337,6 @@ import {
   createResource,
   Dropdown,
   Avatar,
-  Tabs,
   Breadcrumbs,
   call,
   usePageMeta,
@@ -370,6 +372,12 @@ const {
 
 const doc = computed(() => document.doc || {})
 
+// the actions of the page's scripts, as one list: one "..." menu, one limit of visible buttons
+const headerActions = computed(() => [
+  ...(document._actions || []),
+  ...(document.actions || []),
+])
+
 const { markVisited } = useVisitedRecords('CRM Deal')
 
 onMounted(async () => {
@@ -379,12 +387,9 @@ onMounted(async () => {
 
 watch(error, (err) => {
   if (err) {
-    errorTitle.value = __(
-      err.exc_type == 'DoesNotExistError'
-        ? __('Document not found')
-        : __('Error occurred'),
-    )
-    errorMessage.value = __(err.messages?.[0] || 'An error occurred')
+    const texts = recordErrorTexts(err, __)
+    errorTitle.value = texts.title
+    errorMessage.value = texts.message
   } else {
     errorTitle.value = ''
     errorMessage.value = ''
@@ -716,6 +721,11 @@ function beforeStatusChange(data) {
       onSuccess: () => reloadAssignees(data),
     })
   }
+}
+
+function onEnriched() {
+  document.reload?.()
+  sections.reload?.()
 }
 
 function reloadAssignees(data) {

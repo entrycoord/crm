@@ -3,6 +3,7 @@
     v-if="canCopyLead"
     icon="lucide-copy"
     :tooltip="__('Copy lead')"
+    :aria-label="__('Copy lead')"
     :loading="busy"
     @click="copy"
   />

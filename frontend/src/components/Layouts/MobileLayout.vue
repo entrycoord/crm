@@ -5,12 +5,15 @@
       <MobileAppHeader />
       <slot />
     </div>
+    <!-- the Settings dialog: the desktop layout mounts it in its sidebar, which the phone layout does not use -->
+    <Settings />
     <GlobalModals />
   </div>
 </template>
 <script setup>
 import MobileSidebar from '@/components/Mobile/MobileSidebar.vue'
 import MobileAppHeader from '@/components/Mobile/MobileAppHeader.vue'
+import Settings from '@/components/Settings/Settings.vue'
 import GlobalModals from '@/components/Modals/GlobalModals.vue'
 import { availabilityStore } from '@/stores/availability'
 

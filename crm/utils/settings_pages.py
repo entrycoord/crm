@@ -35,6 +35,8 @@ BUILT_IN_PAGE_DOCTYPES = {
 	"Enrichment": ("CRM Enrichment Settings",),
 	"ERPNext": ("ERPNext CRM Settings",),
 	"Lead Syncing": ("Lead Sync Source",),
+	# the page edits System Settings (currency, number and date formats): who may not write that does not see it
+	"Defaults": ("System Settings",),
 	# the agent's own number: every telephony agent may write his own record
 	"Telephony": ("CRM Telephony Agent",),
 }

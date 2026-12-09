@@ -128,17 +128,28 @@ The buttons a Form Script adds to the page header (`actions: [...]` of a form cl
 | Key | Meaning |
 |---|---|
 | `label`, `icon`, `onClick(close)` | as before; `icon` falls back to the table icon of the label, then to a generic icon |
-| `tooltip` | help text; default is the label |
+| `tooltip` | help text; default is the label. Icon-only button: shown as `<label>: <tooltip>` |
+| `badge` | compact state (string or number, up to 8 characters) kept visible as text next to the icon when the button is icon only. Default: the first short `(…)` part of the label (`Check (0/1) → Next` gives `0/1`, `Check incomplete (3)` gives `3`); none if the label has none |
 | `theme` | `'gray'` (default) \| `'blue'` \| `'green'` \| `'red'`: colours the button, e.g. `theme: 'red'` for a warning badge such as "Check incomplete (2)". Anything else keeps the default look. In the "…" menu only `'red'` is kept (red text) |
 | `variant` | `'subtle'` (default) \| `'solid'` \| `'outline'` \| `'ghost'`; anything else keeps the default |
-| `secondary` | `true`: when the header is narrow the action moves to the "…" menu |
+| `secondary` | `true`: the action goes after every other one in the order below, so it lands in the "…" menu as soon as there are more actions than header slots |
+| `priority` | number, lower = more important; default `0` (`secondary: true` counts as `100`). Actions are ordered by `priority`, equal ones keep the script's order |
 | `group`, `buttonLabel`, `items`/`options` | as before; the dropdown button of a group takes `buttonIcon` (default `lucide-list`) |
 
-Responsive rule (window width, `WIDE_HEADER_MIN_WIDTH` = 1600 px):
+Responsive rule (`utils/customActions.js`, one place for the whole header):
 
-- wide (≥ 1600): icon + label for every action;
-- narrower: icon only with a tooltip; `secondary` actions are listed in the "…" menu (label + icon there);
-- mobile view: every action is in the "…" menu (as before).
+- **At most `MAX_VISIBLE_HEADER_ACTIONS` (3) action buttons stay in the header, at every width.** They are the first ones
+  by `priority`; all others are entries of the "…" menu (icon + label, the same order). So a record header never grows
+  with the number of scripts, the record name keeps its room, and nothing is cut off.
+- Label rule: window width ≥ `WIDE_HEADER_MIN_WIDTH` (1600 px) = icon + label for **every** header button (script actions and
+  the built-in Enrich button); narrower = icon + tooltip for all of them; a button with a `badge` keeps that short state text next to the icon (the full label is its tooltip and accessible name).
+- mobile view: every action is in the "…" menu; the built-in Enrich button is an icon button in the same row.
+- The actions of `document._actions` (page customisation) and `document.actions` (form class `this.actions`) are one list
+  on the Lead and Deal pages (desktop and mobile): one "…" menu, one limit.
+- A script that needs its action visible sets a low `priority` (e.g. `-1`); one that is only occasionally useful sets
+  `secondary: true`.
+- `this.getMeta(doctype)` of a form class resolves only when the meta is loaded (it used to return `undefined` when the
+  page had not loaded it yet, e.g. on the phone pages, so scripts silently skipped their actions).
 
 ```js
 actions: [
@@ -146,7 +157,7 @@ actions: [
 ]
 ```
 
-Pure functions (unit tested): `utils/customActions.js` (`planHeaderActions`, `planGroupButton`).
+Pure functions (unit tested): `utils/customActions.js` (`planHeaderActions`, `planGroupButton`), `utils/tabOverflow.js` (`planTabOverflow`).
 
 ## 3. `Checklist` field type
 

@@ -51,7 +51,7 @@ import AppsIcon from '@/components/Icons/AppsIcon.vue'
 import { sessionStore } from '@/stores/session'
 import { usersStore } from '@/stores/users'
 import { getSettings } from '@/stores/settings'
-import { showSettings, isMobileView } from '@/composables/settings'
+import { showSettings } from '@/composables/settings'
 import { showAboutModal } from '@/composables/modals'
 import LucideLayoutGrid from '~icons/lucide/layout-grid'
 import { spriteIcon } from '@/utils/spriteIcon'
@@ -145,7 +145,6 @@ function getStandardItem(item) {
         icon: item.icon,
         label: __(item.label),
         onClick: () => (showSettings.value = true),
-        condition: () => !isMobileView.value,
       }
     case 'about':
       return {

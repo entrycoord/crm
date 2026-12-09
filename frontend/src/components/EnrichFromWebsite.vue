@@ -11,16 +11,24 @@
        tabindex lets keyboard users focus it and see the tooltip too. -->
   <Tooltip v-if="!hasWebsite" :text="__('Add website to auto enrich')">
     <div class="inline-flex" tabindex="0">
-      <Button :label="__('Enrich')" iconLeft="lucide-zap" disabled />
+      <Button
+        :label="iconOnly ? undefined : __('Enrich')"
+        :aria-label="__('Enrich')"
+        :icon="iconOnly ? 'lucide-zap' : undefined"
+        :iconLeft="iconOnly ? undefined : 'lucide-zap'"
+        disabled
+      />
     </div>
   </Tooltip>
   <!-- No `loading` prop: it restyles the button. The prefix slot swaps in the
        same Spinner instead. -->
   <Button
     v-else
-    :label="label"
+    :label="iconOnly ? undefined : label"
+    :aria-label="label"
     :tooltip="tooltip"
-    iconLeft="lucide-zap"
+    :icon="iconOnly ? 'lucide-zap' : undefined"
+    :iconLeft="iconOnly ? undefined : 'lucide-zap'"
     :aria-disabled="running || undefined"
     :disabled="undoing"
     class="relative isolate overflow-hidden"
@@ -66,6 +74,8 @@ const props = defineProps({
   doctype: { type: String, required: true },
   docname: { type: String, required: true },
   website: { type: String, default: '' },
+  // icon + tooltip only (a narrow header and the phone layout use it, like the other header buttons)
+  iconOnly: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['done'])

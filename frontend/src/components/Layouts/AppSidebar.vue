@@ -168,8 +168,12 @@
 
   <template v-if="!mobile">
     <Settings />
+    <!-- nothing to show once the setup steps are done, with no help articles and no help link: no empty panel -->
     <HelpModal
-      v-if="showHelpModal"
+      v-if="
+        showHelpModal &&
+        (!isOnboardingStepsCompleted || articles.length || hasHelp)
+      "
       v-model="showHelpModal"
       v-model:articles="articles"
       :logo="CRMLogo"

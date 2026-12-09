@@ -5,8 +5,10 @@ import { renderFieldLayoutDialog } from '@/utils/renderFieldLayoutDialog'
 import { scriptToast } from '@/utils/scriptToast'
 import { call, createListResource, toast } from 'frappe-ui'
 import { reactive } from 'vue'
+import { until } from '@vueuse/core'
 import router from '@/router'
 
+const META_WAIT_MS = 15000
 const doctypeScripts = reactive({})
 const fileScriptModules = import.meta.glob('../doctypes/*/*.js')
 const fileScriptCache = {}
@@ -200,10 +202,16 @@ export function getScript(doctype, view = 'Form') {
       }
     }
 
+    // Resolves with the meta once it is loaded. `getMeta(doctype)` only starts the request and returns at
+    // once, so a script that asked right after the page opened (a phone page loads the side panel later)
+    // used to get `undefined` and silently skipped what it wanted to add. Gives up after META_WAIT_MS.
     instance.getMeta = async (doctype) => {
       if (!meta[doctype]) {
-        await getMeta(doctype)
-        return meta[doctype]
+        getMeta(doctype)
+        await until(() => meta[doctype]).toBeTruthy({
+          timeout: META_WAIT_MS,
+          throwOnTimeout: false,
+        })
       }
       return meta[doctype]
     }

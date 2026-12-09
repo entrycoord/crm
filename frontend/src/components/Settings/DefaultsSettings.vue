@@ -15,7 +15,7 @@
       </div>
       <div class="flex item-center space-x-2 w-3/12 justify-end">
         <Button
-          v-if="isDirty"
+          v-if="settings.doc && isDirty"
           iconLeft="lucide-check"
           :label="__('Update')"
           variant="solid"
@@ -25,7 +25,21 @@
       </div>
     </div>
 
-    <div class="flex-1 flex flex-col overflow-y-auto">
+    <!-- a user who may not read System Settings (no page entry for him either) gets a note, never a blank page -->
+    <div
+      v-if="!settings.doc"
+      class="flex flex-1 flex-col items-center justify-center gap-2 px-2 text-center text-ink-gray-6"
+    >
+      <LucideLock class="size-6" />
+      <p class="text-p-base">
+        {{
+          settings.loading
+            ? __('Loading...')
+            : __('You do not have permission to change the system defaults.')
+        }}
+      </p>
+    </div>
+    <div v-else class="flex-1 flex flex-col overflow-y-auto">
       <div class="flex items-center justify-between gap-4 py-3 px-2">
         <div class="flex flex-col min-w-0">
           <div
@@ -167,6 +181,7 @@ import Link from '@/components/Controls/Link.vue'
 import { getMeta } from '@/stores/meta'
 import { Select, Button, toast, createDocumentResource } from 'frappe-ui'
 import { computed } from 'vue'
+import LucideLock from '~icons/lucide/lock'
 
 const { getFields } = getMeta('System Settings')
 

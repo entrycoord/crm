@@ -66,7 +66,7 @@
           icon="lucide-maximize"
           variant="ghost"
           :aria-label="__('Fit entire flow')"
-          @click="refitFlow"
+          @click="fitEntireFlow"
         />
         <Button
           v-if="canDelete"
@@ -185,7 +185,7 @@
                     </template>
                   </Tooltip>
                   <div
-                    class="flex h-[22px] shrink-0 items-center justify-between gap-2 border-t border-outline-gray-2 px-2 text-[10px] leading-3"
+                    class="flex h-[22px] shrink-0 items-center justify-between gap-2 border-t border-outline-gray-2 px-2 text-[11px] leading-3"
                   >
                     <div
                       class="min-w-0 flex-1 truncate font-mono text-ink-gray-5"
@@ -322,6 +322,7 @@ import WaitingIcon from '~icons/lucide/clock'
 import WorkflowComboboxIcon from './WorkflowComboboxIcon.vue'
 import WorkflowComboboxOption from './WorkflowComboboxOption.vue'
 import { Badge, Button, Combobox, Spinner, Tooltip } from 'frappe-ui'
+import { planInitialViewport } from '@/utils/flowViewport'
 import { useDebounceFn, useResizeObserver } from '@vueuse/core'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 
@@ -365,8 +366,10 @@ const RUN_COLORS = {
 const flowId = useId()
 const flowRoot = ref(null)
 const EDGE_PADDING = 48
-// Below this a card's text stops being readable, so a wide flow scrolls instead of shrinking.
-const MIN_ZOOM = 0.6
+// Card text is 11-13 px at 100 % (10-12 px at 90 %). A flow opens at no less than READABLE_ZOOM (a long one is panned, not shrunk to
+// dots); the user can zoom out further (zoom buttons, wheel, "fit entire flow") down to MIN_ZOOM.
+const READABLE_ZOOM = 0.9
+const MIN_ZOOM = 0.3
 const isBlankFlow = computed(
   () => props.nodes.length === 1 && props.nodes[0]?.data?.empty,
 )
@@ -374,11 +377,12 @@ const isBlankFlow = computed(
 // Fit as tight as the flow allows: a short flow can pass 100%, a long one caps there.
 const fitViewOptions = computed(() => ({
   padding: 0.08,
-  minZoom: MIN_ZOOM,
+  minZoom: READABLE_ZOOM,
   maxZoom: isBlankFlow.value ? 1.1 : props.nodes.length <= 3 ? 1.25 : 1,
   duration: 200,
 }))
-const { fitView, setViewport, viewport, zoomIn, zoomOut } = useVueFlow(flowId)
+const { fitView, getNodes, setViewport, viewport, zoomIn, zoomOut } =
+  useVueFlow(flowId)
 
 // Positions a user dragged a node to, so the computed layout stops overriding them.
 const moved = ref({})
@@ -432,6 +436,15 @@ async function refitFlow(animateLeft = false) {
   await keepAddControlsVisible()
 }
 
+/** The "fit entire flow" button: the whole flow in view, down to MIN_ZOOM (an overview, not a readable size). */
+function fitEntireFlow() {
+  return fitView({
+    ...fitViewOptions.value,
+    minZoom: MIN_ZOOM,
+    duration: fitViewOptions.value.duration,
+  })
+}
+
 function animateFlowLeft() {
   return alignFlowLeft(viewport.value.zoom, fitViewOptions.value.duration)
 }
@@ -444,9 +457,33 @@ function nextFrame() {
 function alignFlowLeft(zoom = viewport.value.zoom, duration = 0) {
   const leftmost = Math.min(...flowNodes.value.map((node) => node.position.x))
   return setViewport(
-    { ...viewport.value, zoom, x: EDGE_PADDING - leftmost * zoom },
+    {
+      ...viewport.value,
+      zoom,
+      x: EDGE_PADDING - leftmost * zoom,
+      y: initialViewportY(zoom) ?? viewport.value.y,
+    },
     { duration },
   )
+}
+
+/** The first view starts at the beginning of the flow (see planInitialViewport). */
+function initialViewportY(zoom) {
+  const root = flowRoot.value?.$el || flowRoot.value
+  const pane = root?.getBoundingClientRect()
+  const measured = getNodes.value.filter((node) => node.dimensions?.height)
+  if (!pane?.height || !measured.length) return undefined
+  return planInitialViewport(
+    measured.map((node) => ({
+      x: node.computedPosition.x,
+      y: node.computedPosition.y,
+      width: node.dimensions.width,
+      height: node.dimensions.height,
+    })),
+    { width: pane.width, height: pane.height },
+    zoom,
+    EDGE_PADDING,
+  ).y
 }
 
 /** fitView only measures node bounds, so the add controls hanging off the last
@@ -626,7 +663,7 @@ function addBlock(data, branch, value) {
 
 .workflow-flow .vue-flow__edge-text {
   fill: var(--ink-gray-6);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
 }
 </style>

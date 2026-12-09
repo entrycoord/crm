@@ -3,15 +3,22 @@
     <Button
       v-for="entry in plan.buttons"
       :key="entry.label + entry.icon"
-      :label="entry.iconOnly ? undefined : entry.label"
-      :icon="entry.iconOnly ? spriteIcon(entry.icon) : undefined"
-      :iconLeft="entry.iconOnly ? undefined : spriteIcon(entry.icon)"
+      :icon="
+        entry.iconOnly && !entry.badge ? spriteIcon(entry.icon) : undefined
+      "
+      :iconLeft="
+        entry.iconOnly && !entry.badge ? undefined : spriteIcon(entry.icon)
+      "
       :tooltip="entry.tooltip"
       :theme="entry.theme"
       :variant="entry.variant"
       :aria-label="entry.iconOnly ? entry.label : undefined"
       @click="entry.action.onClick(close)"
-    />
+    >
+      <!-- the text is a slot (not `label`): the Button would take `label` as the aria-label, but an icon-only button
+           with a compact state (badge) needs the full label as its accessible name -->
+      {{ entry.iconOnly ? entry.badge : entry.label }}
+    </Button>
   </template>
   <Dropdown v-if="groupedActions.length" :options="groupedActions" align="end">
     <Button

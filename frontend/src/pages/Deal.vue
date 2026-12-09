@@ -8,15 +8,9 @@
       </Breadcrumbs>
     </template>
     <template v-if="!errorTitle" #right-header>
-      <CustomActions
-        v-if="document._actions?.length"
-        :actions="document._actions"
-      />
-      <CustomActions
-        v-if="document.actions?.length"
-        :actions="document.actions"
-      />
+      <CustomActions v-if="headerActions.length" :actions="headerActions" />
       <EnrichFromWebsite
+        :icon-only="!isWideHeader"
         doctype="CRM Deal"
         :docname="dealId"
         :website="doc.website"
@@ -39,12 +33,10 @@
     </template>
   </LayoutHeader>
   <div v-if="doc.name" class="flex h-full overflow-hidden">
-    <Tabs
-      ref="dealTabsRef"
+    <RecordTabs
       v-model="activeTab"
-      as="div"
       :tabs="tabs"
-      class="flex flex-1 overflow-hidden flex-col [&_[role='tab']]:px-1 [&_[role='tab']]:shrink-0 [&_[role='tablist']]:px-5 [&_[role='tablist']::-webkit-scrollbar]:h-0 [&_[role='tablist']]:min-h-[45px] [&_[role='tablist']]:gap-[22px] [&>[role='tabpanel']:not([hidden])]:flex [&>[role='tabpanel']:not([hidden])]:grow [&>[data-slot=tab-list]]:overflow-x-auto [&_[data-slot=tab-indicator]]:translate-y-0 [&>[data-slot=tab-panel]]:min-h-0 [&>[data-slot=tab-panel]]:flex-col [&>[data-slot=tab-panel]]:overflow-auto"
+      class="flex flex-1 flex-col overflow-hidden"
     >
       <template #tab-panel>
         <Activities
@@ -58,7 +50,7 @@
           @afterSave="reloadResources"
         />
       </template>
-    </Tabs>
+    </RecordTabs>
     <Resizer side="right" class="flex flex-col justify-between border-l">
       <div
         class="flex h-[45px] cursor-copy items-center border-b px-5 py-2.5 text-lg-medium text-ink-gray-9"
@@ -394,6 +386,9 @@ import Section from '@/components/CollapsibleSection.vue'
 import SidePanelLayout from '@/components/SidePanelLayout.vue'
 import SLASection from '@/components/SLASection.vue'
 import CustomActions from '@/components/CustomActions.vue'
+import { isWideHeader } from '@/composables/useWideHeader'
+import { recordErrorTexts } from '@/utils/recordError'
+import RecordTabs from '@/components/RecordTabs.vue'
 import EnrichFromWebsite from '@/components/EnrichFromWebsite.vue'
 import { openWebsite, setupCustomizations, copyToClipboard } from '@/utils'
 import { getView } from '@/utils/view'
@@ -414,7 +409,6 @@ import {
   Dropdown,
   Tooltip,
   Avatar,
-  Tabs,
   Breadcrumbs,
   call,
   usePageMeta,
@@ -465,16 +459,19 @@ const canDelete = computed(() => permissions.data?.permissions?.delete || false)
 
 const doc = computed(() => document.doc || {})
 
+// the actions of the page's scripts, as one list: one "..." menu, one limit of visible buttons
+const headerActions = computed(() => [
+  ...(document._actions || []),
+  ...(document.actions || []),
+])
+
 useUnsavedChangesWarning(() => document.isDirty)
 
 watch(error, (err) => {
   if (err) {
-    errorTitle.value = __(
-      err.exc_type == 'DoesNotExistError'
-        ? __('Document Not Found')
-        : __('Error Occurred'),
-    )
-    errorMessage.value = __(err.messages?.[0] || __('An Error Occurred'))
+    const texts = recordErrorTexts(err, __)
+    errorTitle.value = texts.title
+    errorMessage.value = texts.message
   } else {
     errorTitle.value = ''
     errorMessage.value = ''
@@ -829,19 +826,6 @@ const tabs = computed(() => {
 })
 
 const { activeTab, changeTabTo } = useActiveTabManager(tabs, 'lastDealTab')
-
-// keep the active tab visible — later tabs (e.g. Quotations) otherwise stay
-// scrolled out of view behind the right panel
-const dealTabsRef = ref(null)
-function scrollActiveTabIntoView() {
-  nextTick(() => {
-    dealTabsRef.value?.$el
-      ?.querySelector('[role="tab"][aria-selected="true"]')
-      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  })
-}
-watch(activeTab, scrollActiveTabIntoView)
-onMounted(scrollActiveTabIntoView)
 
 const sections = createResource({
   url: 'crm.fcrm.doctype.crm_fields_layout.crm_fields_layout.get_sidepanel_sections',

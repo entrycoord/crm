@@ -990,6 +990,12 @@ const quickFilterOptions = computed(() => {
   return options
 })
 
+// A saved filter value is not always a string (a number, a list): the quick filter shows it as text, never throws
+function quickFilterText(value) {
+  if (value === null || value === undefined) return ''
+  return String(value).replace(/%/g, '')
+}
+
 const quickFilterList = computed(() => {
   let filters = quickFilters.data || []
   let params = getListParams()
@@ -1003,15 +1009,15 @@ const quickFilterList = computed(() => {
           (['Check', 'Select', 'Link', 'Date', 'Datetime'].includes(
             filter.fieldtype,
           ) &&
-            value[0]?.toLowerCase() == 'like') ||
-          value[0]?.toLowerCase() != 'like'
+            String(value[0]).toLowerCase() == 'like') ||
+          String(value[0]).toLowerCase() != 'like'
         )
           return
-        filter['value'] = value[1]?.replace(/%/g, '')
+        filter['value'] = quickFilterText(value[1])
       } else if (typeof value == 'boolean') {
         filter['value'] = value
       } else {
-        filter['value'] = value?.replace(/%/g, '')
+        filter['value'] = quickFilterText(value)
       }
     }
   })

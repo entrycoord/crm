@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  MAX_VISIBLE_HEADER_ACTIONS,
   WIDE_HEADER_MIN_WIDTH,
+  actionBadge,
   planGroupButton,
   planHeaderActions,
 } from '@/utils/customActions'
@@ -15,18 +17,49 @@ describe('planHeaderActions', () => {
     act('Save'),
   ]
 
-  it('wide: every action is a button with icon and label, no menu', () => {
+  it('wide: icon + label buttons, a secondary action waits behind the others', () => {
     const { buttons, menu } = planHeaderActions(actions, { wide: true })
-    expect(labels(buttons)).toEqual(['Quotation', 'Stop follow-up', 'Save'])
+    expect(labels(buttons)).toEqual(['Quotation', 'Save', 'Stop follow-up'])
     expect(buttons.every((b) => b.iconOnly === false)).toBe(true)
     expect(menu).toEqual([])
   })
 
-  it('narrow: icon-only buttons with tooltip, secondary actions in the menu', () => {
-    const { buttons, menu } = planHeaderActions(actions, { wide: false })
-    expect(labels(buttons)).toEqual(['Quotation', 'Save'])
+  it('narrow: icon-only buttons with tooltip', () => {
+    const { buttons } = planHeaderActions(actions, { wide: false })
     expect(buttons.every((b) => b.iconOnly && b.tooltip === b.label)).toBe(true)
-    expect(labels(menu)).toEqual(['Stop follow-up'])
+  })
+
+  it('at most MAX_VISIBLE_HEADER_ACTIONS buttons, at any width; the rest is the menu, secondary ones last', () => {
+    const many = [
+      act('A'),
+      act('Stop follow-up', { secondary: true }),
+      act('B'),
+      act('C'),
+      act('D'),
+    ]
+    for (const wide of [true, false]) {
+      const { buttons, menu } = planHeaderActions(many, { wide })
+      expect(buttons).toHaveLength(MAX_VISIBLE_HEADER_ACTIONS)
+      expect(labels(buttons)).toEqual(['A', 'B', 'C'])
+      expect(labels(menu)).toEqual(['D', 'Stop follow-up'])
+      expect(menu.every((entry) => entry.icon)).toBe(true)
+    }
+  })
+
+  it('priority orders the actions: lower first, equal keeps the script order; secondary counts as 100', () => {
+    const { buttons, menu } = planHeaderActions(
+      [
+        act('Late', { priority: 50 }),
+        act('Plain 1'),
+        act('Second', { secondary: true }),
+        act('Plain 2'),
+        act('First', { priority: -1 }),
+        act('Explicit secondary', { secondary: true, priority: 10 }),
+      ],
+      { wide: true },
+    )
+    expect(labels(buttons)).toEqual(['First', 'Plain 1', 'Plain 2'])
+    expect(labels(menu)).toEqual(['Explicit secondary', 'Late', 'Second'])
   })
 
   it('mobile: everything goes to the menu', () => {
@@ -57,7 +90,35 @@ describe('planHeaderActions', () => {
         wide: false,
       },
     )
+    expect(buttons[0].tooltip).toBe('A: Longer help')
+  })
+
+  it('wide: an explicit tooltip stays as it is, no badge text is shown by the component', () => {
+    const { buttons } = planHeaderActions(
+      [act('A', { tooltip: 'Longer help' })],
+      { wide: true },
+    )
     expect(buttons[0].tooltip).toBe('Longer help')
+    expect(buttons[0].iconOnly).toBe(false)
+  })
+
+  it('the compact state stays visible: own badge, else the short (...) part of the label', () => {
+    const { buttons } = planHeaderActions(
+      [
+        act('Status Check (0/1) → Move on'),
+        act('Check incomplete (3)'),
+        act('Quotation'),
+        act('Long (not a short state)'),
+        act('Own', { badge: '2/5' }),
+      ],
+      { wide: false },
+    )
+    expect(buttons.map((b) => b.badge)).toEqual(['0/1', '3', undefined])
+    expect(
+      actionBadge(act('Long (not a short state)'), 'Long (not a short state)'),
+    ).toBeUndefined()
+    expect(actionBadge(act('Own', { badge: '2/5' }), 'Own')).toBe('2/5')
+    expect(actionBadge(act('Own', { badge: 7 }), 'Own')).toBe('7')
   })
 
   it('theme and variant colour the button; unknown values are dropped, the default look stays', () => {
@@ -78,7 +139,7 @@ describe('planHeaderActions', () => {
 
   it('theme and variant also reach the menu entries', () => {
     const { menu } = planHeaderActions(
-      [act('Warn', { theme: 'red', secondary: true })],
+      [act('A'), act('B'), act('C'), act('Warn', { theme: 'red' })],
       { wide: false },
     )
     expect(menu[0].theme).toBe('red')

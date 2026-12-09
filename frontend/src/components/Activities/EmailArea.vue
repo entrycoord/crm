@@ -5,9 +5,12 @@
     <div
       class="-mb-0.5 flex items-center justify-between gap-2 truncate text-ink-gray-9"
     >
-      <div class="flex items-center gap-2 truncate">
-        <span>{{ activity.data.sender_full_name }}</span>
-        <span class="sm:flex hidden text-sm text-ink-gray-5">
+      <div class="flex min-w-0 items-center gap-2">
+        <!-- a long sender name ends in an ellipsis instead of being cut hard (phone) -->
+        <span class="min-w-0 truncate">{{
+          activity.data.sender_full_name
+        }}</span>
+        <span class="hidden min-w-0 truncate text-sm text-ink-gray-5 sm:block">
           {{ '<' + activity.data.sender + '>' }}
         </span>
         <Badge

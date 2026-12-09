@@ -99,7 +99,7 @@
       <div class="flex justify-end">
         <Button
           iconLeft="lucide-arrow-right-left"
-          :label="__('Convert')"
+          :label="__('Convert to Deal')"
           variant="solid"
           @click="convertToDeal"
         />

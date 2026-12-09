@@ -64,9 +64,10 @@ describe('card size and layout agree', () => {
     expect(FLOW_SOURCE).toContain(`relative w-[${CARD_WIDTH}px] shrink-0`)
   })
 
-  it('keeps the zoom floor readable: 0.6, for fit and for the user', () => {
-    expect(FLOW_SOURCE).toContain('const MIN_ZOOM = 0.6')
-    expect(FLOW_SOURCE).toContain('minZoom: MIN_ZOOM')
+  it('opens at a readable zoom (0.9) and lets the user zoom out further (0.3)', () => {
+    expect(FLOW_SOURCE).toContain('const READABLE_ZOOM = 0.9')
+    expect(FLOW_SOURCE).toContain('minZoom: READABLE_ZOOM')
+    expect(FLOW_SOURCE).toContain('const MIN_ZOOM = 0.3')
     expect(FLOW_SOURCE).toContain(':min-zoom="MIN_ZOOM"')
   })
 })

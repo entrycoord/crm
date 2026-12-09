@@ -127,7 +127,8 @@
         :class="[
           'prose-sm max-w-none [&_p.reply-to-content]:hidden',
           editable && 'mx-4 overflow-y-auto border-t py-3',
-          editable && !height && 'max-h-[35vh]',
+          // at least a few lines to write in, even when the signature preview and the toolbars take room
+          editable && !height && 'min-h-32 max-h-[35vh]',
         ]"
         :style="editable && height ? { height: `${height}px` } : null"
       />
@@ -158,7 +159,7 @@
           <!-- sanitized by the server -->
           <div
             v-if="signature.html"
-            class="prose-sm max-h-32 max-w-none overflow-y-auto text-ink-gray-6"
+            class="prose-sm max-h-20 max-w-none overflow-y-auto text-ink-gray-6"
             v-html="signature.html"
           />
         </div>
