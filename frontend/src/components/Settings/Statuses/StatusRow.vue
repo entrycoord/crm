@@ -1,6 +1,6 @@
 <template>
   <div
-    class="status-row flex min-w-0 items-center gap-2 rounded-5 border border-outline-gray-2 bg-surface-base px-2 py-1.5"
+    class="status-row flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 rounded-5 border border-outline-gray-2 bg-surface-base px-2 py-1.5"
     :data-status="status.name"
   >
     <span
@@ -20,7 +20,7 @@
       @update:model-value="(color) => emit('update', { color })"
     />
 
-    <div class="flex min-w-0 flex-1 items-center gap-2">
+    <div class="flex min-w-0 flex-1 basis-28 items-center gap-2">
       <span
         v-truncate-tip
         class="min-w-0 truncate text-base font-medium text-ink-gray-8"
@@ -88,7 +88,7 @@
       </template>
     </Badge>
 
-    <div v-if="editable" class="flex shrink-0 items-center">
+    <div v-if="editable" class="ml-auto flex shrink-0 items-center">
       <Button
         v-if="can.write"
         variant="ghost"

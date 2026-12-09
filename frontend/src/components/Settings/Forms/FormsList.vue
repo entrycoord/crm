@@ -1,31 +1,27 @@
 <template>
-  <div class="flex h-full flex-col gap-6 p-6 text-ink-gray-8">
+  <div class="flex h-full flex-col gap-6 p-4 md:p-6 text-ink-gray-8">
     <!-- Header -->
-    <div class="flex justify-between px-2 pt-2">
-      <div class="flex flex-col gap-1 w-9/12">
-        <div class="flex gap-2 items-center">
-          <h2 class="flex text-2xl-semibold leading-none h-5">
-            {{ __('Forms') }}
-          </h2>
-          <DocsLink />
-        </div>
-        <p class="text-p-base text-ink-gray-6">
-          {{
-            __(
-              'Capture leads and deals from public forms you embed on your website.',
-            )
-          }}
-        </p>
-      </div>
-      <div class="flex item-center space-x-2 w-3/12 justify-end">
+    <SettingsPageHeader
+      :title="__('Forms')"
+      :description="
+        __(
+          'Capture leads and deals from public forms you embed on your website.',
+        )
+      "
+      class="px-2 pt-2"
+    >
+      <template #title-suffix>
+        <DocsLink />
+      </template>
+      <template #actions>
         <Button
           :label="__('New')"
           icon-left="lucide-plus"
           variant="solid"
           @click="openCreate"
         />
-      </div>
-    </div>
+      </template>
+    </SettingsPageHeader>
 
     <!-- List -->
     <div class="flex h-full flex-col overflow-y-auto">
@@ -42,7 +38,7 @@
         :icon="h(LucideTextCursorInput)"
       />
       <div v-else class="w-full">
-        <div class="flex items-center p-2 text-sm text-ink-gray-5">
+        <div class="hidden items-center p-2 text-sm text-ink-gray-5 md:flex">
           <div class="w-6/12">{{ __('Form') }}</div>
           <div class="w-3/12">{{ __('Maps to') }}</div>
           <div class="w-3/12">{{ __('Status') }}</div>
@@ -53,7 +49,7 @@
             class="flex w-full items-center rounded-4 px-2 py-3 hover:bg-surface-gray-2"
           >
             <div
-              class="w-6/12 min-w-0 cursor-pointer"
+              class="min-w-0 flex-1 cursor-pointer md:w-6/12 md:flex-none"
               @click="$emit('open', form.name)"
             >
               <div class="truncate text-base-medium text-ink-gray-7">
@@ -62,14 +58,19 @@
               <div class="mt-0.5 truncate text-p-base text-ink-gray-5">
                 /crm-form/{{ form.route }}
               </div>
+              <div class="mt-0.5 truncate text-p-sm text-ink-gray-6 md:hidden">
+                {{ docLabel(form.document_type) }}
+              </div>
             </div>
             <div
-              class="w-3/12 cursor-pointer text-base text-ink-gray-7"
+              class="hidden cursor-pointer text-base text-ink-gray-7 md:block md:w-3/12"
               @click="$emit('open', form.name)"
             >
               {{ docLabel(form.document_type) }}
             </div>
-            <div class="flex w-3/12 items-center justify-between">
+            <div
+              class="flex shrink-0 items-center gap-2 md:w-3/12 md:justify-between md:gap-0"
+            >
               <Badge
                 :theme="form.published ? 'green' : 'gray'"
                 variant="outline"
@@ -140,6 +141,7 @@
 </template>
 
 <script setup>
+import SettingsPageHeader from '@/components/Settings/SettingsPageHeader.vue'
 import DocsLink from '@/components/Settings/DocsLink.vue'
 import EmptyState from '@/components/ListViews/EmptyState.vue'
 import {

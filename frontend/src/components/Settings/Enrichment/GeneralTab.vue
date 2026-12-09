@@ -1,7 +1,9 @@
 <template>
   <div class="flex-1 flex flex-col">
-    <div class="flex gap-4 items-center justify-between py-3">
-      <div class="flex flex-col min-w-0">
+    <div
+      class="flex items-center justify-between py-3 flex-wrap gap-x-4 gap-y-2"
+    >
+      <div class="flex flex-col min-w-0 flex-1 basis-48">
         <div v-truncate-tip class="text-p-base-medium text-ink-gray-7 truncate">
           {{ __('Enable enrichment') }}
         </div>
@@ -59,8 +61,10 @@
         </div>
       </div>
 
-      <div class="flex gap-4 items-center justify-between py-3">
-        <div class="flex flex-col min-w-0">
+      <div
+        class="flex items-center justify-between py-3 flex-wrap gap-x-4 gap-y-2"
+      >
+        <div class="flex flex-col min-w-0 flex-1 basis-48">
           <div
             v-truncate-tip
             class="text-p-base-medium text-ink-gray-7 truncate"

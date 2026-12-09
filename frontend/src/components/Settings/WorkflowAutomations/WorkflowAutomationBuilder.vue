@@ -32,10 +32,13 @@
               />
             </div>
           </div>
-          <span class="-ml-1.5 select-none text-ink-red-5" aria-hidden="true"
-            >*</span
-          >
-          <span class="sr-only">{{ __('(required)') }}</span>
+          <!-- The red star only marks the empty required title; next to a filled one it read as "unsaved". -->
+          <template v-if="!doc.title">
+            <span class="-ml-1.5 select-none text-ink-red-5" aria-hidden="true"
+              >*</span
+            >
+            <span class="sr-only">{{ __('(required)') }}</span>
+          </template>
         </div>
         <div class="flex items-center gap-2">
           <Badge

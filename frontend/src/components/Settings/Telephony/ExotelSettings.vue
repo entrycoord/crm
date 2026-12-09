@@ -1,13 +1,13 @@
 <template>
   <SettingsLayoutBase>
     <template #title>
-      <div class="flex gap-1 items-center">
+      <div class="flex min-w-0 flex-1 items-center gap-1">
         <Button
           variant="ghost"
           icon-left="lucide-chevron-left"
           :label="__('Exotel Settings')"
           size="md"
-          class="cursor-pointer -ml-4 hover:bg-transparent focus:bg-transparent focus:outline-none focus:ring-0 focus:ring-offset-0 focus-visible:none active:bg-transparent active:outline-none active:ring-0 active:ring-offset-0 active:text-ink-gray-5 text-2xl-semibold hover:opacity-70 !pr-0 !max-w-96 !justify-start"
+          class="cursor-pointer -ml-4 hover:bg-transparent focus:bg-transparent focus:outline-none focus:ring-0 focus:ring-offset-0 focus-visible:none active:bg-transparent active:outline-none active:ring-0 active:ring-offset-0 active:text-ink-gray-5 text-2xl-semibold hover:opacity-70 !pr-0 !max-w-full sm:!max-w-96 !justify-start"
           @click="emit('updateStep', 'telephony-settings')"
         />
         <Badge
@@ -87,8 +87,10 @@
             />
           </div>
           <div class="h-px border-t border-outline-elevation-2" />
-          <div class="flex items-center justify-between">
-            <div class="flex flex-col min-w-0">
+          <div
+            class="flex items-center justify-between flex-wrap gap-x-4 gap-y-2"
+          >
+            <div class="flex flex-col min-w-0 flex-1 basis-48">
               <div
                 v-truncate-tip
                 class="text-p-base-medium text-ink-gray-7 truncate"

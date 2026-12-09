@@ -1,20 +1,15 @@
 <template>
   <div class="flex flex-col h-full">
     <!-- header -->
-    <div class="flex justify-between text-ink-gray-8">
-      <div class="flex flex-col gap-1 w-9/12">
-        <h2 class="flex gap-2 text-2xl-semibold leading-none h-5">
-          {{ __('Email Accounts') }}
-        </h2>
-        <p class="text-p-base text-ink-gray-6">
-          {{
-            __(
-              'Connect email accounts to send and receive emails from CRM. Set one as the default for incoming and outgoing emails.',
-            )
-          }}
-        </p>
-      </div>
-      <div class="flex item-center space-x-2 w-3/12 justify-end">
+    <SettingsPageHeader
+      :title="__('Email Accounts')"
+      :description="
+        __(
+          'Connect email accounts to send and receive emails from CRM. Set one as the default for incoming and outgoing emails.',
+        )
+      "
+    >
+      <template #actions>
         <Button
           :label="__('Add Account')"
           theme="gray"
@@ -22,8 +17,8 @@
           icon-left="lucide-plus"
           @click="emit('update:step', 'email-add')"
         />
-      </div>
-    </div>
+      </template>
+    </SettingsPageHeader>
 
     <!-- list accounts -->
     <div
@@ -55,6 +50,7 @@
 </template>
 
 <script setup>
+import SettingsPageHeader from '@/components/Settings/SettingsPageHeader.vue'
 import Email2Icon from '@/components/Icons/Email2Icon.vue'
 import EmptyState from '../ListViews/EmptyState.vue'
 import EmailAccountCard from './EmailAccountCard.vue'

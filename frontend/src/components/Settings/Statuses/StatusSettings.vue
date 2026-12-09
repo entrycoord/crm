@@ -33,7 +33,12 @@
     </template>
 
     <template #header-bottom>
-      <TabButtons v-model="active" :options="tabOptions" class="self-start" />
+      <TabButtons
+        v-model="active"
+        :options="tabOptions"
+        :fluid="isPhone"
+        class="self-start max-w-full"
+      />
     </template>
 
     <template #content>
@@ -163,6 +168,7 @@ import {
   startingStatusProblem,
 } from '@/utils/statusSettings'
 import { Button, LoadingIndicator, TabButtons, toast } from 'frappe-ui'
+import { useMediaQuery } from '@vueuse/core'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Draggable from 'vuedraggable'
 
@@ -170,9 +176,12 @@ const TABS = [
   { value: 'CRM Lead Status', iconLeft: 'lucide-user-search' },
   { value: 'CRM Deal Status', iconLeft: 'lucide-handshake' },
 ]
+// the two tabs share the phone width instead of the second one running off the page
+const isPhone = useMediaQuery('(max-width: 767px)')
+// the full labels do not fit two tabs side by side on a phone; there the document names are enough
 const tabOptions = computed(() => [
-  { ...TABS[0], label: __('Lead statuses') },
-  { ...TABS[1], label: __('Deal statuses') },
+  { ...TABS[0], label: isPhone.value ? __('Leads') : __('Lead statuses') },
+  { ...TABS[1], label: isPhone.value ? __('Deals') : __('Deal statuses') },
 ])
 
 const isTouch = isTouchScreenDevice()

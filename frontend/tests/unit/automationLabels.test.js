@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import fs from 'node:fs'
+import fs, { readFileSync } from 'node:fs'
 import path from 'node:path'
 
 const dir = path.resolve(
@@ -33,8 +33,13 @@ describe('automation editor shows human labels', () => {
   })
 
   it('keeps room for the "Enabled" header and the status badge', () => {
-    const source = read('WorkflowAutomationPage.vue')
-    const columns = source.slice(source.indexOf('const listColumns'))
+    const columns = readFileSync(
+      path.resolve(
+        import.meta.dirname,
+        '../../src/utils/automationListColumns.js',
+      ),
+      'utf8',
+    )
     expect(columns).toMatch(
       /minmax\(104px, 1\.3fr\)[\s\S]*minmax\(104px, 1fr\)/,
     )

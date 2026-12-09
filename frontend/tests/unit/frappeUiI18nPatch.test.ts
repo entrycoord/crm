@@ -30,7 +30,9 @@ const FRAMEWORK_SRC = path.resolve(
 const resolveFile = (file: string) =>
   file.startsWith('framework/')
     ? path.join(FRAMEWORK_SRC, file.slice('framework/'.length))
-    : path.join(SRC, file)
+    : file.startsWith('reka-ui/')
+      ? path.join(SRC, '../..', file)
+      : path.join(SRC, file)
 const read = (file: string) => fs.readFileSync(resolveFile(file), 'utf8')
 
 afterEach(() => {
@@ -106,6 +108,39 @@ describe('patch table against the installed frappe-ui', () => {
       WEEKDAYS: expect.stringMatching(/^setup-/),
       months: expect.stringMatching(/^setup-/),
     })
+  })
+})
+
+describe('dialog initial focus', () => {
+  const patched = () =>
+    applyPatch(
+      'components/Dialog/Dialog.vue',
+      read('components/Dialog/Dialog.vue'),
+    )!.code
+
+  it('no longer lets the header close button take the focus (its tooltip popped open)', () => {
+    const code = patched()
+    const handler = code.slice(code.indexOf('function handleOpenAutoFocus'))
+
+    expect(handler).toContain('event.preventDefault()')
+    expect(handler).toContain('(pointer: coarse)')
+    expect(handler).toContain('.focus({ preventScroll: true })')
+    // a text field first, never a checkbox / radio / button
+    expect(handler).toContain('input:not([type=hidden], [type=checkbox]')
+  })
+
+  it('keeps the caller-owned [autofocus] branch', () => {
+    expect(patched()).toContain("container?.querySelector('[autofocus]')")
+  })
+})
+
+describe('combobox button label', () => {
+  it('reka-ui "Show popup" goes through the dictionary', () => {
+    const file = 'reka-ui/dist/Combobox/ComboboxTrigger.js'
+    const code = applyPatch(file, read(file))!.code
+
+    expect(code).toContain("globalThis.__('Show popup')")
+    expect(frappeUiSourcePath('/x/node_modules/reka-ui/dist/Combobox/ComboboxTrigger.js')).toBe(file)
   })
 })
 

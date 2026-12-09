@@ -1,7 +1,9 @@
 <template>
   <div class="h-px border-t mx-2 border-outline-gray-modals" />
-  <div class="flex gap-4 items-center justify-between py-3 px-2">
-    <div class="flex flex-col min-w-0">
+  <div
+    class="flex items-center justify-between py-3 px-2 flex-wrap gap-x-4 gap-y-2"
+  >
+    <div class="flex flex-col min-w-0 flex-1 basis-48">
       <div v-truncate-tip class="text-p-base-medium text-ink-gray-7 truncate">
         {{ __('Allow copying a lead') }}
       </div>

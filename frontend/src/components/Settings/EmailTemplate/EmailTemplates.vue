@@ -1,28 +1,24 @@
 <template>
-  <div class="flex h-full flex-col gap-6 p-6 text-ink-gray-8">
+  <div class="flex h-full flex-col gap-6 p-4 md:p-6 text-ink-gray-8">
     <!-- Header -->
-    <div class="flex justify-between px-2 pt-2">
-      <div class="flex flex-col gap-1 w-9/12">
-        <h2 class="flex gap-2 text-2xl-semibold leading-none h-5">
-          {{ __('Email Templates') }}
-        </h2>
-        <p class="text-p-base text-ink-gray-6">
-          {{
-            __(
-              'Add, edit, and manage email templates for various CRM communications.',
-            )
-          }}
-        </p>
-      </div>
-      <div class="flex item-center space-x-2 w-3/12 justify-end">
+    <SettingsPageHeader
+      :title="__('Email Templates')"
+      :description="
+        __(
+          'Add, edit, and manage email templates for various CRM communications.',
+        )
+      "
+      class="px-2 pt-2"
+    >
+      <template #actions>
         <Button
           :label="__('New')"
           icon-left="lucide-plus"
           variant="solid"
           @click="emit('updateStep', 'new-template')"
         />
-      </div>
-    </div>
+      </template>
+    </SettingsPageHeader>
 
     <!-- loading state -->
     <div
@@ -52,13 +48,13 @@
     >
       <div
         v-if="templates.data?.length > 10"
-        class="flex items-center justify-between mb-4 px-2 pt-0.5"
+        class="mb-4 flex flex-col gap-2 px-2 pt-0.5 md:flex-row md:items-center md:justify-between"
       >
         <TextInput
           ref="searchRef"
           v-model="search"
           :placeholder="__('Search Template')"
-          class="w-1/3"
+          class="w-full md:w-1/3"
           :debounce="300"
         >
           <template #prefix>
@@ -78,7 +74,9 @@
           ]"
         />
       </div>
-      <div class="flex items-center py-2 px-4 text-sm text-ink-gray-5">
+      <div
+        class="hidden items-center py-2 px-4 text-sm text-ink-gray-5 md:flex"
+      >
         <div class="w-4/6">{{ __('Template Name') }}</div>
         <div class="w-1/6">{{ __('For') }}</div>
         <div class="w-1/6">{{ __('Enabled') }}</div>
@@ -90,7 +88,9 @@
             class="flex items-center justify-between p-3 cursor-pointer hover:bg-surface-sidebar rounded-4"
             @click="() => emit('updateStep', 'edit-template', { ...template })"
           >
-            <div class="flex flex-col w-4/6 pr-5 min-w-0">
+            <div
+              class="flex min-w-0 flex-1 flex-col pr-3 md:w-4/6 md:flex-none md:pr-5"
+            >
               <div
                 v-truncate-tip
                 class="text-p-base-medium text-ink-gray-7 truncate"
@@ -100,11 +100,16 @@
               <div v-truncate-tip class="text-p-sm text-ink-gray-5 truncate">
                 {{ template.subject }}
               </div>
+              <div class="truncate text-p-sm text-ink-gray-6 md:hidden">
+                {{ referenceDoctypeLabel(template.reference_doctype) }}
+              </div>
             </div>
-            <div class="text-base text-ink-gray-6 w-1/6">
+            <div class="hidden text-base text-ink-gray-6 md:block md:w-1/6">
               {{ referenceDoctypeLabel(template.reference_doctype) }}
             </div>
-            <div class="flex items-center justify-between w-1/6">
+            <div
+              class="flex shrink-0 items-center gap-2 md:w-1/6 md:justify-between md:gap-0"
+            >
               <Switch
                 v-model="template.enabled"
                 size="sm"
@@ -152,6 +157,7 @@
   </div>
 </template>
 <script setup>
+import SettingsPageHeader from '@/components/Settings/SettingsPageHeader.vue'
 import EmailTemplateIcon from '@/components/Icons/EmailTemplateIcon.vue'
 import EmptyState from '../../ListViews/EmptyState.vue'
 import { useBroadcast } from '@/composables/useBroadcast'

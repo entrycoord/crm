@@ -4,24 +4,26 @@
     class="flex flex-col justify-between gap-2 sm:px-5 px-3 py-4"
   >
     <div class="flex flex-col gap-2">
-      <div class="flex items-center justify-between gap-2">
-        <FadedScrollableDiv
-          class="flex flex-1 items-center overflow-x-auto -ml-1 h-9"
-          orientation="horizontal"
+      <!-- The filters get the whole width of their own row: beside the buttons the strip was ~170px and
+           showed one cut-off field; here the next field peeks in, which says it scrolls. -->
+      <FadedScrollableDiv
+        v-if="quickFilterList.length"
+        class="quick-filters flex w-full snap-x snap-proximity items-center overflow-x-auto -ml-1 h-9"
+        orientation="horizontal"
+      >
+        <div
+          v-for="filter in quickFilterList"
+          :key="filter.fieldname"
+          class="m-1 w-36 shrink-0 snap-start"
         >
-          <div
-            v-for="filter in quickFilterList"
-            :key="filter.fieldname"
-            class="m-1 min-w-36"
-          >
-            <QuickFilterField
-              :filter="filter"
-              :doctype="doctype"
-              @applyQuickFilter="(f, v) => applyQuickFilter(f, v)"
-            />
-          </div>
-        </FadedScrollableDiv>
-        <div class="-ml-2 h-[70%] border-l" />
+          <QuickFilterField
+            :filter="filter"
+            :doctype="doctype"
+            @applyQuickFilter="(f, v) => applyQuickFilter(f, v)"
+          />
+        </div>
+      </FadedScrollableDiv>
+      <div class="flex items-center justify-end gap-2">
         <div class="flex shrink-0 gap-2">
           <Button
             v-if="filterChip"
@@ -160,14 +162,12 @@
     </div>
   </div>
   <div v-else class="flex items-center justify-between gap-2 px-5 py-4">
-    <FadedScrollableDiv
-      class="flex flex-1 items-center overflow-x-auto -ml-1 h-9"
-      orientation="horizontal"
-    >
+    <!-- Wraps instead of scrolling: a scrolling strip hid its last fields behind the buttons. -->
+    <div class="quick-filters flex min-h-9 flex-1 flex-wrap items-center -ml-1">
       <div
         v-for="filter in quickFilterList"
         :key="filter.fieldname"
-        class="m-1 min-w-36"
+        class="m-1 min-w-36 max-w-60 flex-1 basis-40"
       >
         <QuickFilterField
           :filter="filter"
@@ -175,7 +175,7 @@
           @applyQuickFilter="(f, v) => applyQuickFilter(f, v)"
         />
       </div>
-    </FadedScrollableDiv>
+    </div>
     <div class="-ml-2 h-[70%] border-l" />
     <div class="flex items-center gap-2">
       <div
@@ -1831,3 +1831,12 @@ watch([() => route, () => route.params.viewType], (value, old_value) => {
   reload()
 })
 </script>
+
+<style>
+/* A quick filter shows its field name as placeholder; one too long for the field ends in an ellipsis. */
+.quick-filters input,
+.quick-filters input::placeholder,
+.quick-filters select {
+  text-overflow: ellipsis;
+}
+</style>

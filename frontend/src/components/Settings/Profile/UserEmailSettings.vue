@@ -1,13 +1,13 @@
 <template>
   <SettingsLayoutBase v-if="user.doc">
     <template #title>
-      <div class="flex gap-1 items-center">
+      <div class="flex min-w-0 flex-1 items-center gap-1">
         <Button
           variant="ghost"
           icon-left="lucide-chevron-left"
           :label="__('Email Settings')"
           size="md"
-          class="cursor-pointer -ml-4 hover:bg-transparent focus:bg-transparent focus:outline-none focus:ring-0 focus:ring-offset-0 focus-visible:none active:bg-transparent active:outline-none active:ring-0 active:ring-offset-0 active:text-ink-gray-5 text-2xl-semibold hover:opacity-70 !pr-0 !max-w-96 !justify-start"
+          class="cursor-pointer -ml-4 hover:bg-transparent focus:bg-transparent focus:outline-none focus:ring-0 focus:ring-offset-0 focus-visible:none active:bg-transparent active:outline-none active:ring-0 active:ring-offset-0 active:text-ink-gray-5 text-2xl-semibold hover:opacity-70 !pr-0 !max-w-full sm:!max-w-96 !justify-start"
           @click="emit('updateStep', 'profile-settings')"
         />
         <Badge

@@ -1,20 +1,16 @@
 <template>
-  <div class="flex h-full flex-col gap-6 p-6 text-ink-gray-8">
+  <div class="flex h-full flex-col gap-6 p-4 md:p-6 text-ink-gray-8">
     <!-- Header -->
-    <div class="flex justify-between px-2 pt-2">
-      <div class="flex flex-col gap-1 w-9/12">
-        <h2 class="flex gap-2 text-2xl-semibold leading-none h-5">
-          {{ __('Users') }}
-        </h2>
-        <p class="text-p-base text-ink-gray-6">
-          {{
-            __(
-              'Add or invite users and choose their role to control what they can see and do.',
-            )
-          }}
-        </p>
-      </div>
-      <div class="flex item-center space-x-2 w-3/12 justify-end">
+    <SettingsPageHeader
+      :title="__('Users')"
+      :description="
+        __(
+          'Add or invite users and choose their role to control what they can see and do.',
+        )
+      "
+      class="px-2 pt-2"
+    >
+      <template #actions>
         <Dropdown
           :options="[
             {
@@ -33,8 +29,8 @@
           }"
           align="end"
         />
-      </div>
-    </div>
+      </template>
+    </SettingsPageHeader>
 
     <!-- loading state -->
     <div v-if="users.loading" class="flex mt-28 justify-between w-full h-full">
@@ -90,8 +86,10 @@
       </div>
       <ul class="divide-y divide-outline-elevation-2 overflow-y-auto px-2">
         <template v-for="user in usersList" :key="user.name">
-          <li class="flex items-center justify-between py-2">
-            <div class="flex items-center">
+          <li
+            class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2"
+          >
+            <div class="flex min-w-0 items-center">
               <div class="relative shrink-0">
                 <Avatar
                   :image="user.user_image"
@@ -104,16 +102,20 @@
                   <AvailabilityDot :user="user.name" class="!size-2.5" />
                 </div>
               </div>
-              <div class="flex flex-col ml-3">
-                <div class="flex items-center text-p-base text-ink-gray-8">
+              <div class="ml-3 flex min-w-0 flex-col">
+                <div
+                  class="flex items-center truncate text-p-base text-ink-gray-8"
+                >
                   {{ user.full_name }}
                 </div>
-                <div class="text-p-sm text-ink-gray-5">
+                <div class="truncate text-p-sm text-ink-gray-5">
                   {{ user.name }}
                 </div>
               </div>
             </div>
-            <div class="flex gap-2 items-center flex-row-reverse">
+            <div
+              class="ml-auto flex shrink-0 flex-row-reverse items-center gap-2"
+            >
               <Dropdown
                 :options="getMoreOptions(user)"
                 :button="{
@@ -172,6 +174,7 @@
 </template>
 
 <script setup>
+import SettingsPageHeader from '@/components/Settings/SettingsPageHeader.vue'
 import AddExistingUserModal from '@/components/Modals/AddExistingUserModal.vue'
 import AvailabilityDot from '@/components/AvailabilityDot.vue'
 import EmptyState from '@/components/ListViews/EmptyState.vue'

@@ -1,7 +1,9 @@
 <template>
   <div class="flex flex-col">
-    <div class="flex items-start justify-between gap-4 py-3">
-      <div class="text-lg-semibold text-ink-gray-8">{{ title }}</div>
+    <div
+      class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-3"
+    >
+      <div class="min-w-0 text-lg-semibold text-ink-gray-8">{{ title }}</div>
       <Button
         :label="addLabel"
         variant="subtle"

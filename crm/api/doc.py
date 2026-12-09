@@ -13,6 +13,7 @@ from pypika import Criterion
 from crm.api.views import get_views
 from crm.fcrm.doctype.crm_form_script.crm_form_script import get_form_script
 from crm.utils import is_frappe_version
+from crm.utils.column_labels import column_label
 from crm.utils.converted_leads import converted_leads_shown
 from crm.utils.record_title import with_title_fields
 from crm.utils.status_views import status_order_by
@@ -340,10 +341,12 @@ def get_data(
 	_list = get_controller(doctype)
 	default_rows = []
 	default_column_keys = []
+	default_labels = {}
 	if hasattr(_list, "default_list_data"):
 		default_list_data = _list.default_list_data()
 		default_rows = default_list_data.get("rows")
 		default_column_keys = [column.get("key") for column in default_list_data.get("columns", [])]
+		default_labels = {column.get("key"): column.get("label") for column in default_list_data.get("columns", [])}
 
 	meta = frappe.get_meta(doctype)
 
@@ -389,7 +392,7 @@ def get_data(
 
 			if key not in rows:
 				rows.append(key)
-			column["label"] = _(column.get("label"))
+			column["label"] = column_label(column, default_labels, meta)
 
 			if key == "_liked_by" and column.get("width") == "10rem":
 				column["width"] = "50px"

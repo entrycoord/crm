@@ -14,6 +14,14 @@
 // The same table also patches the few framework (`@framework/ui`, apps/frappe/ui/src) files whose
 // option labels reach the screen in English; their `file` is prefixed `framework/`.
 //
+// reka-ui (the primitives under frappe-ui's Combobox) hard-codes the aria-label "Show popup" of
+// every combobox button; `file` prefixed `reka-ui/` is relative to node_modules.
+//
+// One edit is behaviour, not text: a dialog without an `[autofocus]` element lets Reka focus its
+// first tabbable, which is the close (or edit) button of the header, and that button's tooltip pops
+// open the moment the dialog does. The patch focuses the first text field instead (the dialog panel
+// itself on a touch device, where focusing a field raises the keyboard).
+//
 // Off switch: set CRM_FRAPPE_UI_I18N_PATCH=0 when running vite.
 
 // --- date picker: names follow the active dayjs locale ----------------------
@@ -33,6 +41,16 @@ export const MONTHS_EXPR =
   "monthsEn.map((_, i) => i18nDayjs('2000-01-01').month(i).format('MMM')))"
 
 export const PATCHES = [
+  {
+    file: 'reka-ui/dist/Combobox/ComboboxTrigger.js',
+    edits: [
+      {
+        find: '"aria-label": "Show popup"',
+        replace:
+          "\"aria-label\": globalThis.__ ? globalThis.__('Show popup') : 'Show popup'",
+      },
+    ],
+  },
   {
     // a Select's options are a newline-joined string; their labels go through the dictionary
     // like Frappe's own selects (the condition builder's Check value "Yes" read "Yes" in Hungarian)
@@ -132,6 +150,27 @@ export const PATCHES = [
         replace: ':label="__(\'Close\')"',
         count: 2,
       },
+      {
+        find:
+          "  if (container?.querySelector('[autofocus]')) {\n" +
+          '    event.preventDefault()\n' +
+          '  }\n' +
+          '}',
+        replace:
+          "  if (container?.querySelector('[autofocus]')) {\n" +
+          '    event.preventDefault()\n' +
+          '  } else if (container) {\n' +
+          '    event.preventDefault()\n' +
+          "    const touch = window.matchMedia?.('(pointer: coarse)').matches\n" +
+          '    const field = touch\n' +
+          '      ? null\n' +
+          '      : container.querySelector(\n' +
+          "          'input:not([type=hidden], [type=checkbox], [type=radio], [disabled]), textarea:not([disabled])',\n" +
+          '        )\n' +
+          '    ;(field || container).focus({ preventScroll: true })\n' +
+          '  }\n' +
+          '}',
+      },
     ],
   },
   {
@@ -206,6 +245,7 @@ export const PATCH_MSGIDS = [
   'Select option',
   'Select time',
   'Set',
+  'Show popup',
   'Today',
   'Yes',
 ]
@@ -239,6 +279,10 @@ export function applyPatch(file, code, patches = PATCHES) {
 export function frappeUiSourcePath(id) {
   if (id.includes('?')) return null // SFC sub-requests re-use the patched main module
   const normalized = id.replace(/\\/g, '/')
+  const rekaMarker = '/node_modules/reka-ui/'
+  const rekaAt = normalized.lastIndexOf(rekaMarker)
+  if (rekaAt !== -1)
+    return 'reka-ui/' + normalized.slice(rekaAt + rekaMarker.length)
   const marker = '/frappe-ui/src/'
   const at = normalized.lastIndexOf(marker)
   if (at !== -1) return normalized.slice(at + marker.length)

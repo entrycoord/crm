@@ -1,16 +1,14 @@
 <template>
-  <div class="flex h-full flex-col gap-6 px-6 py-8 text-ink-gray-8">
+  <div
+    class="flex h-full flex-col gap-6 px-4 py-4 md:px-6 md:py-8 text-ink-gray-8"
+  >
     <!-- Header -->
-    <div class="flex justify-between px-2 text-ink-gray-8">
-      <div class="flex flex-col gap-1">
-        <h2 class="flex gap-2 text-2xl-semibold leading-none h-5">
-          {{ __('Brand Settings') }}
-        </h2>
-        <p class="text-p-base text-ink-gray-6">
-          {{ __('Configure your brand name, logo and favicon.') }}
-        </p>
-      </div>
-      <div class="flex item-center space-x-2 w-3/12 justify-end">
+    <SettingsPageHeader
+      :title="__('Brand Settings')"
+      :description="__('Configure your brand name, logo and favicon.')"
+      class="px-2"
+    >
+      <template #actions>
         <Button
           v-if="settings.isDirty"
           iconLeft="lucide-check"
@@ -19,14 +17,14 @@
           :loading="settings.loading"
           @click="updateSettings"
         />
-      </div>
-    </div>
+      </template>
+    </SettingsPageHeader>
 
     <!-- Fields -->
     <div class="flex flex-1 flex-col p-2 gap-4 overflow-y-auto">
       <!-- Brand Anm -->
-      <div class="flex items-center justify-between gap-8">
-        <div class="flex flex-col min-w-0">
+      <div class="flex items-center justify-between flex-wrap gap-x-4 gap-y-2">
+        <div class="flex flex-col min-w-0 flex-1 basis-48">
           <div
             v-truncate-tip
             class="text-p-base-medium text-ink-gray-7 truncate"
@@ -50,9 +48,9 @@
 
       <!-- logo -->
       <div class="flex flex-col justify-between gap-4">
-        <div class="flex items-center flex-1 gap-5">
+        <div class="flex flex-1 flex-wrap items-center gap-x-5 gap-y-3">
           <div
-            class="flex items-center justify-center rounded-4 border border-outline-elevation-2 size-20"
+            class="flex size-20 shrink-0 items-center justify-center rounded-4 border border-outline-elevation-2"
           >
             <img
               v-if="settings.doc?.brand_logo"
@@ -62,7 +60,7 @@
             />
             <ImageIcon v-else class="size-5 text-ink-gray-4" />
           </div>
-          <div class="flex flex-1 flex-col gap-1">
+          <div class="flex min-w-0 flex-1 basis-40 flex-col gap-1">
             <span class="text-base-medium">{{ __('Brand Logo') }}</span>
             <span class="text-p-base text-ink-gray-6">
               {{
@@ -85,9 +83,9 @@
 
       <!-- favicon -->
       <div class="flex flex-col justify-between gap-4">
-        <div class="flex items-center flex-1 gap-5">
+        <div class="flex flex-1 flex-wrap items-center gap-x-5 gap-y-3">
           <div
-            class="flex items-center justify-center rounded-4 border border-outline-elevation-2 size-20"
+            class="flex size-20 shrink-0 items-center justify-center rounded-4 border border-outline-elevation-2"
           >
             <img
               v-if="settings.doc?.favicon"
@@ -97,7 +95,7 @@
             />
             <ImageIcon v-else class="size-5 text-ink-gray-4" />
           </div>
-          <div class="flex flex-1 flex-col gap-1">
+          <div class="flex min-w-0 flex-1 basis-40 flex-col gap-1">
             <span class="text-base-medium">{{ __('Favicon') }}</span>
             <span class="text-p-base text-ink-gray-6">
               {{
@@ -121,6 +119,7 @@
   </div>
 </template>
 <script setup>
+import SettingsPageHeader from '@/components/Settings/SettingsPageHeader.vue'
 import ImageIcon from '~icons/lucide/image'
 import ImageUploader from '@/components/Controls/ImageUploader.vue'
 import { FormControl } from 'frappe-ui'

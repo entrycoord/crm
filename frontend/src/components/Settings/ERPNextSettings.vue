@@ -3,13 +3,8 @@
     :title="__('ERPNext Settings')"
     :description="__('Manage ERPNext integration settings.')"
   >
-    <template #title>
-      <div class="flex gap-2 items-center">
-        <h2 class="flex text-2xl-semibold leading-none h-5">
-          {{ __('ERPNext Settings') }}
-        </h2>
-        <DocsLink />
-      </div>
+    <template #title-suffix>
+      <DocsLink />
     </template>
     <template #header-actions>
       <div
@@ -145,8 +140,10 @@
               </button>
             </div>
             <div v-show="activeSettingsTab === 'general'">
-              <div class="flex items-center justify-between pb-3 px-2">
-                <div class="flex flex-col min-w-0">
+              <div
+                class="flex items-center justify-between pb-3 px-2 flex-wrap gap-x-4 gap-y-2"
+              >
+                <div class="flex flex-col min-w-0 flex-1 basis-48">
                   <div
                     v-truncate-tip
                     class="text-p-base-medium text-ink-gray-7 truncate"
@@ -214,9 +211,9 @@
               />
               <div
                 v-if="erpnextCRMSettingsResource.isERPNextInstalled.data"
-                class="flex items-center justify-between py-3 px-2 gap-4"
+                class="flex items-center justify-between py-3 px-2 flex-wrap gap-x-4 gap-y-2"
               >
-                <div class="flex flex-col min-w-0">
+                <div class="flex flex-col min-w-0 flex-1 basis-48">
                   <div
                     v-truncate-tip
                     class="text-p-base-medium text-ink-gray-7 truncate"
@@ -244,9 +241,9 @@
               />
               <div
                 v-if="erpnextCRMSettingsResource.isERPNextInstalled.data"
-                class="flex items-center justify-between py-3 px-2 gap-4"
+                class="flex items-center justify-between py-3 px-2 flex-wrap gap-x-4 gap-y-2"
               >
-                <div class="flex flex-col min-w-0">
+                <div class="flex flex-col min-w-0 flex-1 basis-48">
                   <div
                     v-truncate-tip
                     class="text-p-base-medium text-ink-gray-7 truncate"
@@ -275,8 +272,10 @@
                 </Button>
               </div>
               <div class="h-px border-t border-outline-elevation-2" />
-              <div class="flex items-center justify-between py-3 px-2">
-                <div class="flex flex-col min-w-0">
+              <div
+                class="flex items-center justify-between py-3 px-2 flex-wrap gap-x-4 gap-y-2"
+              >
+                <div class="flex flex-col min-w-0 flex-1 basis-48">
                   <div
                     v-truncate-tip
                     class="text-p-base-medium text-ink-gray-7 truncate"
@@ -306,9 +305,9 @@
               </div>
               <div
                 v-if="erpnextCRMSettingsResource.isERPNextInstalled.data"
-                class="flex items-center justify-between py-3 px-2 gap-4"
+                class="flex items-center justify-between py-3 px-2 flex-wrap gap-x-4 gap-y-2"
               >
-                <div class="flex flex-col min-w-0">
+                <div class="flex flex-col min-w-0 flex-1 basis-48">
                   <div
                     v-truncate-tip
                     class="text-p-base-medium text-ink-gray-7 truncate"

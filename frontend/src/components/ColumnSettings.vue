@@ -269,6 +269,8 @@ function editColumn(c) {
 function updateColumn(c) {
   edit.value = false
   let index = columns.value.findIndex((column) => column.key === c.key)
+  // A renamed column keeps its text; an untouched one follows the field's (translated) label.
+  if (c.old && c.label !== c.old.label) columns.value[index].custom_label = 1
   columns.value[index].label = c.label
   columns.value[index].width = c.width
 

@@ -230,11 +230,16 @@
                 class="inline-flex items-center flex-wrap gap-1.5 text-ink-gray-8 font-medium"
               >
                 <span>{{
-                  activity.show_others ? __('Hide') : __('Show')
+                  activity.show_others
+                    ? __('Hide {0} note updates by {1}', [
+                        activity.other_notes.length + 1,
+                        activity.owner_name,
+                      ])
+                    : __('Show {0} note updates by {1}', [
+                        activity.other_notes.length + 1,
+                        activity.owner_name,
+                      ])
                 }}</span>
-                <span>+{{ activity.other_notes.length + 1 }}</span>
-                <span>{{ __('note updates from') }}</span>
-                <span>{{ activity.owner_name }}</span>
                 <Button
                   class="!size-4"
                   variant="ghost"
@@ -332,11 +337,16 @@
                 class="inline-flex flex-wrap gap-1.5 text-ink-gray-8 font-medium"
               >
                 <span>{{
-                  activity.show_others ? __('Hide') : __('Show')
+                  activity.show_others
+                    ? __('Hide {0} changes by {1}', [
+                        activity.other_versions.length + 1,
+                        activity.owner_name,
+                      ])
+                    : __('Show {0} changes by {1}', [
+                        activity.other_versions.length + 1,
+                        activity.owner_name,
+                      ])
                 }}</span>
-                <span> +{{ activity.other_versions.length + 1 }} </span>
-                <span>{{ __('changes from') }}</span>
-                <span>{{ activity.owner_name }}</span>
                 <Button
                   class="!size-4"
                   variant="ghost"

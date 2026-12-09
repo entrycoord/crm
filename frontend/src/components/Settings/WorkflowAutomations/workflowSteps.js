@@ -15,6 +15,10 @@ export const CARD_HEIGHT = 128
 // The canvas runs left to right: each step is a column, an If's arms split vertically. The
 // column leaves room for the connector and the add button between two cards.
 const COLUMN_WIDTH = CARD_WIDTH + 84
+// An arm without a step offers an add button beside its If; that button (and the edge label next
+// to it) needs its own room, or it ends up under the next card.
+export const ARM_CONTROL_WIDTH = 208
+const OPEN_ARM_GAP = ARM_CONTROL_WIDTH + 12
 const ROW_PITCH = CARD_HEIGHT + 24
 
 /**
@@ -59,6 +63,10 @@ export function armLabels(node) {
   return node?.step_type === 'WaitForEvent'
     ? { If: __('Event happened'), Else: __('Timed out') }
     : { If: __('True'), Else: __('False') }
+}
+
+function hasOpenArm(node) {
+  return !node.children.If.length || !node.children.Else.length
 }
 
 function hasArms(node) {
@@ -269,6 +277,7 @@ function place(nodes, x, y, placed, extents) {
     placed.push({ node, position: { x, y } })
     x += COLUMN_WIDTH
     if (!isBranching(node)) return
+    if (hasOpenArm(node)) x += OPEN_ARM_GAP
     const { ifOffset, elseOffset } = armOffsets(node, extents)
     const ifEnd = place(node.children.If, x, y - ifOffset, placed, extents)
     const elseEnd = place(

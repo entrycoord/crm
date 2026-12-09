@@ -1,8 +1,8 @@
 <template>
   <div
-    class="flex p-3 items-center justify-between cursor-pointer hover:bg-surface-sidebar rounded-4"
+    class="flex flex-wrap items-center justify-between gap-y-2 p-3 cursor-pointer hover:bg-surface-sidebar rounded-4"
   >
-    <div class="w-7/12" @click="updateStep('view', data)">
+    <div class="w-full md:w-7/12" @click="updateStep('view', data)">
       <div class="text-base-medium text-ink-gray-7">{{ data.name }}</div>
       <div
         v-if="data.description && data.description.length > 0"
@@ -11,10 +11,13 @@
         {{ data.description }}
       </div>
     </div>
-    <div class="w-3/12">
+    <div class="flex w-1/2 items-center gap-2 md:w-3/12">
+      <span class="shrink-0 text-sm text-ink-gray-5 md:hidden">
+        {{ __('Priority') }}
+      </span>
       <select
         v-model="localData.priority"
-        class="w-full h-7 text-base hover:bg-surface-gray-3 rounded-5 p-0 pl-2 pr-5 bg-transparent -ml-2 border-0 text-ink-gray-8 focus-visible:!ring-0 bg-none truncate"
+        class="w-full h-7 text-base hover:bg-surface-gray-3 rounded-5 p-0 pl-2 pr-5 bg-transparent md:-ml-2 border-0 text-ink-gray-8 focus-visible:!ring-0 bg-none truncate"
         @update:modelValue="onPriorityChange"
         @change="onPriorityChange"
       >
@@ -27,7 +30,9 @@
         </option>
       </select>
     </div>
-    <div class="flex justify-between items-center w-2/12">
+    <div
+      class="flex items-center justify-end gap-2 md:w-2/12 md:justify-between md:gap-0"
+    >
       <Switch
         size="sm"
         :modelValue="!data.disabled"

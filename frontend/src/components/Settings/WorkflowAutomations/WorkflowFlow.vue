@@ -253,9 +253,10 @@
             {{ __('Run {0}', [arm.label]) }}
           </Button>
         </div>
+        <!-- The edge leaves the card at 68px (see .workflow-port); the If button hangs above it, the Else button below, so a label on the edge stays between them. -->
         <div
-          v-if="(data.arms?.length || data.canContinue) && !readonly"
-          class="workflow-add-control nodrag absolute left-[calc(100%+12px)] top-1/2 flex -translate-y-1/2 flex-col gap-1.5"
+          v-if="data.arms?.length && !readonly"
+          class="workflow-add-control nodrag absolute left-[calc(100%+12px)] top-0 h-full w-[208px]"
           @click.stop
         >
           <Combobox
@@ -277,14 +278,21 @@
               <Button
                 icon-left="lucide-plus"
                 size="sm"
-                :class="arm.branch === 'Else' ? 'mt-2' : ''"
+                class="absolute left-0 max-w-[208px]"
+                :class="arm.branch === 'Else' ? 'top-[80px]' : 'bottom-[72px]'"
+                :title="arm.label"
               >
-                {{ arm.label }}
+                <span class="block truncate">{{ arm.label }}</span>
               </Button>
             </template>
           </Combobox>
+        </div>
+        <div
+          v-if="data.canContinue && !readonly"
+          class="workflow-add-control nodrag absolute left-[calc(100%+12px)] top-1/2 flex -translate-y-1/2 flex-col gap-1.5"
+          @click.stop
+        >
           <Combobox
-            v-if="data.canContinue"
             :options="blockGroups"
             trigger="button"
             side="right"

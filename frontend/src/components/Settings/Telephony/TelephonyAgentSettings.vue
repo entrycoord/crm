@@ -1,24 +1,20 @@
 <template>
-  <div class="flex h-full flex-col gap-6 px-6 py-8">
+  <div class="flex h-full flex-col gap-6 px-4 py-4 md:px-6 md:py-8">
     <!-- Header -->
-    <div class="flex justify-between px-2 text-ink-gray-8">
-      <div class="flex flex-col gap-1 w-9/12">
-        <h2
-          class="flex gap-2 text-2xl-semibold leading-none h-5 text-ink-gray-8"
-        >
-          {{ __('Telephony Settings') }}
-          <Badge
-            v-if="isDirty"
-            :label="__('Not Saved')"
-            variant="subtle"
-            theme="amber"
-          />
-        </h2>
-        <p class="text-p-base text-ink-gray-6">
-          {{ __('Configure telephony settings for your CRM.') }}
-        </p>
-      </div>
-      <div class="flex item-center space-x-2 w-3/12 justify-end">
+    <SettingsPageHeader
+      :title="__('Telephony Settings')"
+      :description="__('Configure telephony settings for your CRM.')"
+      class="px-2"
+    >
+      <template #title-suffix>
+        <Badge
+          v-if="isDirty"
+          :label="__('Not Saved')"
+          variant="subtle"
+          theme="amber"
+        />
+      </template>
+      <template #actions>
         <Button
           v-if="isDirty"
           iconLeft="lucide-check"
@@ -29,12 +25,14 @@
           variant="solid"
           @click="update"
         />
-      </div>
-    </div>
+      </template>
+    </SettingsPageHeader>
 
     <div v-if="telephonyAgent.doc" class="flex-1 flex flex-col overflow-y-auto">
-      <div class="flex items-center justify-between gap-8 py-3 pl-2 pr-1">
-        <div class="flex flex-col min-w-0">
+      <div
+        class="flex items-center justify-between py-3 pl-2 pr-1 flex-wrap gap-x-4 gap-y-2"
+      >
+        <div class="flex flex-col min-w-0 flex-1 basis-48">
           <div
             v-truncate-tip
             class="text-p-base-medium text-ink-gray-7 truncate"
@@ -71,9 +69,9 @@
       />
       <div
         v-if="isEnabled('twilio')"
-        class="flex items-center justify-between gap-8 py-3 pl-2 pr-1"
+        class="flex items-center justify-between py-3 pl-2 pr-1 flex-wrap gap-x-4 gap-y-2"
       >
-        <div class="flex flex-col min-w-0">
+        <div class="flex flex-col min-w-0 flex-1 basis-48">
           <div
             v-truncate-tip
             class="text-p-base-medium text-ink-gray-7 truncate"
@@ -105,9 +103,9 @@
       />
       <div
         v-if="isEnabled('exotel')"
-        class="flex items-center justify-between gap-8 py-3 pl-2 pr-1"
+        class="flex items-center justify-between py-3 pl-2 pr-1 flex-wrap gap-x-4 gap-y-2"
       >
-        <div class="flex flex-col min-w-0">
+        <div class="flex flex-col min-w-0 flex-1 basis-48">
           <div
             v-truncate-tip
             class="text-p-base-medium text-ink-gray-7 truncate"
@@ -135,9 +133,9 @@
       </div>
       <div
         v-if="isEnabled('exotel')"
-        class="flex items-center justify-between gap-8 py-3 pl-2 pr-1"
+        class="flex items-center justify-between py-3 pl-2 pr-1 flex-wrap gap-x-4 gap-y-2"
       >
-        <div class="flex flex-col min-w-0">
+        <div class="flex flex-col min-w-0 flex-1 basis-48">
           <div
             v-truncate-tip
             class="text-p-base-medium text-ink-gray-7 truncate"
@@ -232,6 +230,7 @@
   </div>
 </template>
 <script setup>
+import SettingsPageHeader from '@/components/Settings/SettingsPageHeader.vue'
 import {
   FormControl,
   Badge,

@@ -13,7 +13,7 @@
         class="grid-header flex items-center rounded-t-[7px] bg-surface-gray-2 text-ink-gray-5 truncate"
       >
         <div
-          class="inline-flex items-center justify-center border-r border-outline-gray-2 h-8 p-2 w-12 shrink-0"
+          class="inline-flex items-center justify-center border-r border-outline-gray-2 h-8 p-2 w-9 shrink-0 md:w-12"
         >
           <Checkbox
             class="cursor-pointer duration-300"
@@ -22,7 +22,7 @@
           />
         </div>
         <div
-          class="inline-flex items-center justify-center border-r border-outline-gray-2 py-2 px-1 w-12 shrink-0"
+          class="inline-flex items-center justify-center border-r border-outline-gray-2 py-2 px-1 w-9 shrink-0 md:w-12"
         >
           {{ __('No.') }}
         </div>
@@ -52,7 +52,7 @@
             >
           </div>
         </div>
-        <div class="flex items-center justify-center w-12 shrink-0">
+        <div class="flex items-center justify-center w-9 shrink-0 md:w-12">
           <Button
             :tooltip="__('Edit Grid Fields')"
             class="rounded-4 !bg-surface-gray-2 border-0 !text-ink-gray-5"
@@ -84,7 +84,7 @@
               "
             >
               <div
-                class="grid-row-checkbox inline-flex h-9.5 items-center bg-surface-base justify-center border-r border-outline-elevation-2 p-2 w-12 shrink-0"
+                class="grid-row-checkbox inline-flex h-9.5 items-center bg-surface-base justify-center border-r border-outline-elevation-2 p-2 w-9 shrink-0 md:w-12"
               >
                 <Checkbox
                   class="cursor-pointer duration-300"
@@ -93,7 +93,7 @@
                 />
               </div>
               <div
-                class="flex h-9.5 items-center justify-center bg-surface-base border-r border-outline-elevation-2 py-2 px-1 text-sm text-ink-gray-8 w-12 shrink-0"
+                class="flex h-9.5 items-center justify-center bg-surface-base border-r border-outline-elevation-2 py-2 px-1 text-sm text-ink-gray-8 w-9 shrink-0 md:w-12"
               >
                 {{ index + 1 }}
               </div>
@@ -418,7 +418,7 @@
                 </template>
               </div>
               <div
-                class="edit-row flex items-center justify-center w-12 shrink-0"
+                class="edit-row flex items-center justify-center w-9 shrink-0 md:w-12"
               >
                 <Button
                   :tooltip="__('Edit Row')"
@@ -519,6 +519,7 @@ import {
   Combobox,
 } from 'frappe-ui'
 import Draggable from 'vuedraggable'
+import { useMediaQuery } from '@vueuse/core'
 import { ref, reactive, computed, inject, provide } from 'vue'
 
 const props = defineProps({
@@ -527,6 +528,8 @@ const props = defineProps({
   parentDoctype: { type: String, required: true },
   parentFieldname: { type: String, required: true },
   overrides: { type: Object, default: () => ({}) },
+  // Most columns that are shown on a phone (0 = all). The others stay in the row's edit form.
+  phoneColumns: { type: Number, default: 0 },
 })
 
 const restrictedFieldTypes = [
@@ -592,7 +595,14 @@ const showGridRowFieldsModal = ref(false)
 
 const gridSettings = computed(() => getGridSettings())
 
-const fields = computed(() => {
+const isPhone = useMediaQuery('(max-width: 767px)')
+const fields = computed(() =>
+  isPhone.value && props.phoneColumns
+    ? gridColumns.value.slice(0, props.phoneColumns)
+    : gridColumns.value,
+)
+
+const gridColumns = computed(() => {
   let gridViewSettings = getGridViewSettings(props.parentDoctype)
   let gridFields = getFields({
     restrictNoValueFields: false,

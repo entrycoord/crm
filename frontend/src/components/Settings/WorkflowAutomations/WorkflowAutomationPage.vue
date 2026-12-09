@@ -4,13 +4,8 @@
     :title="__('Workflow Automations')"
     :description="__('Create workflow automations for CRM documents.')"
   >
-    <template #title>
-      <div class="flex items-center gap-2">
-        <h2 class="flex text-2xl-semibold leading-none h-5">
-          {{ __('Workflow Automations') }}
-        </h2>
-        <DocsLink />
-      </div>
+    <template #title-suffix>
+      <DocsLink />
     </template>
     <template #header-actions>
       <Button
@@ -62,8 +57,10 @@
       >
         <ListHeader class="sticky top-0 z-10 mx-3 bg-surface-elevation-2">
           <ListHeaderCell>{{ __('Name') }}</ListHeaderCell>
-          <ListHeaderCell>{{ __('Document Type') }}</ListHeaderCell>
-          <ListHeaderCell>{{ __('Status') }}</ListHeaderCell>
+          <ListHeaderCell v-if="!isPhone">
+            {{ __('Document Type') }}
+          </ListHeaderCell>
+          <ListHeaderCell v-if="!isPhone">{{ __('Status') }}</ListHeaderCell>
           <ListHeaderCell>{{ __('Enabled') }}</ListHeaderCell>
           <ListHeaderCell>{{ __('Created By') }}</ListHeaderCell>
         </ListHeader>
@@ -74,20 +71,25 @@
         >
           <ListRow :value="row.name" @click="openAutomation(row)">
             <ListCell>
-              <span
-                class="truncate text-base-medium text-ink-gray-7"
-                :title="row.title || row.name"
-              >
-                {{ row.title || row.name }}
-              </span>
+              <div class="flex min-w-0 flex-col">
+                <span
+                  class="truncate text-base-medium text-ink-gray-7"
+                  :title="row.title || row.name"
+                >
+                  {{ row.title || row.name }}
+                </span>
+                <span v-if="isPhone" class="truncate text-sm text-ink-gray-5">
+                  {{ doctypeLabel(row.document_type) || __('Any document') }}
+                </span>
+              </div>
             </ListCell>
-            <ListCell>
+            <ListCell v-if="!isPhone">
               <span class="truncate text-sm">
                 {{ doctypeLabel(row.document_type) || __('Any document') }}
               </span>
             </ListCell>
 
-            <ListCell>
+            <ListCell v-if="!isPhone">
               <Badge
                 :label="row.enabled ? __('Enabled') : __('Draft')"
                 :theme="row.enabled ? 'green' : 'amber'"
@@ -188,6 +190,8 @@ import {
   createListResource,
   toast,
 } from 'frappe-ui'
+import { useMediaQuery } from '@vueuse/core'
+import { automationListColumns } from '@/utils/automationListColumns'
 import { computed, onUnmounted, reactive, ref, watch } from 'vue'
 
 const { getUser } = usersStore()
@@ -200,13 +204,8 @@ const showBuilder = ref(false)
 const dirty = ref(false)
 const toggling = reactive(new Set())
 
-const listColumns = [
-  'minmax(0, 4fr)',
-  'minmax(0, 2fr)',
-  'minmax(104px, 1.3fr)',
-  'minmax(104px, 1fr)',
-  'minmax(80px, 1.2fr)',
-]
+const isPhone = useMediaQuery('(max-width: 767px)')
+const listColumns = computed(() => automationListColumns(isPhone.value))
 
 // While the builder is up, a click outside must not take the settings dialog with it.
 watch(showBuilder, (open) => (disableSettingModalOutsideClick.value = open))

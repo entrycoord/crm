@@ -21,7 +21,7 @@ const cases = [
   ['Sla/SlaPolicyView.vue', "label: 'Lead',", "label: __('Lead'),"],
   ['Forms/FormsList.vue', "{ label: 'Lead', value: 'CRM Lead' }", "{ label: __('Lead'), value: 'CRM Lead' }"],
   ['Forms/FormBuilderPanel.vue', "{ label: 'Deal', value: 'CRM Deal' }", "{ label: __('Deal'), value: 'CRM Deal' }"],
-  ['WorkflowAutomations/WorkflowAutomationInspector.vue', 'label="DocType"', `:label="__('DocType')"`],
+  ['WorkflowAutomations/WorkflowAutomationInspector.vue', 'label="DocType"', `:label="__('Document Type')"`],
 ]
 
 describe('static Settings strings are translatable', () => {

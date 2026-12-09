@@ -3,13 +3,8 @@
     :title="__('SLA Policies')"
     :description="__('Manage your service level agreement policies.')"
   >
-    <template #title>
-      <div class="flex gap-2 items-center">
-        <h2 class="flex text-2xl-semibold leading-none h-5">
-          {{ __('SLA Policies') }}
-        </h2>
-        <DocsLink />
-      </div>
+    <template #title-suffix>
+      <DocsLink />
     </template>
     <template #header-actions>
       <Button
@@ -65,7 +60,7 @@
         />
         <div v-else class="-ml-2">
           <div
-            class="grid grid-cols-7 items-center gap-3 text-sm text-ink-gray-5 ml-2"
+            class="ml-2 hidden grid-cols-7 items-center gap-3 text-sm text-ink-gray-5 md:grid"
           >
             <div class="col-span-5">
               {{ __('Policy Name') }}
@@ -79,19 +74,22 @@
             :key="sla.name"
           >
             <div
-              class="grid grid-cols-7 items-center gap-4 cursor-pointer hover:bg-surface-sidebar rounded-4"
+              class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 cursor-pointer hover:bg-surface-sidebar rounded-4 md:grid-cols-7"
             >
               <div
-                class="w-full pl-2 col-span-5 flex items-center h-14 gap-2"
+                class="flex h-14 w-full min-w-0 items-center gap-2 pl-2 md:col-span-5"
                 @click="updateStep('view', sla, true)"
               >
-                <div class="text-base-medium text-ink-gray-7 truncate">
+                <div class="min-w-0 truncate text-base-medium text-ink-gray-7">
                   {{ sla.name }}
                 </div>
                 <Badge v-if="sla.default" color="gray" size="sm">{{ __('Default') }}</Badge>
+                <span class="shrink-0 text-sm text-ink-gray-5 md:hidden">
+                  {{ sla.apply_on == 'CRM Lead' ? __('Lead') : __('Deal') }}
+                </span>
               </div>
-              <div class="col-span-1 text-ink-gray-8 text-sm">
-                {{ sla.apply_on == 'CRM Lead' ? 'Lead' : 'Deal' }}
+              <div class="col-span-1 hidden text-ink-gray-8 text-sm md:block">
+                {{ sla.apply_on == 'CRM Lead' ? __('Lead') : __('Deal') }}
               </div>
               <div class="flex justify-between items-center w-full pr-2">
                 <div>

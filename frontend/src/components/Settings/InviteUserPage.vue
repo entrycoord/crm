@@ -1,19 +1,17 @@
 <template>
-  <div class="flex h-full flex-col gap-6 py-8 px-6 text-ink-gray-8">
-    <div class="flex px-2 justify-between">
-      <div class="flex flex-col gap-1 w-9/12">
-        <h2 class="flex gap-2 text-2xl-semibold leading-none h-5">
-          {{ __('Send Invites To') }}
-        </h2>
-        <p class="text-p-base text-ink-gray-6">
-          {{
-            __(
-              'Invite users to access CRM. Specify their roles to control access and permissions.',
-            )
-          }}
-        </p>
-      </div>
-      <div class="flex item-center space-x-2 w-3/12 justify-end">
+  <div
+    class="flex h-full flex-col gap-6 px-4 py-4 md:px-6 md:py-8 text-ink-gray-8"
+  >
+    <SettingsPageHeader
+      :title="__('Send Invites To')"
+      :description="
+        __(
+          'Invite users to access CRM. Specify their roles to control access and permissions.',
+        )
+      "
+      class="px-2"
+    >
+      <template #actions>
         <Button
           iconLeft="lucide-send"
           :label="__('Send Invites')"
@@ -24,8 +22,8 @@
           :loading="inviteByEmail.loading"
           @click="inviteByEmail.submit()"
         />
-      </div>
-    </div>
+      </template>
+    </SettingsPageHeader>
     <div class="flex-1 flex flex-col px-2 gap-8 overflow-y-auto">
       <div>
         <FormControl
@@ -96,6 +94,7 @@
   </div>
 </template>
 <script setup>
+import SettingsPageHeader from '@/components/Settings/SettingsPageHeader.vue'
 import { validateEmail, convertArrayToString } from '@/utils'
 import { usersStore } from '@/stores/users'
 import { useTelemetry } from '@framework/ui/telemetry'

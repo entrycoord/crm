@@ -1,7 +1,7 @@
 <template>
-  <div class="flex gap-3">
+  <div class="flex gap-2 md:gap-3">
     <div
-      class="flex-1 rounded-6 border cursor-pointer"
+      class="min-w-0 flex-1 overflow-hidden rounded-6 border cursor-pointer"
       :class="
         theme == 'light'
           ? 'border-outline-gray-7'
@@ -36,7 +36,7 @@
           </div>
         </div>
       </div>
-      <div class="flex items-center justify-between px-3 py-2 border-t">
+      <div class="flex items-center justify-between gap-1 px-2 py-2 border-t md:px-3">
         <div class="text-base text-ink-gray-7">
           {{ __('Light') }}
         </div>
@@ -51,7 +51,7 @@
       </div>
     </div>
     <div
-      class="flex-1 rounded-6 border cursor-pointer"
+      class="min-w-0 flex-1 overflow-hidden rounded-6 border cursor-pointer"
       :class="
         theme == 'dark' ? 'border-outline-gray-7' : 'border-outline-elevation-2'
       "
@@ -84,7 +84,7 @@
           </div>
         </div>
       </div>
-      <div class="flex items-center justify-between px-3 py-2 border-t">
+      <div class="flex items-center justify-between gap-1 px-2 py-2 border-t md:px-3">
         <div class="text-base text-ink-gray-7">
           {{ __('Dark') }}
         </div>
@@ -99,7 +99,7 @@
       </div>
     </div>
     <div
-      class="flex-1 rounded-6 border cursor-pointer"
+      class="min-w-0 flex-1 overflow-hidden rounded-6 border cursor-pointer"
       :class="
         theme == 'system'
           ? 'border-outline-gray-7'
@@ -165,7 +165,7 @@
           </div>
         </div>
       </div>
-      <div class="flex items-center justify-between px-3 py-2 border-t">
+      <div class="flex items-center justify-between gap-1 px-2 py-2 border-t md:px-3">
         <div class="text-base text-ink-gray-7">
           {{ __('System') }}
         </div>

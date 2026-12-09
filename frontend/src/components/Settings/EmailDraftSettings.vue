@@ -7,18 +7,13 @@
       )
     "
   >
-    <template #title>
-      <div class="flex items-center gap-2">
-        <h2 class="flex gap-2 text-2xl-semibold leading-none h-5">
-          {{ __('Email Drafts') }}
-        </h2>
-        <Badge
-          v-if="isDirty"
-          :label="__('Not Saved')"
-          variant="subtle"
-          theme="amber"
-        />
-      </div>
+    <template #title-suffix>
+      <Badge
+        v-if="isDirty"
+        :label="__('Not Saved')"
+        variant="subtle"
+        theme="amber"
+      />
     </template>
     <template #header-actions>
       <Button

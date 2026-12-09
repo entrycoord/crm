@@ -1,16 +1,22 @@
 <template>
   <div class="enrichment-tabs flex h-full flex-col text-ink-gray-8">
-    <div class="flex items-start justify-between px-8 pt-8 pb-4">
-      <div class="flex flex-col gap-1">
-        <h2 class="flex gap-2 text-2xl-semibold leading-none h-5">
+    <SettingsPageHeader class="px-4 pt-4 pb-4 md:px-8 md:pt-8">
+      <template #title>
+        <h2
+          class="min-w-0 break-words text-2xl-semibold leading-tight text-ink-gray-8"
+        >
           {{ __('Enrichment Settings') }}
-          <Badge
-            v-if="hasUnsavedChanges"
-            :label="__('Not Saved')"
-            variant="subtle"
-            theme="amber"
-          />
         </h2>
+      </template>
+      <template #title-suffix>
+        <Badge
+          v-if="hasUnsavedChanges"
+          :label="__('Not Saved')"
+          variant="subtle"
+          theme="amber"
+        />
+      </template>
+      <template #description>
         <p class="text-p-base text-ink-gray-6">
           {{
             __(
@@ -18,16 +24,18 @@
             )
           }}
         </p>
-      </div>
-      <Button
-        iconLeft="lucide-check"
-        :label="__('Update')"
-        variant="solid"
-        :loading="saving"
-        :disabled="!hasUnsavedChanges"
-        @click="save"
-      />
-    </div>
+      </template>
+      <template #actions>
+        <Button
+          iconLeft="lucide-check"
+          :label="__('Update')"
+          variant="solid"
+          :loading="saving"
+          :disabled="!hasUnsavedChanges"
+          @click="save"
+        />
+      </template>
+    </SettingsPageHeader>
 
     <Tabs
       v-if="settings.doc"
@@ -37,7 +45,7 @@
       class="flex-1 overflow-hidden [&>[data-slot=tab-panel]]:min-h-0 [&>[data-slot=tab-panel]]:flex-1"
     >
       <template #tab-panel="{ tab }">
-        <div class="flex h-full flex-col overflow-y-auto px-8 py-5">
+        <div class="flex h-full flex-col overflow-y-auto px-4 py-5 md:px-8">
           <GeneralTab
             v-if="tab.value === 'general'"
             v-model:max-pages="maxPages"
@@ -75,6 +83,7 @@ import {
   toast,
   type FrappeResourceError,
 } from 'frappe-ui'
+import SettingsPageHeader from '@/components/Settings/SettingsPageHeader.vue'
 import GeneralTab from './GeneralTab.vue'
 import RulesTab from './RulesTab.vue'
 import { useIndustryRules } from './useIndustryRules'

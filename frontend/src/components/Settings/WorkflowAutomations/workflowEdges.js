@@ -3,7 +3,22 @@ import { armLabels, isBranching } from './workflowSteps'
 export function workflowEdges(actions = []) {
   const edges = []
   appendEdges(actions, [{ id: 'trigger', label: null }], edges)
-  return edges
+  return withoutTwins(edges)
+}
+
+/**
+ * Two empty arms both lead on to the step after the branch. Two labelled edges between the same
+ * cards would be drawn on top of each other, so they become the one unlabelled edge they are.
+ */
+function withoutTwins(edges) {
+  const pairs = new Map()
+  edges.forEach((item) => {
+    const key = `${item.source}->${item.target}`
+    pairs.set(key, [...(pairs.get(key) || []), item])
+  })
+  return [...pairs.values()].map((twins) =>
+    twins.length === 1 ? twins[0] : edge(twins[0].source, twins[0].target, null),
+  )
 }
 
 function appendEdges(nodes, sources, edges) {

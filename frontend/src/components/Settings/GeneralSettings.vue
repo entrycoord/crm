@@ -1,17 +1,18 @@
 <template>
-  <div class="flex h-full flex-col gap-6 py-8 px-6 text-ink-gray-8">
-    <div class="flex flex-col gap-1 px-2">
-      <h2 class="flex gap-2 text-2xl-semibold leading-none h-5">
-        {{ __('General Settings') }}
-      </h2>
-      <p class="text-p-base text-ink-gray-6">
-        {{ __('Configure general settings for your application.') }}
-      </p>
-    </div>
+  <div
+    class="flex h-full flex-col gap-6 px-4 py-4 md:px-6 md:py-8 text-ink-gray-8"
+  >
+    <SettingsPageHeader
+      class="px-2"
+      :title="__('General Settings')"
+      :description="__('Configure general settings for your application.')"
+    />
 
     <div class="flex-1 flex flex-col overflow-y-auto">
-      <div class="flex items-center justify-between py-3 px-2">
-        <div class="flex flex-col min-w-0">
+      <div
+        class="flex items-center justify-between py-3 px-2 flex-wrap gap-x-4 gap-y-2"
+      >
+        <div class="flex flex-col min-w-0 flex-1 basis-48">
           <div
             v-truncate-tip
             class="text-p-base-medium text-ink-gray-7 truncate"
@@ -35,8 +36,10 @@
         </div>
       </div>
       <div class="h-px border-t mx-2 border-outline-elevation-2" />
-      <div class="flex gap-4 items-center justify-between py-3 px-2">
-        <div class="flex flex-col min-w-0">
+      <div
+        class="flex items-center justify-between py-3 px-2 flex-wrap gap-x-4 gap-y-2"
+      >
+        <div class="flex flex-col min-w-0 flex-1 basis-48">
           <div
             v-truncate-tip
             class="text-p-base-medium text-ink-gray-7 truncate"
@@ -60,8 +63,10 @@
         </div>
       </div>
       <div class="h-px border-t mx-2 border-outline-elevation-2" />
-      <div class="flex gap-4 items-center justify-between py-3 px-2">
-        <div class="flex flex-col min-w-0">
+      <div
+        class="flex items-center justify-between py-3 px-2 flex-wrap gap-x-4 gap-y-2"
+      >
+        <div class="flex flex-col min-w-0 flex-1 basis-48">
           <div
             v-truncate-tip
             class="text-p-base-medium text-ink-gray-7 truncate"
@@ -85,8 +90,10 @@
         </div>
       </div>
       <div class="h-px border-t mx-2 border-outline-gray-modals" />
-      <div class="flex gap-4 items-center justify-between py-3 px-2">
-        <div class="flex flex-col min-w-0">
+      <div
+        class="flex items-center justify-between py-3 px-2 flex-wrap gap-x-4 gap-y-2"
+      >
+        <div class="flex flex-col min-w-0 flex-1 basis-48">
           <div
             v-truncate-tip
             class="text-p-base font-medium text-ink-gray-7 truncate"
@@ -113,8 +120,10 @@
         </div>
       </div>
       <div class="h-px border-t mx-2 border-outline-gray-modals" />
-      <div class="flex gap-4 items-center justify-between py-3 px-2">
-        <div class="flex flex-col min-w-0">
+      <div
+        class="flex items-center justify-between py-3 px-2 flex-wrap gap-x-4 gap-y-2"
+      >
+        <div class="flex flex-col min-w-0 flex-1 basis-48">
           <div
             v-truncate-tip
             class="text-p-base font-medium text-ink-gray-7 truncate"
@@ -147,6 +156,7 @@
 </template>
 
 <script setup>
+import SettingsPageHeader from '@/components/Settings/SettingsPageHeader.vue'
 import ConvertedLeadsSetting from '@/components/Settings/ConvertedLeadsSetting.vue'
 import LeadCopySettings from '@/components/Settings/LeadCopySettings.vue'
 import { getSettings } from '@/stores/settings'

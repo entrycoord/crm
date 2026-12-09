@@ -29,7 +29,7 @@
       <template v-else>
         <Link
           :model-value="doc.document_type"
-          :label="__('DocType')"
+          :label="__('Document Type')"
           variant="outline"
           doctype="DocType"
           :filters="docTypeFilters"

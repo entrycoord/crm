@@ -1,7 +1,8 @@
 <template>
   <ListView
+    ref="listRef"
     :class="$attrs.class"
-    :columns="columns"
+    :columns="fittedColumns"
     :rows="rows"
     :options="{
       getRowRoute: (row) => ({
@@ -21,7 +22,7 @@
       @columnWidthUpdated="emit('columnWidthUpdated')"
     >
       <ListHeaderItem
-        v-for="column in columns"
+        v-for="column in fittedColumns"
         :key="column.key"
         :item="column"
         @columnWidthUpdated="(e) => onColumnWidthUpdated(e, column)"
@@ -252,10 +253,12 @@ import { ListView, ListHeader, ListHeaderItem, ListRowItem } from 'frappe-ui/exp
 import ListSelectBanner from '@/components/ListViews/ListSelectBanner.vue'
 import ListFooter from '@/components/ListViews/ListFooter.vue'
 import { sessionStore } from '@/stores/session'
+import { fitColumnsToWidth } from '@/utils/listColumns'
+import { useElementSize } from '@vueuse/core'
 import { ref, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
-defineProps({
+const props = defineProps({
   rows: { type: Array, required: true },
   columns: { type: Array, required: true },
   options: {
@@ -285,9 +288,25 @@ const route = useRoute()
 const pageLengthCount = defineModel({ type: Number })
 const list = defineModel('list', { type: Object })
 
+// Saved widths that add up to more than the pane are cut to fit it (see fitColumnsToWidth); once the
+// user resizes a column in this session the widths are theirs.
+const listRef = ref(null)
+// the ListView root is the scroll area the row has to fit
+const { width: paneWidth } = useElementSize(computed(() => listRef.value?.$el))
+const resizedByUser = ref(false)
+const fittedColumns = computed(() =>
+  resizedByUser.value
+    ? props.columns
+    : fitColumnsToWidth(props.columns, paneWidth.value, {
+        selectable: props.options.selectable !== false,
+      }),
+)
+
 function onColumnWidthUpdated({ width, save }, column) {
+  resizedByUser.value = true
   column.width = width
-  if (save) emit('columnWidthUpdated', column)
+  if (column.source) column.source.width = width
+  if (save) emit('columnWidthUpdated', column.source || column)
 }
 
 function getLabel(label, column) {
