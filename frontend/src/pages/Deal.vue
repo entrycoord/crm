@@ -132,7 +132,7 @@
         class="flex flex-1 flex-col justify-between overflow-hidden"
       >
         <SidePanelLayout
-          :sections="sections.data"
+          :sections="sidePanelSections"
           :addContact="addContact"
           doctype="CRM Deal"
           :docname="dealId"
@@ -409,6 +409,7 @@ import { canViewQuotations } from '@/composables/erpnext'
 import { callEnabled } from '@/composables/telephony'
 import { useCommandPaletteContext } from '@/composables/useCommandPalette'
 import { flattenCommandActions } from '@/utils/commandPalette'
+import { visibleSidePanelSections } from '@/utils/lostReasonSection.js'
 import { recordCommands } from '@/components/CommandPalette/recordCommands'
 import { useBroadcast } from '@/composables/useBroadcast'
 import {
@@ -843,6 +844,13 @@ const sections = createResource({
   params: { doctype: 'CRM Deal' },
   transform: (data) => getParsedSections(data),
 })
+
+const isLostRecord = computed(
+  () => doc.value.status && getDealStatus(doc.value.status)?.type === 'Lost',
+)
+const sidePanelSections = computed(() =>
+  visibleSidePanelSections(sections.data, isLostRecord.value),
+)
 
 on('reload-deal-sections', () => sections.reload())
 

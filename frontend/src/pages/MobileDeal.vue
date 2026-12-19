@@ -71,7 +71,7 @@
             class="flex flex-1 flex-col justify-between overflow-hidden"
           >
             <SidePanelLayout
-              :sections="sections.data"
+              :sections="sidePanelSections"
               doctype="CRM Deal"
               :docname="dealId"
               @reload="sections.reload"
@@ -330,6 +330,7 @@ import RecordTabs from '@/components/RecordTabs.vue'
 import { setupCustomizations } from '@/utils'
 import { recordTitle } from '@/utils/recordTitle'
 import { getView } from '@/utils/view'
+import { visibleSidePanelSections } from '@/utils/lostReasonSection.js'
 import { getSettings } from '@/stores/settings'
 import { globalStore } from '@/stores/global'
 import { statusesStore } from '@/stores/statuses'
@@ -562,6 +563,13 @@ const sections = createResource({
   auto: true,
   transform: (data) => getParsedFields(data),
 })
+
+const isLostRecord = computed(
+  () => doc.value.status && getDealStatus(doc.value.status)?.type === 'Lost',
+)
+const sidePanelSections = computed(() =>
+  visibleSidePanelSections(sections.data, isLostRecord.value),
+)
 
 function getParsedFields(sections) {
   sections.forEach((section) => {

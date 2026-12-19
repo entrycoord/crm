@@ -193,7 +193,7 @@
         class="flex flex-1 flex-col justify-between overflow-hidden"
       >
         <SidePanelLayout
-          :sections="sections.data"
+          :sections="sidePanelSections"
           doctype="CRM Lead"
           :docname="leadId"
           @reload="sections.reload"
@@ -292,6 +292,7 @@ import { callEnabled } from '@/composables/telephony'
 import { canViewLeadQuotations } from '@/composables/erpnext'
 import { useCommandPaletteContext } from '@/composables/useCommandPalette'
 import { flattenCommandActions } from '@/utils/commandPalette'
+import { visibleSidePanelSections } from '@/utils/lostReasonSection.js'
 import { recordCommands } from '@/components/CommandPalette/recordCommands'
 import {
   createResource,
@@ -647,6 +648,13 @@ const sections = createResource({
   params: { doctype: 'CRM Lead' },
   auto: true,
 })
+
+const isLostRecord = computed(
+  () => doc.value.status && getLeadStatus(doc.value.status)?.type === 'Lost',
+)
+const sidePanelSections = computed(() =>
+  visibleSidePanelSections(sections.data, isLostRecord.value),
+)
 
 async function triggerStatusChange(value) {
   await triggerOnChange('status', value)
