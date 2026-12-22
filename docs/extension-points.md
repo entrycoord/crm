@@ -11,7 +11,7 @@ logged and skipped, and the rest of the CRM keeps working.
 | `crm_head_stylesheets` | stylesheets after the CRM CSS (theme) | existing |
 | `crm_head_scripts` | deferred `<script src>` tags at the end of `<head>` (e.g. an analytics loader) | 6 |
 | `crm_settings_pages` | pages in the CRM **Settings** dialog | 1 |
-| `crm_record_tabs` | extra tabs on the **Lead** and **Deal** pages | 4 |
+| `crm_record_tabs` | extra tabs on the **Lead**, **Deal** and **Contact** pages | 4 |
 | `crm_where_used` | "where is this status used" rows for the merge / delete confirmation | 2 |
 | `crm_status_merged` | react after two statuses were joined ("Move records to...") | 3 |
 
@@ -274,12 +274,12 @@ announced to the manager (orange alert, `hook_failures` in the answer); it does 
 
 ## 4. Record tabs (`crm_record_tabs`)
 
-Extra tabs on the **Lead** and **Deal** pages (next to Activity, Emails, Data ...), for data that
+Extra tabs on the **Lead**, **Deal** and **Contact** pages (next to Activity, Emails, Data ...), for data that
 belongs to the record but not to the CRM itself (for example a media gallery). It uses the same
 loader, the same bundle contract (1.2), the same `ctx.components` and the same failure rules (1.4)
 as the Settings pages; only the registration and two members of `ctx` differ.
 
-The tabs show on the desktop pages and on the phone pages (`MobileLead`, `MobileDeal`) alike: all four pass their tab list
+The tabs show on the desktop pages and on the phone pages (`MobileLead`, `MobileDeal`, `MobileContact`) alike: all pass their tab list
 through `withExtensionTabs` (`composables/useRecordTabs.js`); `tests/unit/recordTabsPages.test.js` guards it.
 
 ```python
@@ -294,7 +294,7 @@ def record_tabs():
             "label": _("Site"),                           # required, already translated (_())
             "bundle_url": "/assets/my_app/crm_tabs/site_media.js",  # required, /assets/... or https://
             "icon": "lucide-image",                       # optional, default "puzzle"
-            "doctypes": ["CRM Lead", "CRM Deal"],         # optional, default both
+            "doctypes": ["CRM Lead", "CRM Deal"],         # optional, default Lead and Deal; "Contact" only when named
             "after": "data",                              # optional: `value` of the built-in tab to follow (default: end)
             "css_url": "/assets/my_app/crm_tabs/site_media.css",    # optional
             "contract": 1,                                # optional

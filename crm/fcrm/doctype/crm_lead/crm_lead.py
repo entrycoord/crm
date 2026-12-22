@@ -326,8 +326,10 @@ class CRMLead(Document):
 				"salutation": contact.salutation,
 				"first_name": contact.first_name,
 				"last_name": contact.last_name,
-				"email": contact.email_id,
-				"mobile_no": contact.mobile_no,
+				# the address and number the person gave with this request stay: the contact's own primary ones
+				# may be others (they are on the Deal)
+				"email": self.email or contact.email_id,
+				"mobile_no": self.mobile_no or contact.mobile_no,
 			},
 		)
 

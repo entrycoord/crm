@@ -7,12 +7,14 @@ import frappe
 from crm.utils.settings_pages import _ICON, _KEY, _URL, _log
 
 # Record pages that can take extra tabs; anything else in `doctypes` is dropped.
-DOCTYPES = ("CRM Lead", "CRM Deal")
+DOCTYPES = ("CRM Lead", "CRM Deal", "Contact")
+# a tab without `doctypes` is made for the records of the sales process, not for the Contact page
+DEFAULT_DOCTYPES = ["CRM Lead", "CRM Deal"]
 DEFAULT_ICON = "puzzle"
 
 
 def collect_record_tabs(hooks: list[str], roles: list[str] | set[str] | None) -> list[dict]:
-	"""Collect the extra tabs of the Lead and Deal pages that other apps register through ``crm_record_tabs``.
+	"""Collect the extra tabs of the Lead, Deal and Contact pages that other apps register through ``crm_record_tabs``.
 
 	Each hook is a dotted path to a ``callable() -> list[dict] | dict``. A tab descriptor:
 
@@ -21,7 +23,7 @@ def collect_record_tabs(hooks: list[str], roles: list[str] | set[str] | None) ->
 	``label``       required, already translated by the app (``_()``)
 	``bundle_url``  required, a site-local path (``/assets/...``) or ``https://`` URL of the script
 	``icon``        optional lucide icon name (default ``puzzle``)
-	``doctypes``    optional list of ``CRM Lead`` / ``CRM Deal`` (default both)
+	``doctypes``    optional list of ``CRM Lead`` / ``CRM Deal`` / ``Contact`` (default Lead and Deal)
 	``after``       optional ``value`` of a built-in tab to put the tab after (default: at the end)
 	``css_url``     optional stylesheet of the bundle
 	``contract``    optional integer, the host contract version the bundle was built for (default 1)
@@ -89,13 +91,13 @@ def _validate(raw) -> tuple[dict, list[str] | None]:
 
 	doctypes = raw.get("doctypes")
 	if doctypes is None:
-		doctypes = list(DOCTYPES)
+		doctypes = list(DEFAULT_DOCTYPES)
 	elif not isinstance(doctypes, list | tuple) or not all(isinstance(d, str) for d in doctypes):
 		raise ValueError(f"invalid doctypes for {key}")
 	else:
 		doctypes = [d for d in DOCTYPES if d in doctypes]
 		if not doctypes:
-			raise ValueError(f"{key}: doctypes names neither CRM Lead nor CRM Deal")
+			raise ValueError(f"{key}: doctypes names none of CRM Lead, CRM Deal and Contact")
 
 	after = raw.get("after")
 	if after is not None and (not isinstance(after, str) or not _KEY.fullmatch(after)):

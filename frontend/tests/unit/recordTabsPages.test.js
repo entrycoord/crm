@@ -42,6 +42,22 @@ describe('every record page loads the extension tabs', () => {
   )
 })
 
+describe('the contact pages load the extension tabs', () => {
+  it.each(['Contact.vue', 'MobileContact.vue'])(
+    '%s passes its tabs through withExtensionTabs and renders them',
+    (file) => {
+      const source = readFileSync(
+        join(import.meta.dirname, '../../src/pages', file),
+        'utf8',
+      )
+      expect(source).toMatch(
+        /const tabs = withExtensionTabs\([^]*?'Contact',\s*\)/,
+      )
+      expect(source).toMatch(/<ExtensionRecordTab[^>]*?doctype="Contact"/)
+    },
+  )
+})
+
 describe('withExtensionTabs on the tabs of a phone page', () => {
   beforeEach(() => {
     vi.resetModules()

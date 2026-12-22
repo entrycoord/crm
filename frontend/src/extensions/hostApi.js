@@ -52,5 +52,7 @@ export const DEFAULT_SETTINGS_ICON = 'puzzle'
 
 // Doctypes whose record page can take extra tabs (hook `crm_record_tabs`) and the icon of a tab
 // that names none (same list as the server).
-export const RECORD_TAB_DOCTYPES = ['CRM Lead', 'CRM Deal']
+export const RECORD_TAB_DOCTYPES = ['CRM Lead', 'CRM Deal', 'Contact']
+// a tab that names no doctypes: the records of the sales process only
+export const DEFAULT_RECORD_TAB_DOCTYPES = ['CRM Lead', 'CRM Deal']
 export const DEFAULT_RECORD_TAB_ICON = 'puzzle'

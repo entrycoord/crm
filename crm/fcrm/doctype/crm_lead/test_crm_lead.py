@@ -340,6 +340,28 @@ class TestCRMLead(FrappeTestCase):
 		self.assertEqual(org.organization_name, "Deal Corp")
 		self.assertEqual(org.annual_revenue, 500000)
 
+	def test_conversion_keeps_the_address_and_number_of_the_request(self):
+		"""The request keeps what the person gave with it, the Deal takes the primary ones of the contact"""
+		frappe.get_doc(
+			{
+				"doctype": "Contact",
+				"first_name": "Keeps",
+				"last_name": "Request",
+				"email_ids": [
+					{"email_id": "keeps-primary@example.com", "is_primary": 1},
+					{"email_id": "keeps-request@example.com"},
+				],
+				"phone_nos": [{"phone": "+36301110001", "is_primary_mobile_no": 1}],
+			}
+		).insert()
+		lead = create_lead(first_name="Keeps", email="keeps-request@example.com", mobile_no="+36301110002")
+
+		deal = frappe.get_doc("CRM Deal", lead.convert_to_deal())
+
+		lead.reload()
+		self.assertEqual((lead.email, lead.mobile_no), ("keeps-request@example.com", "+36301110002"))
+		self.assertEqual((deal.email, deal.mobile_no), ("keeps-primary@example.com", "+36301110001"))
+
 	def test_convert_lead_with_existing_contact_and_org(self):
 		"""Test converting lead with existing contact and organization"""
 		# Create existing contact

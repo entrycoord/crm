@@ -81,7 +81,12 @@ class CollectRecordTabsTest(unittest.TestCase):
 		)
 		self.assertEqual(frappe.logged, [])
 
-	def test_doctypes_are_limited_to_lead_and_deal_and_must_name_one(self):
+	def test_the_contact_page_takes_only_a_tab_that_names_it(self):
+		module, frappe = load({"a": lambda: [tab(doctypes=["Contact"])]})
+		self.assertEqual(module.collect_record_tabs(["a"], [])[0]["doctypes"], ["Contact"])
+		self.assertEqual(frappe.logged, [])
+
+	def test_doctypes_are_limited_to_lead_deal_and_contact_and_must_name_one(self):
 		module, frappe = load(
 			{
 				"a": lambda: [

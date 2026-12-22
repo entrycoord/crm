@@ -1,5 +1,9 @@
 import { normalizeBundleUrl } from './bundleLoader'
-import { DEFAULT_RECORD_TAB_ICON, RECORD_TAB_DOCTYPES } from './hostApi'
+import {
+  DEFAULT_RECORD_TAB_DOCTYPES,
+  DEFAULT_RECORD_TAB_ICON,
+  RECORD_TAB_DOCTYPES,
+} from './hostApi'
 
 const KEY = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/
 const ICON = /^[a-z0-9][a-z0-9-]{0,63}$/
@@ -27,7 +31,7 @@ export function normalizeRecordTab(raw) {
       : DEFAULT_RECORD_TAB_ICON
   const doctypes = Array.isArray(raw.doctypes)
     ? raw.doctypes.filter((doctype) => RECORD_TAB_DOCTYPES.includes(doctype))
-    : [...RECORD_TAB_DOCTYPES]
+    : [...DEFAULT_RECORD_TAB_DOCTYPES]
   return {
     tab: {
       key: raw.key,

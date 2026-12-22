@@ -129,6 +129,13 @@
             />
           </div>
         </div>
+        <ExtensionRecordTab
+          v-else-if="tab.extension"
+          :key="tab.value"
+          :tab="tab.extension"
+          doctype="Contact"
+          :docname="contact.doc.name"
+        />
         <DealsListView
           v-else-if="tab.name === 'Deals' && rows.length"
           class="mt-4"
@@ -158,6 +165,8 @@ import DetailsIcon from '@/components/Icons/DetailsIcon.vue'
 import PhoneIcon from '@/components/Icons/PhoneIcon.vue'
 import CameraIcon from '@/components/Icons/CameraIcon.vue'
 import DealsIcon from '@/components/Icons/DealsIcon.vue'
+import ExtensionRecordTab from '@/components/Activities/ExtensionRecordTab.vue'
+import { withExtensionTabs } from '@/composables/useRecordTabs'
 import DealsListView from '@/components/ListViews/DealsListView.vue'
 import { validateIsImageFile } from '@/utils'
 import { useContactFields } from '@/composables/useContactFields'
@@ -290,7 +299,8 @@ async function deleteContact() {
 }
 
 const activeTab = ref('details')
-const tabs = [
+const tabs = withExtensionTabs(
+  [
   {
     name: 'Details',
     value: 'details',
@@ -304,7 +314,9 @@ const tabs = [
     iconLeft: h(DealsIcon, { class: 'h-4 w-4' }),
     count: computed(() => deals.data?.length),
   },
-]
+  ],
+  'Contact',
+)
 
 const deals = createResource({
   url: 'crm.api.contact.get_linked_deals',

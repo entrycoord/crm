@@ -55,6 +55,12 @@ describe('normalizeRecordTab', () => {
     })
   })
 
+  it('takes a tab for the Contact page only when it names it', () => {
+    expect(
+      normalizeRecordTab(valid({ doctypes: ['Contact'] })).tab.doctypes,
+    ).toEqual(['Contact'])
+  })
+
   it('keeps only known doctypes and falls back to the default icon', () => {
     const { tab } = normalizeRecordTab(
       valid({ doctypes: ['CRM Deal', 'User'], icon: 'No Icon!' }),

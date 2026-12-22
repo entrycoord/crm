@@ -133,6 +133,7 @@
       <template #tab-label="{ tab }">{{ __(tab.label) }}</template>
       <template #tab-suffix="{ tab, active }">
         <Badge
+          v-if="!tab.extension"
           :class="[active ? 'bg-surface-gray-10' : 'bg-gray-600']"
           variant="solid"
           theme="gray"
@@ -142,8 +143,16 @@
         </Badge>
       </template>
       <template #tab-panel="{ tab }">
+        <ExtensionRecordTab
+          v-if="tab.extension"
+          :key="tab.value"
+          :tab="tab.extension"
+          doctype="Contact"
+          :docname="contact.doc.name"
+        />
+
         <DealsListView
-          v-if="tab.label === 'Deals' && rows.length"
+          v-else-if="tab.value === 'deals' && rows.length"
           class="mt-4"
           :rows="rows"
           :columns="columns"
@@ -151,7 +160,7 @@
         />
 
         <EmptyState
-          v-if="!rows.length"
+          v-else-if="!rows.length"
           :icon="tab.iconLeft"
           name="Deals"
           :description="__('Use New Deal to create a deal for this contact.')"
@@ -190,6 +199,8 @@ import DealsIcon from '@/components/Icons/DealsIcon.vue'
 import DealsListView from '@/components/ListViews/DealsListView.vue'
 import DealModal from '@/components/Modals/DealModal.vue'
 import CustomActions from '@/components/CustomActions.vue'
+import ExtensionRecordTab from '@/components/Activities/ExtensionRecordTab.vue'
+import { withExtensionTabs } from '@/composables/useRecordTabs'
 import { validateIsImageFile, setupCustomizations } from '@/utils'
 import { useContactFields } from '@/composables/useContactFields'
 import { timestampCell } from '@/composables/useTimelinePreferences'
@@ -329,14 +340,17 @@ function changeContactImage(file) {
 }
 
 const activeTab = ref('deals')
-const tabs = [
-  {
-    value: 'deals',
-    label: 'Deals',
-    iconLeft: DealsIcon,
-    count: computed(() => deals.data?.length),
-  },
-]
+const tabs = withExtensionTabs(
+  [
+    {
+      value: 'deals',
+      label: 'Deals',
+      iconLeft: DealsIcon,
+      count: computed(() => deals.data?.length),
+    },
+  ],
+  'Contact',
+)
 
 const deals = createResource({
   url: 'crm.api.contact.get_linked_deals',
