@@ -63,6 +63,8 @@
             />
           </SidebarItem>
 
+          <ExtensionSidebarItems :mobile="mobile" />
+
           <CollapsibleSection
             v-for="section in allViews"
             :key="section.name"
@@ -236,6 +238,7 @@ import { call, Sidebar, SidebarItem, SidebarLabel, Tooltip } from 'frappe-ui'
 import { useHelpUrl } from '@/composables/useHelpUrl'
 import { getHelpArticles } from '@/data/helpArticles'
 import HelpModal from '@/components/Onboarding/HelpModal.vue'
+import ExtensionSidebarItems from '@/components/Layouts/ExtensionSidebarItems.vue'
 import ReportIssueSidebarItem from '@/components/Layouts/ReportIssueSidebarItem.vue'
 import GettingStartedBanner from '@/components/Onboarding/GettingStartedBanner.vue'
 import IntermediateStepModal from '@/components/Onboarding/IntermediateStepModal.vue'

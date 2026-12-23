@@ -12,6 +12,7 @@ logged and skipped, and the rest of the CRM keeps working.
 | `crm_head_scripts` | deferred `<script src>` tags at the end of `<head>` (e.g. an analytics loader) | 6 |
 | `crm_settings_pages` | pages in the CRM **Settings** dialog | 1 |
 | `crm_record_tabs` | extra tabs on the **Lead**, **Deal** and **Contact** pages | 4 |
+| `crm_sidebar_items` | menu items in the sidebar (and the phone drawer) | 9 |
 | `crm_where_used` | "where is this status used" rows for the merge / delete confirmation | 2 |
 | `crm_status_merged` | react after two statuses were joined ("Move records to...") | 3 |
 
@@ -430,3 +431,10 @@ kanban cards without changing the view's saved `rows`.
 the Currency documents). `formatCurrency` prints `Ft 0,00` (or `0,00 Ft`), falls back to the currency code when the symbol is empty, prints no symbol when
 System Settings hides currency symbols, and uses the browser's symbol only for a currency the boot does not list. Dashboard number cards get the same
 prefix or suffix from `get_base_currency_affixes()`.
+
+## 9. Menu items (`crm_sidebar_items`)
+
+A hook path is a `callable() -> list[dict]`: `{"key": "calendar", "label": _("Calendar"), "icon": "lucide-calendar-days",
+"tooltip": "..."}` (`key` and `icon` match `[A-Za-z0-9_-]+`; the label comes translated). The items follow Notifications in the
+sidebar. A click only dispatches `window` event `crm:sidebar-item` with `detail.key`: the app reacts with its own script
+(`crm_head_scripts`, section 6). The hook decides who gets the item; the app's API checks permissions itself.

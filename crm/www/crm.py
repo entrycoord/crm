@@ -19,6 +19,7 @@ from crm.utils.head_stylesheets import collect_head_scripts, collect_head_styles
 from crm.utils.record_tabs import collect_record_tabs
 from crm.utils.record_title import get_title_field_chains
 from crm.utils.settings_pages import collect_settings_access, collect_settings_pages
+from crm.utils.sidebar_items import collect_sidebar_items
 
 no_cache = 1
 
@@ -124,6 +125,10 @@ def get_boot():
 	record_tabs = collect_record_tabs(frappe.get_hooks("crm_record_tabs"), frappe.get_roles())
 	if record_tabs:
 		extensions["record_tabs"] = record_tabs
+	# Menu items of other apps (`crm_sidebar_items` hook); absent without registrations.
+	sidebar_items = collect_sidebar_items(frappe.get_hooks("crm_sidebar_items"))
+	if sidebar_items:
+		extensions["sidebar_items"] = sidebar_items
 	boot["extensions"] = {**(boot.get("extensions") or {}), **extensions}
 	return boot
 
