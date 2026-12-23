@@ -438,3 +438,5 @@ A hook path is a `callable() -> list[dict]`: `{"key": "calendar", "label": _("Ca
 "tooltip": "..."}` (`key` and `icon` match `[A-Za-z0-9_-]+`; the label comes translated). The items follow Notifications in the
 sidebar. A click only dispatches `window` event `crm:sidebar-item` with `detail.key`: the app reacts with its own script
 (`crm_head_scripts`, section 6). The hook decides who gets the item; the app's API checks permissions itself.
+
+Helpdesk has the same as `helpdesk_sidebar_items` (event `helpdesk:sidebar-item`; `icon` is a name its views use).
