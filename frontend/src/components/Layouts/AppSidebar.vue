@@ -22,48 +22,51 @@
              active row's shadow. Widen the scroll box to the sidebar edges and
              pad the content back in so the shadow has room. -->
         <div class="-mx-2 mt-2 flex flex-1 flex-col gap-1 overflow-y-auto px-2">
-          <SidebarItem :label="__('Search')" @click="onSearchClick">
-            <template #prefix>
-              <LucideSearch class="size-4 text-ink-gray-7" />
-            </template>
-            <span class="flex-1 truncate text-sm leading-tighter">
-              {{ __('Search') }}
-            </span>
-            <KeyboardShortcut v-if="!mobile" class="mr-2" meta bg>
-              K
-            </KeyboardShortcut>
-          </SidebarItem>
-
-          <SidebarItem
-            id="notifications-btn"
-            :label="__('Notifications')"
-            :route="mobile ? { name: 'Notifications' } : undefined"
-            :active="mobile && activeItem === 'Notifications'"
-            @click="onNotificationsClick"
-          >
-            <template #prefix>
-              <span class="relative grid size-4 place-items-center">
-                <NotificationsIcon class="size-4 text-ink-gray-7" />
-                <span
-                  v-if="isCollapsed && unreadNotificationsCount"
-                  class="absolute -right-1 -top-1 size-1.5 rounded-full bg-surface-gray-9 ring-1 ring-[var(--surface-gray-1)]"
-                />
+          <!-- the tools keep the row height of the views below: without shrink-0 the flex column squeezes them -->
+          <div class="flex shrink-0 flex-col gap-1">
+            <SidebarItem :label="__('Search')" @click="onSearchClick">
+              <template #prefix>
+                <LucideSearch class="size-4 text-ink-gray-7" />
+              </template>
+              <span class="flex-1 truncate text-sm leading-tighter">
+                {{ __('Search') }}
               </span>
-            </template>
-            <!-- Not in #suffix: that slot sits outside the button, so a click on
-                 the count would not toggle the panel. -->
-            <span class="flex-1 truncate text-sm leading-tighter">
-              {{ __('Notifications') }}
-            </span>
-            <Badge
-              v-if="unreadNotificationsCount"
-              class="mr-2"
-              :label="unreadNotificationsCount"
-              variant="subtle"
-            />
-          </SidebarItem>
+              <KeyboardShortcut v-if="!mobile" class="mr-2" meta bg>
+                K
+              </KeyboardShortcut>
+            </SidebarItem>
 
-          <ExtensionSidebarItems :mobile="mobile" />
+            <SidebarItem
+              id="notifications-btn"
+              :label="__('Notifications')"
+              :route="mobile ? { name: 'Notifications' } : undefined"
+              :active="mobile && activeItem === 'Notifications'"
+              @click="onNotificationsClick"
+            >
+              <template #prefix>
+                <span class="relative grid size-4 place-items-center">
+                  <NotificationsIcon class="size-4 text-ink-gray-7" />
+                  <span
+                    v-if="isCollapsed && unreadNotificationsCount"
+                    class="absolute -right-1 -top-1 size-1.5 rounded-full bg-surface-gray-9 ring-1 ring-[var(--surface-gray-1)]"
+                  />
+                </span>
+              </template>
+              <!-- Not in #suffix: that slot sits outside the button, so a click on
+                   the count would not toggle the panel. -->
+              <span class="flex-1 truncate text-sm leading-tighter">
+                {{ __('Notifications') }}
+              </span>
+              <Badge
+                v-if="unreadNotificationsCount"
+                class="mr-2"
+                :label="unreadNotificationsCount"
+                variant="subtle"
+              />
+            </SidebarItem>
+
+            <ExtensionSidebarItems :mobile="mobile" />
+          </div>
 
           <CollapsibleSection
             v-for="section in allViews"
