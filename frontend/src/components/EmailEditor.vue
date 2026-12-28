@@ -438,7 +438,7 @@ const isCustomSubject = computed(
   () => subjectChoice.value === SUBJECT_CHOICE.CUSTOM,
 )
 // Assigning a subject from outside (a restored draft, ...) means free text
-const subject = computed({
+const messageSubject = computed({
   get: () => subjectOf(subjectChoice.value, subjectContext.value),
   set: (value) => {
     customSubject.value = value
@@ -456,7 +456,7 @@ const subjectSelection = computed({
   get: () => subjectChoice.value,
   set: (value) => {
     if (value === SUBJECT_CHOICE.CUSTOM && !customSubject.value)
-      customSubject.value = subject.value
+      customSubject.value = messageSubject.value
     pickedSubject.value = value
   },
 })
@@ -754,7 +754,7 @@ function currentSnapshot() {
       file_url: file.file_url,
       is_private: file.is_private,
     })),
-    subject: subject.value,
+    subject: messageSubject.value,
     subjectMode: draftSubjectMode(),
     inReplyTo: inReplyTo.value || '',
     emailTemplate: emailTemplate.value || '',
@@ -895,7 +895,7 @@ watch(
     emailTemplate,
     attachments,
     fromEmail,
-    subject,
+    messageSubject,
     inReplyTo,
   ],
   () => drafts.notifyChanged(),
@@ -913,7 +913,7 @@ defineExpose({
   editor,
   showEmailTemplateSelectorModal,
   openTemplateSelector,
-  subject,
+  subject: messageSubject,
   inReplyTo,
   startReply,
   restoreSubject,
