@@ -239,6 +239,8 @@ class SendEmailToRecord(AutomationAction):
 		# docs/levelezes/l2-signature-contract.md); without a provider nothing is added
 		previous_context = frappe.flags.get("email_signature_context")
 		frappe.flags.email_signature_context = "automated"
+		# an email a flow sends is not a person's reply, so the customer is still waiting on one
+		frappe.flags.crm_automated_email = True
 		try:
 			sent = make(
 				doctype=doc.doctype,
@@ -254,6 +256,7 @@ class SendEmailToRecord(AutomationAction):
 			)
 		finally:
 			frappe.flags.email_signature_context = previous_context
+			frappe.flags.crm_automated_email = False
 		return {
 			"detail": _("Emailed {0}: {1}").format(recipient, subject),
 			"communication": sent.get("name"),

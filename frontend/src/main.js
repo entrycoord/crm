@@ -63,7 +63,6 @@ setConfig('resourceFetcher', frappeRequest)
 function installAppPlugins(target) {
   target.use(FrappeUI)
   target.use(pinia)
-  target.use(router)
   target.use(translationPlugin)
   target.directive('truncate-tip', vTruncateTip)
   for (let key in globalComponents) {
@@ -85,7 +84,11 @@ setExtensionHost(
     vue: Vue,
     frappeUi: hostFrappeUi,
     components: hostComponents,
-    setupApp: installAppPlugins,
+    // an extension page mounts after the boot, so its app gets the router at once
+    setupApp: (target) => {
+      installAppPlugins(target)
+      target.use(router)
+    },
     translate: (...args) => window.__(...args),
     call,
   }),
@@ -96,6 +99,8 @@ setExtensionHost(
 function mountApp() {
   socket = initSocket()
   app.config.globalProperties.$socket = socket
+  // after the boot, so the first navigation sees it
+  app.use(router)
   loadDayjsLocale(window.lang, dayjs).finally(() => app.mount('#app'))
 }
 

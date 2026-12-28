@@ -1,5 +1,6 @@
 <template>
-  <div class="flex flex-col h-full overflow-hidden">
+  <InsightsDashboard v-if="isInsightsInstalled" />
+  <div v-else class="flex flex-col h-full overflow-hidden">
     <LayoutHeader>
       <template #left-header>
         <ViewBreadcrumbs routeName="Dashboard" />
@@ -93,7 +94,7 @@
         :value="filters.user && getUser(filters.user).full_name"
         doctype="User"
         :filters="{
-          name: ['in', users.data.crmUsers?.map((u) => u.name)],
+          name: ['in', pickableUsers],
           ignore_user_type: 1,
         }"
         :placeholder="__('Sales User')"
@@ -143,6 +144,7 @@ import LucideRefreshCcw from '~icons/lucide/refresh-ccw'
 import LucideUndo2 from '~icons/lucide/undo-2'
 import LucidePenLine from '~icons/lucide/pen-line'
 import DashboardGrid from '@/components/Dashboard/DashboardGrid.vue'
+import InsightsDashboard from '@/components/Dashboard/InsightsDashboard.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import ViewBreadcrumbs from '@/components/ViewBreadcrumbs.vue'
 import LayoutHeader from '@/components/LayoutHeader.vue'
@@ -165,6 +167,8 @@ import {
   Tooltip,
 } from 'frappe-ui'
 import { ref, reactive, computed, provide } from 'vue'
+
+const isInsightsInstalled = Boolean(window.is_insights_installed)
 
 const { users, getUser, isManager, isAdmin } = usersStore()
 const { brand } = getSettings()
@@ -254,6 +258,14 @@ const options = computed(() => [
   },
 ])
 
+const allowedUsers = ref<string[] | null>([])
+const pickableUsers = computed(() => {
+  const names = users.data.crmUsers?.map((user) => user.name) ?? []
+  if (allowedUsers.value === null) return names
+  const allowed = new Set(allowedUsers.value)
+  return names.filter((name) => allowed.has(name))
+})
+
 const dashboardItems = createResource({
   url: 'crm.api.dashboard.get_dashboard',
   makeParams() {
@@ -261,9 +273,14 @@ const dashboardItems = createResource({
       from_date: fromDate.value,
       to_date: toDate.value,
       user: filters.user,
+      include_users: true,
     }
   },
-  auto: true,
+  transform({ layout, users }) {
+    allowedUsers.value = users
+    return layout
+  },
+  auto: !isInsightsInstalled,
 })
 
 const dirty = computed(() => {

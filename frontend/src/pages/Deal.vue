@@ -111,6 +111,13 @@
               @click="showFilesUploader = true"
             />
 
+            <FollowUpPopover
+              doctype="CRM Deal"
+              :docname="dealId"
+              :title="followUpTitle"
+              @created="reloadActivities"
+            />
+
             <Button
               v-if="canDelete"
               :tooltip="__('Delete')"
@@ -122,6 +129,11 @@
           </div>
         </div>
       </div>
+      <NextFollowUp
+        :tasks="activities?.all_activities?.data?.tasks"
+        @open="(task) => activities.modalRef.showTask(task)"
+        @change="reloadActivities"
+      />
       <SLASection
         v-if="doc.sla_status"
         v-model="doc"
@@ -240,50 +252,10 @@
                         </div>
                       </div>
                     </template>
-                    <div class="flex flex-col gap-1.5 text-base">
-                      <div
-                        v-if="contact.email"
-                        class="flex items-center gap-3 pb-1.5 pl-1 pt-4 text-ink-gray-8"
-                      >
-                        <Email2Icon class="h-4 w-4 shrink-0" />
-                        <span class="min-w-0 truncate" :title="contact.email">{{
-                          contact.email
-                        }}</span>
-                        <ContactLabel
-                          :contact="contact.name"
-                          field="email"
-                          :value="contact.email"
-                          :label="contact.email_label"
-                          :supported="contactLabelSupport.email"
-                          @saved="dealContacts.reload()"
-                        />
-                      </div>
-                      <div
-                        v-if="contact.mobile_no"
-                        class="flex items-center gap-3 p-1 py-1.5 text-ink-gray-8"
-                      >
-                        <PhoneIcon class="h-4 w-4 shrink-0" />
-                        <span
-                          class="min-w-0 truncate"
-                          :title="contact.mobile_no"
-                          >{{ contact.mobile_no }}</span
-                        >
-                        <ContactLabel
-                          :contact="contact.name"
-                          field="phone"
-                          :value="contact.mobile_no"
-                          :label="contact.mobile_label"
-                          :supported="contactLabelSupport.phone"
-                          @saved="dealContacts.reload()"
-                        />
-                      </div>
-                      <div
-                        v-if="!contact.email && !contact.mobile_no"
-                        class="flex items-center justify-center py-4 text-sm text-ink-gray-4"
-                      >
-                        {{ __('No Details Added') }}
-                      </div>
-                    </div>
+                    <DealContactDetails
+                      :contact="contact"
+                      :reload="reloadContactDetails"
+                    />
                   </Section>
                 </div>
                 <div
@@ -363,11 +335,6 @@ import LoadingIndicator from '@/components/Icons/LoadingIndicator.vue'
 import ActivityIcon from '@/components/Icons/ActivityIcon.vue'
 import EmailIcon from '@/components/Icons/EmailIcon.vue'
 import Email2Icon from '@/components/Icons/Email2Icon.vue'
-import ContactLabel from '@/components/ContactLabel.vue'
-import {
-  contactLabelSupport,
-  loadContactLabelSupport,
-} from '@/composables/useContactLabels'
 import CommentIcon from '@/components/Icons/CommentIcon.vue'
 import DetailsIcon from '@/components/Icons/DetailsIcon.vue'
 import PhoneIcon from '@/components/Icons/PhoneIcon.vue'
@@ -389,6 +356,7 @@ import FilesUploader from '@/components/FilesUploader/FilesUploader.vue'
 import ContactModal from '@/components/Modals/ContactModal.vue'
 import Link from '@/components/Controls/Link.vue'
 import Section from '@/components/CollapsibleSection.vue'
+import DealContactDetails from '@/components/DealContactDetails.vue'
 import SidePanelLayout from '@/components/SidePanelLayout.vue'
 import SLASection from '@/components/SLASection.vue'
 import CustomActions from '@/components/CustomActions.vue'
@@ -396,9 +364,12 @@ import { isWideHeader } from '@/composables/useWideHeader'
 import { recordErrorTexts } from '@/utils/recordError'
 import RecordTabs from '@/components/RecordTabs.vue'
 import EnrichFromWebsite from '@/components/EnrichFromWebsite.vue'
+import FollowUpPopover from '@/components/FollowUp/FollowUpPopover.vue'
+import NextFollowUp from '@/components/FollowUp/NextFollowUp.vue'
 import { openWebsite, setupCustomizations, copyToClipboard } from '@/utils'
 import { recordTitle } from '@/utils/recordTitle'
 import { getView } from '@/utils/view'
+import { withRecipientConfirmation } from '@/utils/whatsappRecipient'
 import { getSettings } from '@/stores/settings'
 import { globalStore } from '@/stores/global'
 import { statusesStore } from '@/stores/statuses'
@@ -428,11 +399,11 @@ import {
   h,
   onMounted,
   onBeforeUnmount,
-  nextTick,
   watch,
 } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useActiveTabManager } from '@/composables/useActiveTabManager'
+import { showActivitiesTab } from '@/utils/activitiesTab'
 import { useUnsavedChangesWarning } from '@/composables/useUnsavedChangesWarning'
 import { useVisitedRecords } from '@/composables/useVisitedRecords'
 
@@ -581,6 +552,17 @@ const title = computed(() =>
   ),
 )
 
+const followUpTitle = computed(() => {
+  const primaryContact = dealContacts.data?.find((c) => c.is_primary)
+  return __('Follow up with {0}', [
+    doc.value.organization || primaryContact?.full_name || title.value,
+  ])
+})
+
+function reloadActivities() {
+  activities.value?.all_activities?.reload()
+}
+
 const statuses = computed(() => {
   let customStatuses = document.statuses?.length
     ? document.statuses
@@ -610,6 +592,7 @@ function paletteContext() {
     group: 'Deal',
     assignees,
     tabs,
+    activeTab,
     changeTabTo,
     activities: () => activities.value,
     hasEmail: () => Boolean(doc.value?.email),
@@ -906,10 +889,13 @@ async function addContact(contact) {
     return
   }
 
-  let d = await call('crm.fcrm.doctype.crm_deal.crm_deal.add_contact', {
-    deal: props.dealId,
-    contact,
-  })
+  let d = await withRecipientConfirmation((confirm) =>
+    call('crm.fcrm.doctype.crm_deal.crm_deal.add_contact', {
+      deal: props.dealId,
+      contact,
+      ...confirm,
+    }),
+  )
   if (d) {
     dealContacts.reload()
     toast.success(__('Contact Added'))
@@ -917,10 +903,13 @@ async function addContact(contact) {
 }
 
 async function removeContact(contact) {
-  let d = await call('crm.fcrm.doctype.crm_deal.crm_deal.remove_contact', {
-    deal: props.dealId,
-    contact,
-  })
+  let d = await withRecipientConfirmation((confirm) =>
+    call('crm.fcrm.doctype.crm_deal.crm_deal.remove_contact', {
+      deal: props.dealId,
+      contact,
+      ...confirm,
+    }),
+  )
   if (d) {
     dealContacts.reload()
     toast.success(__('Contact Removed'))
@@ -928,17 +917,18 @@ async function removeContact(contact) {
 }
 
 async function setPrimaryContact(contact) {
-  let d = await call('crm.fcrm.doctype.crm_deal.crm_deal.set_primary_contact', {
-    deal: props.dealId,
-    contact,
-  })
+  let d = await withRecipientConfirmation((confirm) =>
+    call('crm.fcrm.doctype.crm_deal.crm_deal.set_primary_contact', {
+      deal: props.dealId,
+      contact,
+      ...confirm,
+    }),
+  )
   if (d) {
     dealContacts.reload()
     toast.success(__('Primary Contact Set'))
   }
 }
-
-loadContactLabelSupport()
 
 const dealContacts = createResource({
   url: 'crm.fcrm.doctype.crm_deal.api.get_deal_contacts',
@@ -955,6 +945,11 @@ const dealContacts = createResource({
 })
 
 if (!dealContacts.data) dealContacts.fetch()
+
+// A contact's primary email/mobile is copied onto the deal, so reload both
+function reloadContactDetails() {
+  return Promise.all([dealContacts.reload(), document.reload()])
+}
 
 function triggerCall() {
   let primaryContact = dealContacts.data?.find((c) => c.is_primary)
@@ -1006,11 +1001,12 @@ function deleteDeal() {
 
 const activities = ref(null)
 
-function openEmailBox() {
-  if (!['emails', 'comments', 'activities'].includes(activeTab.value)) {
-    activities.value.changeTabTo('emails')
-  }
-  nextTick(() => activities.value.emailBox?.openEmailBox())
+async function openEmailBox() {
+  const tab = ['emails', 'comments', 'activities'].includes(activeTab.value)
+    ? activeTab.value
+    : 'emails'
+  const shown = await showActivitiesTab(() => activities.value, activeTab, tab)
+  shown?.emailBox?.openEmailBox()
 }
 
 function statusLabel(status) {

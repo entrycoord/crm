@@ -1,8 +1,10 @@
 """Regression tests for CRM boot translation delivery."""
 import ast
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 class BootTranslationsTest(unittest.TestCase):
     def boot(self, override, methods, base, lang="hu", hooks=None, user=None, extensions=None, full=False, currencies=()):
@@ -23,14 +25,18 @@ class BootTranslationsTest(unittest.TestCase):
                    get_messages_for_boot=lambda: base, get_translated_doctypes=dict,
                    get_user_translations=lambda code: dict((user or {}).get(code, {})),
                    get_parent_language=lambda code: code.replace("-", "_").split("_")[0] if ("-" in code or "_" in code) else None,
-                   is_fc_site=lambda: False, get_system_timezone=lambda: "UTC")
+                   get_system_timezone=lambda: "UTC")
         exec(compile(module, str(path), "exec"), env)
         # the real collector has its own unit tests (crm/tests/test_boot_extensions_unit.py)
-        env.update(get_cloud_settings=dict, get_state_options=dict, get_default_route=lambda: "/crm", get_title_field_chains=dict,
+        env.update(get_state_options=dict, get_default_route=lambda: "/crm", get_title_field_chains=dict,
                    collect_settings_access=dict, converted_leads_shown=lambda: True,
                    collect_settings_pages=lambda paths, roles: {}, collect_record_tabs=lambda paths, roles: {},
+                   collect_sidebar_items=lambda paths: [], collect_head_scripts=list,
                    collect_boot_extensions=lambda paths: {k: v for path in paths for k, v in methods[path]().items()})
-        boot = env["get_boot"]()
+        # get_boot imports the password check from the framework; there is no framework here
+        user_module = SimpleNamespace(needs_password_setup=lambda: False)
+        with patch.dict(sys.modules, {"frappe.core.doctype.user.user": user_module}):
+            boot = env["get_boot"]()
         return boot if full else boot["translated_messages"]
 
     def test_boot_hook_preserves_request_locale_and_runtime_messages(self):
@@ -86,8 +92,6 @@ class BootTranslationsTest(unittest.TestCase):
     def test_real_overlay_is_crm_scoped_without_mutating_cached_base(self):
         import importlib.util
         import os
-        import sys
-        from unittest.mock import patch
         overlay = os.environ.get("CRM_TRANSLATIONS_API")
         if not overlay:
             self.skipTest("Set CRM_TRANSLATIONS_API to the optional app's translations_api.py")

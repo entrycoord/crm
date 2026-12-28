@@ -197,7 +197,7 @@ class SettingsAccessTest(unittest.TestCase):
 	def test_the_settings_manager_opens_the_pages_that_have_no_doctype_of_their_own(self):
 		module, _ = load({}, writable=("FCRM Settings",))
 		access = module.collect_settings_access()
-		for key in ("General", "Brand", "Accounts", "Templates", "Assignment Rules", "Home Actions"):
+		for key in ("General", "Brand", "Accounts", "Templates", "Assignment Rules", "App menu"):
 			self.assertTrue(access[key], key)
 		self.assertFalse(access["Statuses"])
 		self.assertFalse(access["Users"])

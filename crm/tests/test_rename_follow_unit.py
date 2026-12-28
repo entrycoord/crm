@@ -144,5 +144,24 @@ class RenameInKanbanColumnsTest(unittest.TestCase):
 			module.rename_in_kanban_columns('{"name": "a"}', "a", "b")
 
 
+class RenameInHomeLayoutTest(unittest.TestCase):
+	def test_widget_filters_follow_and_other_widgets_are_left_alone(self):
+		layout = [
+			{"name": "team_overview", "config": {"doctype": "Deal", "filters": {"status": "Quoted"}}},
+			{"name": "tasks", "config": {}},
+		]
+		result = module.rename_in_home_layout(json.dumps(layout), lambda setting: FIELDS, "Quoted", "Proposed")
+		self.assertEqual(json.loads(result)[0]["config"]["filters"], {"status": "Proposed"})
+		self.assertEqual(json.loads(result)[1], layout[1])
+
+	def test_nothing_to_follow_and_broken_json(self):
+		layout = [{"name": "team_overview", "config": {"filters": {"status": "Later"}}}]
+		self.assertIsNone(
+			module.rename_in_home_layout(json.dumps(layout), lambda setting: FIELDS, "Quoted", "Proposed")
+		)
+		with self.assertRaises(ValueError):
+			module.rename_in_home_layout('{"a": 1}', lambda setting: FIELDS, "Quoted", "Proposed")
+
+
 if __name__ == "__main__":
 	unittest.main()

@@ -5,7 +5,9 @@
     :extensions="extensions"
     :placeholder="placeholder"
     :editable="editable"
-    :upload-function="(file) => uploadFile(file, doctype, modelValue.name)"
+    :upload-function="
+      (file) => uploadEmailImage(file, doctype, modelValue.name)
+    "
   >
     <div class="relative w-full" @keydown.capture="onDraftKeydown">
       <div class="flex flex-col gap-3">
@@ -251,6 +253,7 @@
             </IconPicker>
           </div>
           <div class="flex shrink-0 items-center justify-end space-x-2">
+            <slot name="actions" />
             <EmailDraftStatus
               v-if="drafts.active.value"
               :indicator="drafts.indicator.value"
@@ -322,7 +325,7 @@ import EmailTemplateSelectorModal from '@/components/Modals/EmailTemplateSelecto
 import {
   buildEditorExtensions,
   fullToolbar,
-  uploadFile,
+  uploadEmailImage,
 } from '@/components/editor/config'
 import EmailDraftBar from '@/email-drafts/EmailDraftBar.vue'
 import EmailDraftStatus from '@/email-drafts/EmailDraftStatus.vue'

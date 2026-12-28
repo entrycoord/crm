@@ -10,7 +10,6 @@ vi.mock('@/stores/settings', async () => {
   return { getSettings: () => ({ settings: state.settings }) }
 })
 import { normalizeHelpUrl, useHelpUrl } from '@/composables/useHelpUrl'
-import { getHelpArticles } from '@/data/helpArticles'
 
 beforeEach(() => {
   state.settings.value = {}
@@ -61,11 +60,5 @@ describe('useHelpUrl', () => {
     expect(open).toHaveBeenLastCalledWith('https://help.example.com/crm', '_blank', 'noopener')
     openHelp('first-steps')
     expect(open).toHaveBeenLastCalledWith('https://help.example.com/crm/first-steps', '_blank', 'noopener')
-  })
-})
-
-describe('help article data', () => {
-  it('is empty until our own content is added', () => {
-    expect(getHelpArticles()).toEqual([])
   })
 })

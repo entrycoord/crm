@@ -176,7 +176,7 @@ def find_thread_target(doctype: str, name: str):
 	return candidates[0] if candidates else None
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def send_scheduled_email_now(name: str):
 	"""Send a scheduled email right away instead of at its scheduled time."""
 	communication, queues = get_scheduled_email(name)

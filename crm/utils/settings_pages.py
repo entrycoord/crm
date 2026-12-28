@@ -58,7 +58,7 @@ BUILT_IN_PAGES = (
 	"SLA Policies",
 	"Forms",
 	"Enrichment",
-	"Home Actions",
+	"App menu",
 	"Telephony",
 	"WhatsApp",
 	"ERPNext",

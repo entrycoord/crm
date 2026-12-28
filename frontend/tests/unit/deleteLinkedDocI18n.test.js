@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { createApp, h } from 'vue'
+vi.mock('@/utils/dialogs', () => ({ createDialog: () => ({}) }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push() {} }) }))
 vi.mock('@/data/document', () => ({ markDocumentAsDeleted() {}, unmarkDocumentAsDeleted() {}, expireDeletionMarker() {} }))
 vi.mock('frappe-ui', () => {

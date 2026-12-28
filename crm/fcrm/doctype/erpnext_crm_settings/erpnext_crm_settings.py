@@ -2,6 +2,7 @@
 # For license information, please see license.txt
 
 import json
+from urllib.parse import urlencode
 
 import frappe
 from frappe import _
@@ -12,6 +13,7 @@ from frappe.model.document import Document
 from frappe.utils import get_url_to_form, get_url_to_list
 
 from crm.integrations.erpnext import lead_quotations
+from crm.integrations.erpnext.deal_outcomes import status_type, sync_enabled
 
 LEAD_FORM_SCRIPT_NAME = "Create Quotation from CRM Lead"
 
@@ -38,6 +40,10 @@ def _get_enabled_settings():
 	if not settings.enabled:
 		frappe.throw(_("ERPNext is not integrated with the CRM"))
 	return settings
+
+
+def _check_deal_permission(crm_deal: str):
+	frappe.has_permission("CRM Deal", "read", doc=crm_deal, throw=True)
 
 
 class ERPNextCRMSettings(Document):
@@ -78,6 +84,7 @@ class ERPNextCRMSettings(Document):
 		if self.enabled:
 			self.validate_if_erpnext_installed()
 			self.validate_quotation_parent()
+			self.validate_deal_closure()
 			self.add_quotation_to_option()
 			self.create_custom_fields()
 			self.create_crm_form_script()
@@ -86,6 +93,17 @@ class ERPNextCRMSettings(Document):
 				from crm.fcrm.doctype.crm_product.reconcile_job import enqueue_reconciliation
 
 				enqueue_reconciliation()
+
+	def validate_deal_closure(self):
+		"""Require an outcome mapping before enabling automatic Deal closure."""
+		if not sync_enabled(self):
+			return
+		if status_type(self.won_deal_status) != "Won" or status_type(self.lost_deal_status) != "Lost":
+			frappe.throw(_("Select a Won stage and a Lost stage for automatic Deal closure."))
+		if not self.default_deal_loss_reason or not frappe.db.exists(
+			"CRM Lost Reason", self.default_deal_loss_reason
+		):
+			frappe.throw(_("Select a default loss reason for automatic Deal closure."))
 
 	def validate_if_erpnext_installed(self):
 		if not self.is_erpnext_in_different_site:
@@ -240,8 +258,11 @@ class ERPNextCRMSettings(Document):
 				}
 			).insert()
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def reset_erpnext_form_script(self):
+		"""Restore the quotation script only for users allowed to edit form scripts."""
+		frappe.only_for("System Manager")
+		frappe.has_permission("CRM Form Script", "write", throw=True)
 		try:
 			if frappe.db.exists("CRM Form Script", "Create Quotation from CRM Deal"):
 				script = get_crm_form_script()
@@ -395,6 +416,7 @@ def get_local_customer(crm_deal: str):
 
 @frappe.whitelist()
 def get_customer_link(crm_deal: str):
+	_check_deal_permission(crm_deal)
 	erpnext_crm_settings = _get_enabled_settings()
 
 	if not erpnext_crm_settings.is_erpnext_in_different_site:
@@ -516,6 +538,8 @@ def get_lead_quotation_url(crm_lead: str):
 
 @frappe.whitelist()
 def get_quotation_url(crm_deal: str, organization: str | None = None):
+	_check_deal_permission(crm_deal)
+	organization = _get_quotation_organization(crm_deal, organization)
 	erpnext_crm_settings = _get_enabled_settings()
 
 	contact = get_primary_contact(crm_deal)
@@ -547,9 +571,16 @@ def get_quotation_url(crm_deal: str, organization: str | None = None):
 		}
 
 	# Filter out None values and build query string
-	query_string = "&".join(f"{key}={value}" for key, value in params.items() if value is not None)
+	query_string = urlencode({key: value for key, value in params.items() if value is not None})
 
 	return f"{base_url}?{query_string}"
+
+
+def _get_quotation_organization(crm_deal: str, organization: str | None = None):
+	deal_organization = frappe.db.get_value("CRM Deal", crm_deal, "organization")
+	if organization and organization != deal_organization:
+		frappe.throw(_("Organization does not match the CRM Deal"), frappe.PermissionError)
+	return deal_organization
 
 
 def create_prospect_in_remote_site(crm_deal, erpnext_crm_settings):
@@ -590,6 +621,9 @@ def create_prospect_in_remote_site(crm_deal, erpnext_crm_settings):
 def prefill_quotation_items(crm_deal: str | None = None, crm_lead: str | None = None):
 	"""Quotation lines from the product table of the deal (or, for a lead quotation, of the lead)."""
 	if crm_deal:
+		if not frappe.db.exists("CRM Deal", crm_deal):
+			return []
+		_check_deal_permission(crm_deal)
 		return lead_quotations.prefill_items_from_products("CRM Deal", crm_deal)
 	if crm_lead:
 		return lead_quotations.prefill_items_from_products("CRM Lead", crm_lead)
@@ -619,12 +653,19 @@ def get_contacts(doc):
 
 
 def get_organization_address(organization: str | None = None):
+	"""Return an organization's address only when both records are readable."""
 	if not organization:
 		return None
+	frappe.has_permission("CRM Organization", "read", doc=organization, throw=True)
 	address = frappe.db.get_value("CRM Organization", organization, "address")
 	address = frappe.get_cached_doc("Address", address) if address else None
 	if not address:
 		return None
+	address.check_permission("read")
+	return _get_address_details(address)
+
+
+def _get_address_details(address):
 	return {
 		"name": address.name,
 		"address_title": address.address_title,
@@ -642,7 +683,8 @@ def get_organization_address(organization: str | None = None):
 def create_customer_in_erpnext(doc, method):
 	erpnext_crm_settings = frappe.get_single("ERPNext CRM Settings")
 	if (
-		not erpnext_crm_settings.enabled
+		doc.flags.skip_erpnext_customer
+		or not erpnext_crm_settings.enabled
 		or not erpnext_crm_settings.create_customer_on_status_change
 		or doc.status != erpnext_crm_settings.deal_status
 	):
@@ -682,9 +724,11 @@ def check_customer_for_quotation(quotation: str):
 	"""Create/fetch the Customer for the CRM Deal behind a quotation. Called when a
 	Sales Order form is opened from a CRM Deal quotation that has no customer yet.
 	"""
+	frappe.has_permission("Quotation", "read", doc=quotation, throw=True)
 	crm_deal = frappe.db.get_value("Quotation", quotation, "crm_deal")
 	if not crm_deal:
 		return None
+	_check_deal_permission(crm_deal)
 	return check_customer_for_deal(crm_deal)
 
 

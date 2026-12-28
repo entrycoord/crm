@@ -110,6 +110,10 @@ import CommentIcon from '@/components/Icons/CommentIcon.vue'
 import Email2Icon from '@/components/Icons/Email2Icon.vue'
 import { isContentEmpty } from '@/utils'
 import { createDialog } from '@/utils/dialogs'
+import {
+  getEmailSubject,
+  loadUserEmailSubjects,
+} from '@/composables/emailSubject'
 import { usersStore } from '@/stores/users'
 import { useStorage, useWindowSize } from '@vueuse/core'
 import { useTelemetry } from '@framework/ui/telemetry'
@@ -201,16 +205,12 @@ const attachments = useStorage(
   },
 )
 
-const subject = computed(() => {
-  let prefix = ''
-  if (doc.value?.lead_name) {
-    prefix = doc.value.lead_name
-  } else if (doc.value?.organization) {
-    prefix = doc.value.organization
-  }
-  return `${prefix} (#${doc.value.name})`
-})
+loadUserEmailSubjects()
 
+const subject = computed(() => getEmailSubject(props.doctype, doc.value))
+
+// A subject format that loads after mount needs no copying into the editor: its subject
+// picker reads the `subject` prop live, and assigning it would turn it into typed text
 watch(
   () => showEmailBox.value,
   (value) => {

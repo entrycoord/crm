@@ -18,14 +18,10 @@
               <DotIcon class="h-2.5 w-2.5 text-ink-gray-5" :radius="2" />
             </div>
             <div v-if="task.due_date">
-              <Tooltip
-                :text="formatUserDateTime(task.due_date, { weekday: true })"
-              >
+              <Tooltip :text="formatTaskDue(task, 'long')">
                 <div class="flex gap-2">
                   <CalendarIcon />
-                  <div>
-                    {{ formatUserDateTime(task.due_date, { seconds: false }) }}
-                  </div>
+                  <div>{{ formatTaskDue(task) }}</div>
                 </div>
               </Tooltip>
             </div>
@@ -99,7 +95,7 @@ import TaskPriorityIcon from '@/components/Icons/TaskPriorityIcon.vue'
 import DotIcon from '@/components/Icons/DotIcon.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { taskStatusOptions } from '@/utils'
-import { formatUserDateTime } from '@/utils/dateTime'
+import { formatTaskDue } from '@/utils/task'
 import { usersStore } from '@/stores/users'
 import { globalStore } from '@/stores/global'
 import { Tooltip, Dropdown } from 'frappe-ui'

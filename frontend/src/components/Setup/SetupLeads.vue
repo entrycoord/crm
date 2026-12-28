@@ -39,16 +39,14 @@
         <span class="text-p-sm text-ink-gray-6">{{ option.description }}</span>
       </button>
     </div>
-    <div class="mt-auto flex items-center gap-2 pt-8">
+    <div class="mt-auto flex items-center justify-end gap-2 pt-8">
       <Button
         iconLeft="lucide-clock"
-        variant="ghost"
         :label="__('I\'ll add leads later')"
         @click="emit('skip')"
       />
       <Button
         iconLeft="lucide-arrow-right"
-        class="flex-1"
         variant="solid"
         :label="__('Continue')"
         :disabled="selected !== 'sample'"
@@ -64,6 +62,7 @@ import LucideSparkles from '~icons/lucide/sparkles'
 import SetupImport from '@/components/Setup/SetupImport.vue'
 import { useCrmOnboarding } from '@/composables/onboarding'
 import { useDemoData } from '@/composables/demoData'
+import { refreshHome } from '@/composables/homeWidget'
 import { Button, call, toast } from 'frappe-ui'
 import { useTelemetry } from '@framework/ui/telemetry'
 import { ref } from 'vue'
@@ -84,7 +83,7 @@ function back() {
   return true
 }
 
-defineExpose({ back })
+defineExpose({ back, canGoBack: importing })
 
 const options = [
   {
@@ -109,6 +108,7 @@ const options = [
   },
 ]
 
+// This build creates no demo data on its own (crm/www/crm.py): it is loaded only when chosen here.
 function continueWithSample() {
   capture('setup_leads_option', { option: 'sample' })
   loadSampleData()
@@ -124,6 +124,7 @@ async function loadSampleData() {
       method: 'restore_demo_data',
     })
     isDemoDataCreated.value = true
+    refreshHome()
   } catch (error) {
     capture('setup_sample_data_failed')
     toast.error(error.messages?.[0] || __('Could not load sample data'))
@@ -132,6 +133,18 @@ async function loadSampleData() {
 
 function onImported(result) {
   completeStep('create_first_lead')
+  discardSampleData()
   emit('done', { source: 'csv', imported: result.imported })
+}
+
+async function discardSampleData() {
+  try {
+    await call('crm.demo.api.discard_demo_data')
+    isDemoDataCreated.value = false
+    refreshHome()
+  } catch (error) {
+    capture('setup_discard_sample_data_failed')
+    toast.error(error.messages?.[0] || __('Could not clear sample data'))
+  }
 }
 </script>

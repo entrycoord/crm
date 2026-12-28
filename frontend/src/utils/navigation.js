@@ -6,11 +6,13 @@ import OrganizationsIcon from '@/components/Icons/OrganizationsIcon.vue'
 import PhoneIcon from '@/components/Icons/PhoneIcon.vue'
 import TaskIcon from '@/components/Icons/TaskIcon.vue'
 import LucideFilePenLine from '~icons/lucide/file-pen-line'
+import LucideHouse from '~icons/lucide/house'
 import LucideLayoutDashboard from '~icons/lucide/layout-dashboard'
 import { emailDraftsEnabled } from '@/email-drafts/useEmailDraftConfig'
 import router from '@/router'
 
 export const navigationItems = [
+  { label: 'Home', icon: LucideHouse, route: 'Home', desktopOnly: true },
   {
     label: 'Dashboard',
     icon: LucideLayoutDashboard,

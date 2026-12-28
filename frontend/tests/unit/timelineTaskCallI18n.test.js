@@ -192,6 +192,7 @@ describe('open-record action of the task / note modals', () => {
   ])('%s modal: %s -> %s', (_, Form, doctype, label) => {
     vi.stubGlobal('__', translate)
     const form = new Form()
+    form.setFieldProperty = () => {} // the due date's fieldtype follows "all day"
     form.doc = { reference_doctype: doctype, reference_docname: 'X-1' }
     form.onRender()
     expect(form.actions[0].label).toBe(label)

@@ -23,7 +23,12 @@
   "quotation_parent",
   "quotation_carry_notify_section",
   "quotation_carry_notify_roles",
-  "quotation_carry_notify_users"
+  "quotation_carry_notify_users",
+  "deal_closure_section",
+  "close_deals_from_erpnext",
+  "won_deal_status",
+  "lost_deal_status",
+  "default_deal_loss_reason"
  ],
  "fields": [
   {
@@ -145,12 +150,45 @@
    "fieldtype": "Table MultiSelect",
    "label": "Notify Users",
    "options": "CRM Quotation Notify User"
+  },
+  {
+   "depends_on": "eval:doc.enabled && !doc.is_erpnext_in_different_site",
+   "fieldname": "deal_closure_section",
+   "fieldtype": "Section Break",
+   "label": "Deal Closure"
+  },
+  {
+   "default": "0",
+   "fieldname": "close_deals_from_erpnext",
+   "fieldtype": "Check",
+   "label": "Close Deals from ERP"
+  },
+  {
+   "depends_on": "close_deals_from_erpnext",
+   "fieldname": "won_deal_status",
+   "fieldtype": "Link",
+   "label": "Won Stage",
+   "options": "CRM Deal Status"
+  },
+  {
+   "depends_on": "close_deals_from_erpnext",
+   "fieldname": "lost_deal_status",
+   "fieldtype": "Link",
+   "label": "Lost Stage",
+   "options": "CRM Deal Status"
+  },
+  {
+   "depends_on": "close_deals_from_erpnext",
+   "fieldname": "default_deal_loss_reason",
+   "fieldtype": "Link",
+   "label": "Default Loss Reason",
+   "options": "CRM Lost Reason"
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-09 09:00:00.000000",
+ "modified": "2026-12-28 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "FCRM",
  "name": "ERPNext CRM Settings",

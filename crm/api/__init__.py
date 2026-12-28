@@ -1,3 +1,5 @@
+from urllib.parse import urlencode
+
 import frappe
 from frappe import _
 from frappe.core.api.file import get_max_file_size
@@ -5,7 +7,7 @@ from frappe.rate_limiter import rate_limit
 from frappe.translate import get_all_translations
 from frappe.utils import split_emails, validate_email_address
 
-from crm.utils import is_frappe_version
+from crm.utils import is_frappe_version, sales_user_only
 
 
 @frappe.whitelist(allow_guest=True)  # nosemgrep: guest-whitelisted-method
@@ -19,9 +21,14 @@ def get_translations():
 
 
 @frappe.whitelist()
+@sales_user_only
 def get_unsubscribed_emails(emails: list[str], doctype: str, name: str) -> list[str]:
 	"""Mirror the filter in frappe's QueueBuilder, which drops these recipients without an error."""
+	if doctype not in ("CRM Lead", "CRM Deal") or not name:
+		frappe.throw(_("Select a CRM lead or deal"), frappe.PermissionError)
 	frappe.has_permission(doctype, "read", name, throw=True)
+	if len(emails) > 200:
+		frappe.throw(_("Check at most 200 email addresses at a time"))
 	if not emails:
 		return []
 
@@ -73,38 +80,33 @@ def accept_invitation(key: str | None = None):
 	if not result:
 		frappe.throw(_("Invalid or expired key"))
 	invitation = frappe.get_doc("CRM Invitation", result[0])
+
+	frappe.local.response["type"] = "redirect"
+	if frappe.db.exists("User", invitation.email) and frappe.session.user != invitation.email:
+		accept_url = f"/api/method/crm.api.accept_invitation?key={key}"
+		frappe.local.response["location"] = "/login?" + urlencode({"redirect-to": accept_url})
+		return
+
 	is_new_user = invitation.accept()
-	invitation.reload()
 
 	# this is a GET request, which is rolled back unless a commit is requested
 	frappe.local.flags.commit = True
 
-	if invitation.status == "Accepted":
-		frappe.local.response["type"] = "redirect"
-		if is_new_user:
-			# a new user has no password yet, send them to the set password page
-			# which logs them in and redirects to /crm once the password is set
-			user = frappe.get_doc("User", invitation.email)
-			frappe.local.response["location"] = user._reset_password()
-		else:
-			frappe.local.login_manager.login_as(invitation.email)
-			frappe.local.response["location"] = "/crm"
+	if is_new_user:
+		# a new user has no password yet, send them to the set password page
+		# which logs them in and redirects to /crm once the password is set
+		user = frappe.get_doc("User", invitation.email)
+		frappe.local.response["location"] = user._reset_password()
+	else:
+		frappe.local.response["location"] = "/crm"
 
 
 @frappe.whitelist()
 def invite_by_email(emails: str, role: str):
+	from crm.fcrm.doctype.crm_invitation.crm_invitation import expire_invitations, validate_can_invite
+
 	frappe.only_for(["Sales Manager", "System Manager"], True)
-
-	user_roles = frappe.get_roles(frappe.session.user)
-
-	if role == "System Manager" and "System Manager" not in user_roles:
-		frappe.throw(_("You are not allowed to invite System Managers"), frappe.PermissionError)
-
-	if role == "Sales Manager" and "System Manager" not in user_roles:
-		frappe.throw(_("You are not allowed to invite Sales Managers"), frappe.PermissionError)
-
-	if role not in ["System Manager", "Sales Manager", "Sales User"]:
-		frappe.throw(_("Cannot invite for this role"), frappe.PermissionError)
+	validate_can_invite(role)
 
 	if not emails:
 		return
@@ -112,12 +114,15 @@ def invite_by_email(emails: str, role: str):
 	email_list = split_emails(email_string)
 	if not email_list:
 		return
+	# the daily job may not have expired them yet
+	expire_invitations(email_list)
 	existing_members = frappe.db.get_all("User", filters={"email": ["in", email_list]}, pluck="email")
 	existing_invites = frappe.db.get_all(
 		"CRM Invitation",
 		filters={
 			"email": ["in", email_list],
 			"role": ["in", ["System Manager", "Sales Manager", "Sales User"]],
+			"status": "Pending",
 		},
 		pluck="email",
 	)

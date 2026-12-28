@@ -85,7 +85,17 @@ class TestCopyLead(LeadCopyCase):
 		lead.reload()
 		lead.status = other_status
 		lead.save(ignore_permissions=True)
-		frappe.db.set_value(LEAD, lead.name, {"converted": 1, "first_responded_on": "2026-01-01 10:00:00"})
+		frappe.db.set_value(
+			LEAD,
+			lead.name,
+			{
+				"converted": 1,
+				"first_responded_on": "2026-01-01 10:00:00",
+				"last_inbound_at": "2026-01-01 09:00:00",
+				"last_outbound_at": "2026-01-01 10:00:00",
+				"awaiting_reply_since": "2026-01-01 11:00:00",
+			},
+		)
 
 		name = lead_copy_api.copy_lead(lead.name)
 
@@ -103,6 +113,7 @@ class TestCopyLead(LeadCopyCase):
 		self.assertEqual(copy.status, frappe.get_all("CRM Lead Status", {"name": "New"}, pluck="name")[0])
 		self.assertFalse(copy.converted)
 		self.assertFalse(copy.first_responded_on)
+		self.assertFalse(copy.last_inbound_at or copy.last_outbound_at or copy.awaiting_reply_since)
 		self.assertEqual(copy.lead_score, 0)
 		self.assertFalse(copy.lost_notes)
 		self.assertFalse(copy.facebook, "a no_copy field stays empty")

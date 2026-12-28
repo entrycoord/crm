@@ -37,12 +37,6 @@ describe('referenceDoctypeLabel', () => {
     expect(referenceDoctypeLabel('Custom Thing', t)).toBe('Custom Thing')
     expect(referenceDoctypeLabel(undefined, t)).toBeUndefined()
   })
-  it('is used by the mobile notification list', () => {
-    expect(mobileNotification).toContain(
-      'referenceDoctypeLabel(n.reference_doctype)',
-    )
-    expect(mobileNotification).not.toContain('[n.reference_doctype]')
-  })
 })
 
 describe('EmptyState layout', () => {

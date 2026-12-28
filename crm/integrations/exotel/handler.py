@@ -1,9 +1,13 @@
+import hmac
+
 import frappe
 import requests
 from frappe import _
 from frappe.integrations.utils import create_request_log
 
-from crm.integrations.api import get_contact_by_phone_number
+from crm.integrations.api import find_contact_by_phone_number
+from crm.integrations.exotel.sla import enqueue_call_response
+from crm.utils import sales_user_only
 
 # Endpoints for webhook
 
@@ -39,14 +43,16 @@ def handle_request(**kwargs):
 		call_payload = kwargs
 
 		if call_agent := get_call_agent(call_payload):
-			frappe.publish_realtime("exotel_call", call_payload, user=call_agent)
+			frappe.publish_realtime("exotel_call", get_call_ui_payload(call_payload), user=call_agent)
 
 		status = call_payload.get("Status")
 		if status == "free":
 			return
 
 		if call_log := get_call_log(call_payload):
-			update_call_log(call_payload, call_log=call_log)
+			updated = update_call_log(call_payload, call_log=call_log)
+			if updated and updated.status == "Completed":
+				enqueue_call_response(updated.name)
 		elif call_payload.get("Direction") == "incoming":
 			create_call_log(
 				call_id=call_payload.get("CallSid"),
@@ -78,18 +84,17 @@ def handle_request(**kwargs):
 
 
 # Outgoing Call
-@frappe.whitelist()
-def make_a_call(to_number: str, from_number: str | None = None, caller_id: str | None = None):
+@frappe.whitelist(methods=["POST"])
+@sales_user_only
+def make_a_call(to_number: str):
 	if not is_integration_enabled():
 		frappe.throw(_("Please setup Exotel integration"), title=_("Integration Not Enabled"))
 
 	endpoint = get_exotel_endpoint("Calls/connect.json?details=true")
 
-	if not from_number:
-		from_number = frappe.get_value("CRM Telephony Agent", {"user": frappe.session.user}, "mobile_no")
-
-	if not caller_id:
-		caller_id = frappe.get_value("CRM Telephony Agent", {"user": frappe.session.user}, "exotel_number")
+	from_number, caller_id = frappe.get_value(
+		"CRM Telephony Agent", {"user": frappe.session.user}, ["mobile_no", "exotel_number"]
+	) or (None, None)
 
 	if not caller_id:
 		frappe.throw(
@@ -168,10 +173,10 @@ def get_all_exophones():
 
 
 def get_status_updater_url():
-	from frappe.utils.data import get_url
+	from crm.utils.site_url import get_site_url
 
-	webhook_verify_token = frappe.db.get_single_value("CRM Exotel Settings", "webhook_verify_token")
-	return get_url(
+	webhook_verify_token = get_exotel_settings().get_password("webhook_verify_token", raise_exception=False)
+	return get_site_url(
 		f"api/method/crm.integrations.exotel.handler.handle_request"
 		f"?key={webhook_verify_token}&agent={frappe.session.user}"
 	)
@@ -184,9 +189,11 @@ def get_exotel_settings():
 def validate_request():
 	# workaround security since exotel does not support request signature
 	# /api/method/<exotel-integration-method>?key=<exotel-webhook=verify-token>
-	webhook_verify_token = frappe.db.get_single_value("CRM Exotel Settings", "webhook_verify_token")
+	webhook_verify_token = get_exotel_settings().get_password("webhook_verify_token", raise_exception=False)
 	key = frappe.request.args.get("key")
-	is_valid = key and key == webhook_verify_token
+	is_valid = (
+		key and webhook_verify_token and hmac.compare_digest(key.encode(), webhook_verify_token.encode())
+	)
 
 	if not is_valid:
 		frappe.throw(_("Unauthorized request"), exc=frappe.PermissionError)
@@ -231,7 +238,7 @@ def create_call_log(
 
 
 def link(contact_number, call_log):
-	contact = get_contact_by_phone_number(contact_number)
+	contact = find_contact_by_phone_number(contact_number)
 	if contact.get("name"):
 		doctype = "Contact"
 		docname = contact.get("name")
@@ -256,6 +263,30 @@ def get_call_agent(call_payload):
 
 	if call_log := get_call_log(call_payload):
 		return call_log.receiver if call_log.type == "Incoming" else call_log.caller
+
+
+# Only the fields the call popup reads.
+CALL_UI_FIELDS = (
+	"CallSid",
+	"AgentEmail",
+	"EventType",
+	"Direction",
+	"Status",
+	"CallType",
+	"DialCallStatus",
+	"DialCallDuration",
+	"From",
+	"CallFrom",
+	"To",
+	"Legs[0][Status]",
+	"Legs[1][Status]",
+	"Legs[0][OnCallDuration]",
+)
+
+
+def get_call_ui_payload(call_payload: dict) -> dict:
+	"""Expose only fields used by the call popup."""
+	return {field: call_payload[field] for field in CALL_UI_FIELDS if field in call_payload}
 
 
 # Exotel reports call status in lowercase, hyphenated form. Map it onto the

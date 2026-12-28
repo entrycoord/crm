@@ -7,7 +7,7 @@ import { getSettings } from '@/stores/settings'
  * The URL comes from the `help_url` key of the FCRM Settings document the SPA
  * already loads (a deployment adds it through an `as_dict` override; a plain
  * install does not, and then there is simply no help).  Empty or missing means
- * "no help": the sidebar Help item, the Help centre, the "Documentation"
+ * "no help": the "Documentation" entry of the app menu, the "Documentation"
  * buttons of empty lists and the "?" links of the Settings pages are not
  * rendered.  When it is set, every one of them points at this single URL.
  */

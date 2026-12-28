@@ -32,7 +32,7 @@ describe('automation editor shows human labels', () => {
     )
   })
 
-  it('keeps room for the "Enabled" header and the status badge', () => {
+  it('keeps room for the "Enabled" header and the owner column', () => {
     const columns = readFileSync(
       path.resolve(
         import.meta.dirname,
@@ -41,7 +41,7 @@ describe('automation editor shows human labels', () => {
       'utf8',
     )
     expect(columns).toMatch(
-      /minmax\(104px, 1\.3fr\)[\s\S]*minmax\(104px, 1fr\)/,
+      /minmax\(104px, 1fr\)[\s\S]*minmax\(80px, 1\.2fr\)/,
     )
   })
 })

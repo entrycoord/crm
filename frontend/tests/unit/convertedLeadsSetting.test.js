@@ -78,7 +78,8 @@ describe('lead list filters', () => {
       join(import.meta.dirname, '../../src/pages/Leads.vue'),
       'utf8',
     )
-    expect(page).toContain(':filters="defaultLeadListFilters"')
+    expect(page).toContain(':filters="listFilters"')
+    expect(page).toContain('...defaultLeadListFilters.value')
     expect(page).not.toMatch(/converted:\s*0/)
   })
 })

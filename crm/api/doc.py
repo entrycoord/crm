@@ -103,11 +103,16 @@ def get_filterable_fields(doctype: str):
 		{"fieldname": "modified", "fieldtype": "Datetime", "label": "Last Updated On"},
 	]
 
+	# nested set doctypes, found the same way frappe's boot builds `nested_set_doctypes`;
+	# Link fields to them can use the "descendants of" filter operators
+	tree_doctypes = set(frappe.get_all("DocField", {"fieldname": "lft"}, pluck="parent"))
+
 	for field in standard_fields + meta.get("fields", []):
 		if field.get("fieldname") not in restricted_fields and field.get("fieldtype") in allowed_fieldtypes:
 			field["name"] = field.get("fieldname")
 			field["label"] = _(field.get("label"))
 			field["value"] = field.get("fieldname")
+			field["is_tree"] = field.get("fieldtype") == "Link" and field.get("options") in tree_doctypes
 			fields.append(field)
 
 	return fields
@@ -207,10 +212,16 @@ def get_quick_filters(doctype: str, cached: bool = True):
 	return quick_filters
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def update_quick_filters(quick_filters: str, old_filters: str, doctype: str):
+	frappe.only_for(("System Manager", "Sales Manager"))
 	quick_filters = json.loads(quick_filters)
 	old_filters = json.loads(old_filters)
+
+	meta = frappe.get_meta(doctype)
+	for fieldname in {*quick_filters, *old_filters}:
+		if fieldname != "name" and not meta.get_field(fieldname):
+			frappe.throw(_("{0} is not a field of {1}").format(fieldname, doctype))
 
 	new_filters = [filter for filter in quick_filters if filter not in old_filters]
 	removed_filters = [filter for filter in old_filters if filter not in quick_filters]
@@ -407,6 +418,8 @@ def get_data(
 		if meta.track_seen and "_seen" not in rows:
 			rows.append("_seen")
 
+		add_task_all_day(doctype, rows)
+
 		data = (
 			frappe.get_list(
 				doctype,
@@ -450,6 +463,8 @@ def get_data(
 		for field in kanban_fields:
 			if field not in rows:
 				rows.append(field)
+
+		add_task_all_day(doctype, rows)
 
 		for kc in kanban_columns:
 			column_filters = {column_field: kc.get("name")}
@@ -589,6 +604,11 @@ def get_data(
 	}
 
 
+def add_task_all_day(doctype, rows):
+	if doctype == "CRM Task" and "due_date" in rows and "all_day" not in rows:
+		rows.append("all_day")
+
+
 def parse_list_data(data, doctype):
 	_list = get_controller(doctype)
 	if hasattr(_list, "parse_list_data"):
@@ -656,6 +676,7 @@ def add_seen(doctype: str, name: str):
 	doc = frappe.get_doc(doctype, name)
 	doc.check_permission("read")
 	doc.add_seen()
+	doc.add_viewed()
 
 
 @frappe.whitelist()
@@ -741,11 +762,26 @@ def get_linked_docs_of_document(doctype: str, docname: str):
 		return []
 
 	doc.check_permission("read")
-	return [
-		d
-		for d in get_linked_docs_data(doc)
-		if frappe.has_permission(d["reference_doctype"], "read", d["reference_docname"])
-	]
+	linked = get_linked_docs_data(doc)
+	readable = get_readable_links(linked)
+	return [d for d in linked if (d["reference_doctype"], str(d["reference_docname"])) in readable]
+
+
+def get_readable_links(linked: list[dict]) -> set[tuple[str, str]]:
+	"""The (doctype, name) of the linked records the user can read, with one query per doctype."""
+	names_by_doctype = {}
+	for d in linked:
+		names_by_doctype.setdefault(d["reference_doctype"], []).append(d["reference_docname"])
+
+	readable = set()
+	for doctype, names in names_by_doctype.items():
+		if not frappe.has_permission(doctype, "read"):
+			continue
+		permitted = frappe.get_list(
+			doctype, filters={"name": ["in", names]}, pluck="name", limit_page_length=0
+		)
+		readable.update((doctype, str(name)) for name in permitted)
+	return readable
 
 
 def get_linked_docs_data(doc):
@@ -818,6 +854,9 @@ def remove_doc_link(doctype, docname):
 
 
 def remove_contact_link(doctype, docname):
+	# crm.api.whatsapp imports this module at load time
+	from crm.api.whatsapp import WhatsAppRecipientChangeError
+
 	if not doctype or not docname:
 		return
 
@@ -830,12 +869,17 @@ def remove_contact_link(doctype, docname):
 			}
 		)
 		linked_doc_data.save(ignore_permissions=True)
+	except WhatsAppRecipientChangeError:
+		raise
 	except (frappe.DoesNotExistError, frappe.ValidationError):
 		pass
 
 
 @frappe.whitelist()
 def remove_linked_doc_reference(items: str | list, remove_contact: bool = False, delete: bool = False):
+	# crm.api.whatsapp imports this module at load time
+	from crm.api.whatsapp import WhatsAppRecipientChangeError
+
 	if isinstance(items, str):
 		items = frappe.parse_json(items)
 
@@ -853,6 +897,8 @@ def remove_linked_doc_reference(items: str | list, remove_contact: bool = False,
 				remove_doc_link(item["doctype"], item["docname"])
 			if delete:
 				frappe.delete_doc(item["doctype"], item["docname"])
+		except WhatsAppRecipientChangeError:
+			raise
 		except (frappe.DoesNotExistError, frappe.ValidationError):
 			# Skip if document doesn't exist or has validation errors
 			continue
@@ -873,6 +919,10 @@ def delete_bulk_docs(doctype: str, items: str | list, delete_linked: bool = Fals
 	items = frappe.parse_json(items)
 	if not isinstance(items, list):
 		frappe.throw(_("Items must be a list"))
+
+	for doc in items:
+		if frappe.db.exists(doctype, doc):
+			frappe.get_doc(doctype, doc).check_permission("delete")
 
 	for doc in items:
 		try:

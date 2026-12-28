@@ -109,7 +109,7 @@ test('list filter field selector translates labels without mutating source metad
  const start = source.indexOf('const filterFieldOptions = computed(')
  const end = source.indexOf('\nconst availableFilters', start)
  const field = {label:'First Name',fieldname:'first_name'}
- const c = {computed:f=>f(), filterableFields:{data:[field]}, idFieldDoctypes:[], props:{doctype:'Test'}, __:s=>`HU:${s}`}
+ const c = {computed:f=>f(), fieldList:{value:[field]}, idFieldDoctypes:[], props:{doctype:'Test'}, __:s=>`HU:${s}`}
  const options = vm.runInNewContext(source.slice(start,end) + '\nfilterFieldOptions', c)
  assert.equal(options[0].label,'HU:First Name')
  assert.equal(options[0].fieldname,'first_name')

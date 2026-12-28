@@ -35,6 +35,9 @@ RESET_VALUES = {
 	"last_response_time": None,
 	"last_responded_on": None,
 	"communication_status": None,
+	"last_inbound_at": None,
+	"last_outbound_at": None,
+	"awaiting_reply_since": None,
 	"facebook_lead_id": None,
 	"facebook_form_id": None,
 }

@@ -103,7 +103,7 @@ import ERPNextSettings from '@/components/Settings/ERPNextSettings.vue'
 import LeadSyncSourcePage from '@/components/Settings/LeadSyncing/LeadSyncSourcePage.vue'
 import DefaultsSettings from '@/components/Settings/DefaultsSettings.vue'
 import BrandSettings from '@/components/Settings/BrandSettings.vue'
-import HomeActions from '@/components/Settings/HomeActions.vue'
+import AppMenuSettings from '@/components/Settings/AppMenu/AppMenuSettings.vue'
 import FormsSettings from '@/components/Settings/Forms/FormsSettings.vue'
 import GeneralSettings from '@/components/Settings/GeneralSettings.vue'
 import EnrichmentSettings from '@/components/Settings/Enrichment/EnrichmentSettings.vue'
@@ -123,7 +123,7 @@ import {
   activeSettingsPage,
   disableSettingModalOutsideClick,
 } from '@/composables/settings'
-import { isWhatsappInstalled } from '@/composables/whatsapp'
+import { isWhatsAppInstalled } from '@/composables/whatsapp'
 import ExtensionSettingsPage from '@/components/Settings/ExtensionSettingsPage.vue'
 import { readSettingsPages } from '@/extensions/settingsPages'
 import { addExtensionPages, visibleTabs } from '@/extensions/settingsTabs'
@@ -164,7 +164,7 @@ function getExtensionPages(builtInKeys) {
   return extensionPagesCache
 }
 
-const tabs = computed(() => {
+const allTabs = computed(() => {
   let _tabs = [
     {
       id: 'user',
@@ -315,10 +315,10 @@ const tabs = computed(() => {
       label: __('Customization'),
       items: [
         {
-          key: 'Home Actions',
-          label: __('Home Actions'),
-          component: markRaw(HomeActions),
-          icon: 'house',
+          key: 'App menu',
+          label: __('App menu'),
+          component: markRaw(AppMenuSettings),
+          icon: 'menu',
         },
       ],
     },
@@ -337,7 +337,7 @@ const tabs = computed(() => {
           label: __('WhatsApp'),
           icon: WhatsAppIcon,
           component: markRaw(WhatsAppSettings),
-          condition: () => isWhatsappInstalled.value,
+          condition: () => isWhatsAppInstalled.value,
         },
         {
           key: 'ERPNext',
@@ -362,22 +362,35 @@ const tabs = computed(() => {
     label: __,
   })
 
-  // Users without manager rights see no page but their own (plan Q6); the server decides
-  // from the permissions behind each page, the role check is only the fallback
-  return visibleTabs(_tabs, (key) => settingsPageAllowed(key, isManager))
+  return _tabs
 })
+
+// Users without manager rights see no page but their own (plan Q6); the server decides
+// from the permissions behind each page, the role check is only the fallback
+const tabs = computed(() =>
+  visibleTabs(allTabs.value, (key) => settingsPageAllowed(key, isManager)),
+)
 
 const activeTab = ref(tabs.value[0].items[0])
 const sidebarContainer = ref(null)
 
 function setActiveTab(tabName) {
+  const pages = tabs.value.flatMap((tab) => tab.items)
   activeTab.value =
-    (tabName &&
-      tabs.value
-        .map((tab) => tab.items)
-        .flat()
-        .find((tab) => tab.key === tabName)) ||
-    tabs.value[0].items[0]
+    pages.find((page) => page.key === tabName) ||
+    nextVisiblePage(tabName, pages) ||
+    pages[0]
+}
+
+// A page the user cannot see opens the first one they can see after it.
+function nextVisiblePage(tabName, pages) {
+  const order = allTabs.value.flatMap((tab) => tab.items.map((item) => item.key))
+  const start = order.indexOf(tabName)
+  if (!tabName || start === -1) return null
+  return order
+    .slice(start + 1)
+    .map((key) => pages.find((page) => page.key === key))
+    .find(Boolean)
 }
 
 // Scroll the settings sidebar so the active page is in view (e.g. when opened

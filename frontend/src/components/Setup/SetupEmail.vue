@@ -188,6 +188,8 @@ const state = reactive({
   enable_outgoing: true,
 })
 const editing = ref(false)
+// Setup's Back first returns to the provider list, as the other steps with screens of their own do
+defineExpose({ canGoBack: editing, back: () => (editing.value = false) })
 const showSyncOptions = ref(false)
 const confirmSkip = ref(false)
 const error = ref('')

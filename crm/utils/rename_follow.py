@@ -6,6 +6,7 @@
 `rename_doc` rewrites every Link and Dynamic Link column. What it does not touch:
 
 * the JSON of the saved list / kanban views (`CRM View Settings.filters`, `.kanban_columns`)
+* the widget filters inside the saved Home layouts (`CRM Dashboard.layout`)
 * the `Translation` records that translate the status name
 
 `follow_status_rename` is registered as `after_rename` for the status doctypes (hooks.py), so
@@ -20,6 +21,7 @@ import frappe
 from frappe import _
 
 VIEW_DOCTYPE = "CRM View Settings"
+HOME_LAYOUT_DOCTYPE = "CRM Dashboard"
 
 # Filter operators whose value is a status name (or a list of them). LIKE patterns, numbers,
 # dates and "is set" never carry a status name, so they are left alone.
@@ -154,6 +156,30 @@ def rename_in_kanban_columns(raw, old: str, new: str) -> str | None:
 	return json.dumps(result)
 
 
+def rename_in_home_layout(raw, fields_of, old: str, new: str) -> str | None:
+	"""The ``layout`` JSON of a saved Home layout with `old` replaced in the filters of its widgets.
+
+	`fields_of` gives the filter fields that hold the status for a widget's "Lead", "Deal" or "Both"
+	setting. Returns None when nothing changed. Raises ValueError for JSON that is not a widget list.
+	"""
+	layout = _load_json(raw)
+	if layout is None:
+		return None
+	if not isinstance(layout, list):
+		raise ValueError("layout is not a list")
+
+	changed = False
+	for item in layout:
+		config = item.get("config") if isinstance(item, dict) else None
+		if not isinstance(config, dict) or not config.get("filters"):
+			continue
+		filters = rename_in_filters(config["filters"], fields_of(config.get("doctype") or "Both"), old, new)
+		if filters is not None:
+			config["filters"] = json.loads(filters)
+			changed = True
+	return json.dumps(layout) if changed else None
+
+
 def _load_json(raw):
 	if raw in (None, ""):
 		return None
@@ -243,6 +269,46 @@ def follow_in_views(status_doctype: str, old: str, new: str) -> dict:
 	return {"updated": updated, "skipped": skipped}
 
 
+# --- Home layouts ----------------------------------------------------------------------------
+
+
+def follow_in_home_layouts(status_doctype: str, old: str, new: str) -> dict:
+	"""Rewrite `old` to `new` in the widget filters of every saved Home layout. A layout whose JSON is
+	broken is left as it is and reported in ``skipped``."""
+	from crm.fcrm.doctype.crm_dashboard.home_layout import HOME_PREFIX
+	from crm.fcrm.doctype.crm_dashboard.home_widgets import DOCTYPES
+
+	def fields_of(setting: str) -> set[str]:
+		doctypes = DOCTYPES.get(setting, ())
+		fields = set().union(*(status_link_fields(doctype, status_doctype) for doctype in doctypes))
+		# a filter on leads and deals together stays when the same name is still a status of the other one
+		return {f for f in fields if not _is_other_status(doctypes, f, status_doctype, old)}
+
+	updated, skipped = [], []
+	layouts = frappe.get_all(
+		HOME_LAYOUT_DOCTYPE, filters={"name": ["like", HOME_PREFIX + "%"]}, fields=["name", "layout"]
+	)
+	for row in layouts:
+		try:
+			layout = rename_in_home_layout(row.layout, fields_of, old, new)
+		except ValueError:
+			skipped.append(row.name)
+			continue
+		if layout is not None:
+			frappe.db.set_value(HOME_LAYOUT_DOCTYPE, row.name, "layout", layout)
+			updated.append(row.name)
+	return {"updated": updated, "skipped": skipped}
+
+
+def _is_other_status(doctypes: tuple, fieldname: str, status_doctype: str, name: str) -> bool:
+	for doctype in doctypes:
+		df = frappe.get_meta(doctype).get_field(fieldname)
+		if df and df.fieldtype == "Link" and df.options != status_doctype:
+			if frappe.db.exists(df.options, name):
+				return True
+	return False
+
+
 # --- translations ----------------------------------------------------------------------------
 
 
@@ -317,10 +383,11 @@ def follow_status_rename(doc, method=None, old=None, new=None, merge=False, *arg
 	summary = {}
 	steps = (
 		("views", lambda: follow_in_views(doctype, old, new)),
+		("home layouts", lambda: follow_in_home_layouts(doctype, old, new)),
 		("translations", lambda: follow_in_translations(doctype, old, new)),
 	)
 	for step, run in steps:
-		savepoint = f"crm_status_follow_{step}"
+		savepoint = f"crm_status_follow_{step.replace(' ', '_')}"
 		try:
 			frappe.db.savepoint(savepoint)
 			summary[step] = run()
@@ -329,20 +396,20 @@ def follow_status_rename(doc, method=None, old=None, new=None, merge=False, *arg
 			failed.append(step)
 			frappe.log_error(title=f"CRM status rename: {step} not followed ({doctype} {old} -> {new})")
 
-	views = summary.get("views") or {}
-	if views.get("skipped"):
-		skipped = ", ".join(str(view) for view in views["skipped"])
-		failed.append(f"views: {skipped}")
-		frappe.log_error(
-			title=f"CRM status rename: views with broken JSON not changed ({doctype} {old} -> {new})",
-			message=skipped,
-		)
+	for step in ("views", "home layouts"):
+		if broken := (summary.get(step) or {}).get("skipped"):
+			skipped = ", ".join(str(name) for name in broken)
+			failed.append(f"{step}: {skipped}")
+			frappe.log_error(
+				title=f"CRM status rename: {step} with broken JSON not changed ({doctype} {old} -> {new})",
+				message=skipped,
+			)
 
 	_report(doc, summary, failed)
 
 
 def _report(doc, summary: dict, failed: list[str]):
-	views = len((summary.get("views") or {}).get("updated") or [])
+	views = sum(len((summary.get(step) or {}).get("updated") or []) for step in ("views", "home layouts"))
 	translations = summary.get("translations") or {}
 	translation_count = sum(translations.get(key, 0) for key in ("moved", "copied", "dropped"))
 	try:

@@ -9,7 +9,7 @@ from frappe.custom.doctype.property_setter.property_setter import delete_propert
 from frappe.model.document import Document
 from frappe.utils import cint
 
-from crm.demo.api import create_demo_data
+from crm.demo.api import DEMO_DISCARDED_KEY, create_demo_data
 from crm.install import after_install
 from crm.utils.lead_copy import validate_configured_fields as validate_lead_copy_fields
 
@@ -31,6 +31,7 @@ class FCRMSettings(Document):
 		from crm.fcrm.doctype.crm_email_draft_notify_user.crm_email_draft_notify_user import (
 			CRMEmailDraftNotifyUser,
 		)
+		from crm.fcrm.doctype.crm_insights_dashboard.crm_insights_dashboard import CRMInsightsDashboard
 		from crm.fcrm.doctype.crm_lead_copy_field.crm_lead_copy_field import CRMLeadCopyField
 
 		access_key: DF.Data | None
@@ -43,6 +44,7 @@ class FCRMSettings(Document):
 		converted_leads_in_list: DF.Literal["Hide", "Show"]
 		currency: DF.Link | None
 		default_calendar_view: DF.Literal["Daily", "Weekly", "Monthly"]
+		disable_onboarding: DF.Check
 		dropdown_items: DF.Table[CRMDropdownItem]
 		email_draft_autosave: DF.Check
 		email_draft_autosave_seconds: DF.Literal["5", "10", "30", "60"]
@@ -53,29 +55,38 @@ class FCRMSettings(Document):
 		enable_email_drafts: DF.Check
 		enable_forecasting: DF.Check
 		enable_lead_copy: DF.Check
+		enable_morning_digest: DF.Check
 		event_notifications: DF.Table[EventNotifications]
 		expose_recipients: DF.Check
 		favicon: DF.Attach | None
+		insights_dashboards: DF.Table[CRMInsightsDashboard]
 		lead_copy_fields: DF.Table[CRMLeadCopyField]
 		prefill_call_log: DF.Check
 		service_provider: DF.Literal[
 			"frankfurter.app", "fawazahmed-exchange-api", "exchangerate.host", "exchangerate-api"
 		]
 		show_contact_labels: DF.Check
+		sla_min_call_seconds: DF.Int
 		timeline_emails_page_size: DF.Int
 		update_timestamp_on_new_communication: DF.Check
 	# end: auto-generated types
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def restore_defaults(self, force: bool = False):
+		"""Restore the site's CRM defaults as a System Manager."""
+		frappe.only_for("System Manager")
 		after_install(force)
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def restore_demo_data(self):
+		"""Allow only a System Manager to recreate demo records."""
+		frappe.only_for("System Manager")
+		frappe.db.set_default(DEMO_DISCARDED_KEY, None)
 		create_demo_data()
 
 	def validate(self):
 		self.do_not_allow_to_delete_if_standard()
+		self.validate_submenus()
 		self.setup_forecasting()
 		self.make_currency_read_only()
 		before = self.get_doc_before_save()
@@ -102,6 +113,25 @@ class FCRMSettings(Document):
 			if not deleted_standard_items.intersection(standard_dropdown_items):
 				return
 			frappe.throw(_("Cannot delete standard items {0}").format(", ".join(deleted_standard_items)))
+
+	def validate_submenus(self):
+		"""Give each submenu a key, and keep each row where a submenu can hold it."""
+		for item in self.dropdown_items:
+			if item.type == "Submenu" and not item.name1:
+				item.name1 = f"submenu-{frappe.generate_hash(length=10)}"
+
+		keys = {item.name1 for item in self.dropdown_items if item.type == "Submenu"} | {"help"}
+		standard_parents = {
+			item.get("name1"): item.get("parent_submenu") or ""
+			for item in frappe.get_hooks("standard_dropdown_items")
+		}
+		for item in self.dropdown_items:
+			if not is_in_valid_submenu(item, keys, standard_parents):
+				frappe.throw(
+					_("Row {0}: {1} can't go in {2}.").format(
+						item.idx, item.label or item.type, item.parent_submenu or _("the top level")
+					)
+				)
 
 	def setup_forecasting(self):
 		if self.has_value_changed("enable_forecasting"):
@@ -219,6 +249,14 @@ class FCRMSettings(Document):
 		doc.save(ignore_permissions=True)
 
 
+def is_in_valid_submenu(item, keys, standard_parents):
+	"""Built-ins stay where the hook puts them; only custom links go in a submenu."""
+	parent = item.parent_submenu or ""
+	if item.is_standard:
+		return parent == standard_parents.get(item.name1, parent)
+	return not parent or (item.type == "Route" and parent in keys)
+
+
 def get_standard_dropdown_items():
 	return [item.get("name1") for item in frappe.get_hooks("standard_dropdown_items")]
 
@@ -235,8 +273,12 @@ def sync_table(key, hook):
 	# add new items
 	count = 0  # maintain count because list may come from separate apps
 	for item in frappe.get_hooks(hook):
-		if item.get("name1") not in existing_items:
+		existing = existing_items.get(item.get("name1"))
+		if not existing:
 			crm_settings.append(key, item, count)
+		elif existing.is_standard:
+			# The hook owns where a built-in sits, such as About inside Help.
+			existing.parent_submenu = item.get("parent_submenu") or ""
 		new_standard_items[item.get("name1")] = True
 		count += 1
 

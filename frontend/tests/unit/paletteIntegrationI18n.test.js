@@ -8,8 +8,3 @@ it('wires localized command presentation without changing action identifiers', (
   expect(source).toContain('perform: () => showModal({ doctype, title })')
   expect(source).toContain('activeSettingsPage.value = page')
 })
-
-it('uses a localized intermediate dialog', () => {
-  const source = readFileSync(resolve('src/components/Layouts/AppSidebar.vue'), 'utf8')
-  expect(source).toContain("import IntermediateStepModal from '@/components/Onboarding/IntermediateStepModal.vue'")
-})

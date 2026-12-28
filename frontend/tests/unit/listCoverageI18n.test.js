@@ -129,13 +129,13 @@ describe('Filter field options', () => {
   it('drops the description and labels the liked-by field', () => {
     const start = filterSource.indexOf('const filterFieldOptions = computed(')
     const end = filterSource.indexOf('\nconst availableFilters', start)
-    const run = new Function('computed', 'filterableFields', 'idFieldDoctypes', 'props', '__', 'h',
+    const run = new Function('computed', 'fieldList', 'idFieldDoctypes', 'props', '__', 'h',
       `${filterSource.slice(start, end)}\nreturn filterFieldOptions`)
     const data = [
       { fieldname: 'conversion_rate', label: 'Exchange Rate', description: 'The rate used to convert the currency' },
       { fieldname: '_liked_by', label: 'Like' },
     ]
-    const options = run((f) => f(), { data }, [], { doctype: 'CRM Organization' }, t, h)
+    const options = run((f) => f(), { value: data }, [], { doctype: 'CRM Organization' }, t, h)
     expect(options.map((o) => o.label)).toEqual(['Exchange Rate', 'Kedvelte'])
     expect(options.some((o) => 'description' in o)).toBe(false)
     expect(data[0].description).toBeDefined()

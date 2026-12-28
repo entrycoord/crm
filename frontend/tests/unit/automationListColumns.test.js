@@ -3,8 +3,8 @@ import { automationListColumns } from '@/utils/automationListColumns.js'
 import page from '@/components/Settings/WorkflowAutomations/WorkflowAutomationPage.vue?raw'
 
 describe('automationListColumns', () => {
-  it('keeps the five desktop columns', () => {
-    expect(automationListColumns(false)).toHaveLength(5)
+  it('keeps the four desktop columns', () => {
+    expect(automationListColumns(false)).toHaveLength(4)
   })
 
   it('on a phone has no fixed minimum: the name column takes the free width', () => {
@@ -14,7 +14,7 @@ describe('automationListColumns', () => {
   })
 
   it('renders as many header cells as columns, on a phone and on a desktop', () => {
-    // header cells: Name (always), Document Type + Status (not on a phone), Enabled, Created By
+    // header cells: Name (always), Document Type (not on a phone), Enabled, Created By
     const header = page.slice(
       page.indexOf('<ListHeader'),
       page.indexOf('</ListHeader>'),

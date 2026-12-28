@@ -396,6 +396,56 @@
                   />
                 </div>
               </div>
+              <template
+                v-if="erpnextCRMSettingsResource.isERPNextInstalled.data"
+              >
+                <div class="h-px border-t border-outline-elevation-2" />
+                <div class="flex items-center justify-between gap-4 px-2 py-3">
+                  <div>
+                    <div class="text-p-base-medium text-ink-gray-7">
+                      {{ __('Close Deals from ERPNext') }}
+                    </div>
+                    <div class="text-p-sm text-ink-gray-5">
+                      {{
+                        __(
+                          'Close deals when a linked quotation is converted to a sales order, or is lost or cancelled with no open quotation left.',
+                        )
+                      }}
+                    </div>
+                  </div>
+                  <Switch
+                    v-model="
+                      erpnextCRMSettingsResource.doc.close_deals_from_erpnext
+                    "
+                    :aria-label="__('Close Deals from ERPNext')"
+                    size="sm"
+                  />
+                </div>
+                <div
+                  v-if="erpnextCRMSettingsResource.doc.close_deals_from_erpnext"
+                  class="grid gap-3 px-2 pb-4 sm:grid-cols-3"
+                >
+                  <Link
+                    v-model="erpnextCRMSettingsResource.doc.won_deal_status"
+                    doctype="CRM Deal Status"
+                    :label="__('Won Stage')"
+                    :filters="{ type: 'Won' }"
+                  />
+                  <Link
+                    v-model="erpnextCRMSettingsResource.doc.lost_deal_status"
+                    doctype="CRM Deal Status"
+                    :label="__('Lost Stage')"
+                    :filters="{ type: 'Lost' }"
+                  />
+                  <Link
+                    v-model="
+                      erpnextCRMSettingsResource.doc.default_deal_loss_reason
+                    "
+                    doctype="CRM Lost Reason"
+                    :label="__('Default Loss Reason')"
+                  />
+                </div>
+              </template>
             </div>
             <div
               v-if="erpnextCRMSettingsResource.isERPNextInstalled.data"
@@ -766,14 +816,23 @@ const isDirty = computed(() => {
     'erpnext_company',
     'create_customer_on_status_change',
     'deal_status',
+    'close_deals_from_erpnext',
+    'won_deal_status',
+    'lost_deal_status',
+    'default_deal_loss_reason',
     'sync_products',
     'quotation_parent',
   ]
 
+  // Switch emits booleans while the saved doc holds 0/1
+  const normalize = (value) =>
+    typeof value === 'boolean' ? Number(value) : value
   const people = (data, key, column) =>
     JSON.stringify((data[key] || []).map((row) => row[column]))
   return (
-    fields.some((field) => oldData[field] !== newData[field]) ||
+    fields.some(
+      (field) => normalize(oldData[field]) !== normalize(newData[field]),
+    ) ||
     people(oldData, 'quotation_carry_notify_roles', 'role') !==
       people(newData, 'quotation_carry_notify_roles', 'role') ||
     people(oldData, 'quotation_carry_notify_users', 'user') !==
@@ -791,6 +850,12 @@ const saveSettings = async () => {
         !erpnextCRMSettingsResource.isERPNextInstalled.data,
       create_customer_on_status_change:
         erpnextCRMSettingsResource.doc.create_customer_on_status_change,
+      close_deals_from_erpnext:
+        erpnextCRMSettingsResource.doc.close_deals_from_erpnext,
+      won_deal_status: erpnextCRMSettingsResource.doc.won_deal_status,
+      lost_deal_status: erpnextCRMSettingsResource.doc.lost_deal_status,
+      default_deal_loss_reason:
+        erpnextCRMSettingsResource.doc.default_deal_loss_reason,
       sync_products: erpnextCRMSettingsResource.doc.sync_products,
       quotation_parent: erpnextCRMSettingsResource.isERPNextInstalled.data
         ? erpnextCRMSettingsResource.doc.quotation_parent || 'Deal'

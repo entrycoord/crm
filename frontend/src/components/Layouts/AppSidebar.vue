@@ -13,31 +13,41 @@
       v-model:collapsed="isSidebarCollapsed"
       :collapsible="!mobile"
       :width="mobile ? '260px' : undefined"
-      class="border-r border-outline-gray-1"
+      class="peer/sidebar border-r border-outline-gray-1"
     >
       <div class="flex h-full flex-col p-2">
         <UserDropdown :isCollapsed="isCollapsed" />
 
         <!-- overflow-y-auto forces overflow-x to clip too, which would slice the
              active row's shadow. Widen the scroll box to the sidebar edges and
-             pad the content back in so the shadow has room. -->
+             pad the content back in so the shadow has room.
+             Its rows are shrink-0: once the views overflow the box, flex would
+             otherwise squeeze them below their h-7. -->
         <div class="-mx-2 mt-2 flex flex-1 flex-col gap-1 overflow-y-auto px-2">
-          <!-- the tools keep the row height of the views below: without shrink-0 the flex column squeezes them -->
-          <div class="flex shrink-0 flex-col gap-1">
-            <SidebarItem :label="__('Search')" @click="onSearchClick">
+          <!-- Set apart from the views by the same gap as the app logo above. -->
+          <div class="mb-3 flex shrink-0 flex-col gap-1">
+            <SidebarItem
+              class="shrink-0"
+              :label="__('Search')"
+              @click="onSearchClick"
+            >
               <template #prefix>
                 <LucideSearch class="size-4 text-ink-gray-7" />
               </template>
               <span class="flex-1 truncate text-sm leading-tighter">
                 {{ __('Search') }}
               </span>
-              <KeyboardShortcut v-if="!mobile" class="mr-2" meta bg>
-                K
-              </KeyboardShortcut>
+              <span
+                v-if="!mobile"
+                class="mr-2 rounded-1 bg-surface-gray-2 px-1 py-0.5"
+              >
+                <KeyboardShortcut combo="Mod+K" />
+              </span>
             </SidebarItem>
 
             <SidebarItem
               id="notifications-btn"
+              class="shrink-0"
               :label="__('Notifications')"
               :route="mobile ? { name: 'Notifications' } : undefined"
               :active="mobile && activeItem === 'Notifications'"
@@ -63,6 +73,26 @@
                 :label="unreadNotificationsCount"
                 variant="subtle"
               />
+            </SidebarItem>
+
+            <SidebarItem
+              v-if="showFlow"
+              class="shrink-0"
+              :label="__('Flow')"
+              @click="onFlowClick"
+            >
+              <template #prefix>
+                <FlowIcon class="size-4 text-ink-gray-7" />
+              </template>
+              <span class="flex-1 truncate text-sm leading-tighter">
+                {{ __('Flow') }}
+              </span>
+              <span
+                v-if="!mobile"
+                class="mr-2 rounded-1 bg-surface-gray-2 px-1 py-0.5"
+              >
+                <KeyboardShortcut combo="Mod+I" />
+              </span>
             </SidebarItem>
 
             <ExtensionSidebarItems :mobile="mobile" />
@@ -120,87 +150,27 @@
           </CollapsibleSection>
         </div>
 
-        <div v-if="!mobile" class="mt-auto flex flex-col gap-1 pt-2">
-          <div class="mb-1 flex flex-col gap-2">
-            <GettingStartedBanner
-              v-if="!isOnboardingStepsCompleted"
-              :isSidebarCollapsed="isCollapsed"
-            />
-          </div>
-          <SidebarItem
-            v-if="isManager() && isDemoDataCreated"
-            :label="__('Clear Demo Data')"
-            class="!text-ink-red-5 hover:!bg-surface-red-2"
-            @click="() => clearDemoData()"
-          >
-            <template #prefix>
-              <BrushCleaningIcon class="size-4" />
-            </template>
-          </SidebarItem>
-          <ReportIssueSidebarItem />
-          <SidebarItem
-            v-if="isOnboardingStepsCompleted && hasHelp"
-            :label="__('Help')"
-            @click="toggleHelpModal"
-          >
-            <template #prefix>
-              <HelpIcon class="size-4 text-ink-gray-7" />
-            </template>
-          </SidebarItem>
-          <SidebarItem
-            :label="
-              isCollapsed
-                ? __('Expand', null, 'sidebar')
-                : __('Collapse', null, 'sidebar')
-            "
-            @click="isSidebarCollapsed = !isSidebarCollapsed"
-          >
-            <template #prefix>
-              <CollapseSidebar
-                class="size-4 text-ink-gray-7 duration-300 ease-in-out"
-                :class="{ '[transform:rotateY(180deg)]': isCollapsed }"
-              />
-            </template>
-          </SidebarItem>
-        </div>
-        <div v-else class="mt-auto flex flex-col gap-1 pt-2">
-          <ReportIssueSidebarItem mobile />
+        <div class="mt-auto flex flex-col gap-2 pt-2">
+          <SidebarNoticeStack v-if="!mobile" :isCollapsed="isCollapsed" />
+          <ReportIssueSidebarItem :mobile="mobile" />
+          <UserMenu :isCollapsed="isCollapsed" />
         </div>
       </div>
     </Sidebar>
+    <SidebarEdge
+      v-if="!mobile"
+      :collapsed="isCollapsed"
+      @toggle="isSidebarCollapsed = !isSidebarCollapsed"
+    />
     <Notifications v-if="!mobile" />
   </div>
 
   <template v-if="!mobile">
     <Settings />
-    <!-- nothing to show once the setup steps are done, with no help articles and no help link: no empty panel -->
-    <HelpModal
-      v-if="
-        showHelpModal &&
-        (!isOnboardingStepsCompleted || articles.length || hasHelp)
-      "
-      v-model="showHelpModal"
-      v-model:articles="articles"
-      :logo="CRMLogo"
-      :title="productName"
-      :afterSkip="(step) => capture('onboarding_step_skipped_' + step)"
-      :afterSkipAll="() => capture('onboarding_steps_skipped')"
-      :afterReset="(step) => capture('onboarding_step_reset_' + step)"
-      :afterResetAll="() => capture('onboarding_steps_reset')"
-    />
-    <IntermediateStepModal
-      v-model="showIntermediateModal"
-      :currentStep="currentStep"
-    />
   </template>
 </template>
 
 <script setup>
-import BrushCleaningIcon from '~icons/lucide/brush-cleaning'
-import CRMLogo from '@/components/Icons/CRMLogo.vue'
-import InviteIcon from '@/components/Icons/InviteIcon.vue'
-import ConvertIcon from '@/components/Icons/ConvertIcon.vue'
-import EmailIcon from '@/components/Icons/EmailIcon.vue'
 import CollapsibleSection from '@/components/CollapsibleSection.vue'
 import Icon from '@/components/Icon.vue'
 import PinIcon from '@/components/Icons/PinIcon.vue'
@@ -213,49 +183,33 @@ import LeadsIcon from '@/components/Icons/LeadsIcon.vue'
 import NoteIcon from '@/components/Icons/NoteIcon.vue'
 import OrganizationsIcon from '@/components/Icons/OrganizationsIcon.vue'
 import PhoneIcon from '@/components/Icons/PhoneIcon.vue'
-import TaskIcon from '@/components/Icons/TaskIcon.vue'
-import CollapseSidebar from '@/components/Icons/CollapseSidebar.vue'
 import NotificationsIcon from '@/components/Icons/NotificationsIcon.vue'
-import HelpIcon from '@/components/Icons/HelpIcon.vue'
 import Notifications from '@/components/Notifications.vue'
-import KeyboardShortcut from '@/components/KeyboardShortcut.vue'
 import LucideSearch from '~icons/lucide/search'
+import FlowIcon from '@/components/Icons/FlowIcon.vue'
+import { hasFlowLauncher } from '@/utils/flowLauncher'
 import { openCommandPalette } from '@/composables/useCommandPalette'
 import Settings from '@/components/Settings/Settings.vue'
 import { viewsStore } from '@/stores/views'
-import { getSettings } from '@/stores/settings'
 import {
   unreadNotificationsCount,
   notificationsStore,
 } from '@/stores/notifications'
-import { usersStore } from '@/stores/users'
-import { sessionStore } from '@/stores/session'
+import { mobileSidebarOpened, closeMobileSidebar } from '@/composables/settings'
 import {
-  showSettings,
-  activeSettingsPage,
-  mobileSidebarOpened,
-  closeMobileSidebar,
-} from '@/composables/settings'
-import { useBroadcast } from '@/composables/useBroadcast.js'
-import { call, Sidebar, SidebarItem, SidebarLabel, Tooltip } from 'frappe-ui'
-import { useHelpUrl } from '@/composables/useHelpUrl'
-import { getHelpArticles } from '@/data/helpArticles'
-import HelpModal from '@/components/Onboarding/HelpModal.vue'
+  KeyboardShortcut,
+  Sidebar,
+  SidebarItem,
+  SidebarLabel,
+  Tooltip,
+} from 'frappe-ui'
+import UserMenu from '@/components/Layouts/UserMenu.vue'
+import SidebarNoticeStack from '@/components/Layouts/SidebarNoticeStack.vue'
 import ExtensionSidebarItems from '@/components/Layouts/ExtensionSidebarItems.vue'
 import ReportIssueSidebarItem from '@/components/Layouts/ReportIssueSidebarItem.vue'
-import GettingStartedBanner from '@/components/Onboarding/GettingStartedBanner.vue'
-import IntermediateStepModal from '@/components/Onboarding/IntermediateStepModal.vue'
-import {
-  useOnboarding,
-  showHelpModal,
-  minimize,
-} from '@framework/ui/components/Onboarding'
-import { useTelemetry } from '@framework/ui/telemetry'
-import router from '@/router'
+import SidebarEdge from '@/components/Layouts/SidebarEdge.vue'
 import { useStorage } from '@vueuse/core'
-import { useDemoData } from '@/composables/demoData'
-import { useCrmOnboarding } from '@/composables/onboarding'
-import { ref, reactive, computed, markRaw, onMounted, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 const props = defineProps({
@@ -266,20 +220,13 @@ const route = useRoute()
 
 const { getPinnedViews, getPublicViews } = viewsStore()
 const { toggle: toggleNotificationPanel } = notificationsStore()
-const { capture } = useTelemetry()
-const { clearDemoData, isDemoDataCreated } = useDemoData()
-const { send } = useBroadcast()
 
 const isSidebarCollapsed = useStorage('isSidebarCollapsed', false)
 
 // The mobile drawer pins the sidebar open, so it is never visually collapsed
 // even when the stored rail state says otherwise.
 const isCollapsed = computed(() => isSidebarCollapsed.value && !props.mobile)
-
-const { hasHelp } = useHelpUrl()
-const { brand } = getSettings()
-// product name for the "Welcome to {0}" heading: the Brand name, else "CRM"
-const productName = computed(() => brand.name || 'CRM')
+const showFlow = hasFlowLauncher()
 
 loadEmailDraftConfig()
 
@@ -391,6 +338,11 @@ function onSearchClick() {
   else openCommandPalette()
 }
 
+function onFlowClick() {
+  if (props.mobile) closeMobileSidebar(() => window.flow.toggle())
+  else window.flow.toggle()
+}
+
 function onNotificationsClick(event) {
   if (props.mobile) {
     selectItem(event, 'Notifications')
@@ -398,224 +350,4 @@ function onNotificationsClick(event) {
     toggleNotificationPanel()
   }
 }
-
-function toggleHelpModal() {
-  showHelpModal.value = minimize.value ? true : !showHelpModal.value
-  minimize.value = !showHelpModal.value
-}
-
-// onboarding
-const { user } = sessionStore()
-const { users, isManager } = usersStore()
-const { isOnboardingStepsCompleted, setUp } = useOnboarding('frappecrm')
-const { flushPendingSteps } = useCrmOnboarding()
-
-// The onboarding composable persists the checklist as a positional
-// [{name, completed}] list, seeds it from the current steps ONLY when empty,
-// and never adds newly introduced steps to an existing list. So once a step is
-// added (e.g. connect_your_email), a saved list is missing it — skip / reset
-// / complete become no-ops (findIndex returns -1) and the total is wrong.
-//
-// Reconcile the saved list to the current steps while never losing progress:
-//   - operate on localStorage, the copy the composable actually reads on load
-//     (checking the server instead would let a reconciled browser and a stale
-//     browser keep overwriting each other);
-//   - order the currently-visible steps to match the UI and preserve their
-//     completion by name; new steps start incomplete;
-//   - keep steps that are saved but not currently visible (e.g. role-only steps
-//     when the role is temporarily absent) so a role change can't erase them;
-//   - skip entirely once onboarding is finished, so a completed checklist is
-//     never rewritten or reopened.
-// It is idempotent: an already-reconciled list produces no change.
-const ONBOARDING_KEY = 'frappecrm_onboarding_status'
-
-async function reconcileOnboarding(currentSteps) {
-  // `user` is the unwrapped session user id string (Pinia unwraps the ref on
-  // destructure) — the same key the composable uses. Not user.value.
-  let store
-  try {
-    store = JSON.parse(localStorage.getItem('onboardingStatus') || '{}')
-  } catch {
-    return
-  }
-  const persisted = store?.[user]?.[ONBOARDING_KEY]
-  if (!persisted?.length) return // composable seeds an empty list itself
-  if (persisted.every((s) => s.completed)) return // finished: leave untouched
-
-  const doneByName = new Map(persisted.map((s) => [s.name, s.completed]))
-  const currentNames = new Set(currentSteps.map((s) => s.name))
-  const visible = currentSteps.map((s) => ({
-    name: s.name,
-    completed: doneByName.get(s.name) ?? false,
-  }))
-  // Preserve saved-but-not-visible steps (e.g. manager-only steps for a user
-  // whose role was removed) so their completion survives role changes.
-  // Drop steps that no longer exist so they can't block completion.
-  const knownNames = new Set(steps.map((s) => s.name))
-  const hidden = persisted.filter(
-    (s) => !currentNames.has(s.name) && knownNames.has(s.name),
-  )
-  const merged = [...visible, ...hidden]
-
-  const unchanged =
-    merged.length === persisted.length &&
-    merged.every(
-      (m, i) =>
-        persisted[i]?.name === m.name &&
-        persisted[i]?.completed === m.completed,
-    )
-  if (unchanged) return
-
-  store[user][ONBOARDING_KEY] = merged
-  try {
-    localStorage.setItem('onboardingStatus', JSON.stringify(store))
-    await call('frappe.onboarding.update_user_onboarding_status', {
-      steps: JSON.stringify(merged),
-      appName: 'frappecrm',
-    })
-  } catch {
-    return
-  }
-  // Reload once so the composable re-reads the reconciled list. Only reached
-  // while onboarding is unfinished (completed users returned above), so a
-  // finished checklist is never reopened.
-  window.location.reload()
-}
-
-async function getFirstLead() {
-  return await getFirstRecord('firstLead', 'crm.api.onboarding.get_first_lead')
-}
-
-async function getFirstDeal() {
-  return await getFirstRecord('firstDeal', 'crm.api.onboarding.get_first_deal')
-}
-
-// the cached id may point to a record that was deleted (or a lead that was
-// converted) since it was stored, so let the server validate it and fall back
-async function getFirstRecord(key, method) {
-  let storageKey = key + user
-  let cached = localStorage.getItem(storageKey)
-  let name = await call(method, { name: cached })
-  if (name) {
-    localStorage.setItem(storageKey, name)
-  } else {
-    localStorage.removeItem(storageKey)
-  }
-  return name
-}
-
-const showIntermediateModal = ref(false)
-const currentStep = ref({})
-
-const steps = reactive([
-  {
-    name: 'create_first_lead',
-    title: __('Add your first lead'),
-    icon: markRaw(LeadsIcon),
-    completed: false,
-    onClick: () => {
-      minimize.value = true
-      router.push({ name: 'Leads' })
-      send('trigger_lead_create', true)
-      capture('onboarding_step_clicked_create_first_lead')
-    },
-  },
-  {
-    name: 'connect_your_email',
-    title: __('Connect your email'),
-    icon: markRaw(EmailIcon),
-    completed: false,
-    onClick: () => {
-      minimize.value = true
-      showSettings.value = true
-      activeSettingsPage.value = 'Accounts'
-      capture('onboarding_step_clicked_connect_your_email')
-    },
-    condition: () => isManager(),
-  },
-  {
-    name: 'invite_your_team',
-    title: __('Invite your team'),
-    icon: markRaw(InviteIcon),
-    completed: false,
-    onClick: () => {
-      minimize.value = true
-      showSettings.value = true
-      activeSettingsPage.value = 'Invite User'
-      capture('onboarding_step_clicked_invite_your_team')
-    },
-    condition: () => isManager(),
-  },
-  {
-    name: 'convert_lead_to_deal',
-    title: __('Convert lead to deal'),
-    icon: markRaw(ConvertIcon),
-    completed: false,
-    dependsOn: 'create_first_lead',
-    onClick: async () => {
-      minimize.value = true
-      capture('onboarding_step_clicked_convert_lead_to_deal')
-      currentStep.value = {
-        title: __('Convert lead to deal'),
-        buttonLabel: __('Convert'),
-        videoURL: '/assets/crm/videos/convertToDeal.mov',
-        onClick: async () => {
-          showIntermediateModal.value = false
-          currentStep.value = {}
-
-          let lead = await getFirstLead()
-          if (lead) {
-            router.push({ name: 'Lead', params: { leadId: lead } })
-          } else {
-            router.push({ name: 'Leads' })
-          }
-        },
-      }
-      showIntermediateModal.value = true
-    },
-  },
-  {
-    name: 'create_first_task',
-    title: __('Schedule a follow-up task'),
-    icon: markRaw(TaskIcon),
-    completed: false,
-    onClick: async () => {
-      minimize.value = true
-      let deal = await getFirstDeal()
-      capture('onboarding_step_clicked_create_first_task')
-
-      if (deal) {
-        router.push({
-          name: 'Deal',
-          params: { dealId: deal },
-          hash: '#tasks',
-        })
-      } else {
-        router.push({ name: 'Tasks' })
-      }
-    },
-  },
-])
-
-onMounted(async () => {
-  if (props.mobile) return
-
-  await users.promise
-
-  const filteredSteps = steps.filter((step) => {
-    if (step.condition) {
-      return step.condition()
-    }
-    return true
-  })
-
-  // Bring an existing saved checklist in line with the current steps (adds
-  // newly introduced steps, preserves completion). No-op when already aligned.
-  await reconcileOnboarding(filteredSteps)
-  setUp(filteredSteps)
-  flushPendingSteps()
-})
-
-// help center: our own articles live in data/helpArticles.js (empty for now)
-const articles = ref(getHelpArticles())
 </script>

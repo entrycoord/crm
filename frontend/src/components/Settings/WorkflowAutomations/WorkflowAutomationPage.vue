@@ -60,7 +60,6 @@
           <ListHeaderCell v-if="!isPhone">
             {{ __('Document Type') }}
           </ListHeaderCell>
-          <ListHeaderCell v-if="!isPhone">{{ __('Status') }}</ListHeaderCell>
           <ListHeaderCell>{{ __('Enabled') }}</ListHeaderCell>
           <ListHeaderCell>{{ __('Created By') }}</ListHeaderCell>
         </ListHeader>
@@ -87,14 +86,6 @@
               <span class="truncate text-sm">
                 {{ doctypeLabel(row.document_type) || __('Any document') }}
               </span>
-            </ListCell>
-
-            <ListCell v-if="!isPhone">
-              <Badge
-                :label="row.enabled ? __('Enabled') : __('Draft')"
-                :theme="row.enabled ? 'green' : 'amber'"
-                variant="outline"
-              />
             </ListCell>
             <ListCell>
               <div @click.stop>
@@ -179,7 +170,6 @@ import {
   ListRows,
 } from 'frappe-ui/list'
 import {
-  Badge,
   Button,
   Dialog,
   Dropdown,

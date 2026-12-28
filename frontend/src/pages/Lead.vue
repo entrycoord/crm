@@ -169,6 +169,13 @@
                   @click="showFilesUploader = true"
                 />
 
+                <FollowUpPopover
+                  doctype="CRM Lead"
+                  :docname="leadId"
+                  :title="followUpTitle"
+                  @created="reloadActivities"
+                />
+
                 <Button
                   v-if="canDelete"
                   :tooltip="__('Delete')"
@@ -183,6 +190,11 @@
           </div>
         </template>
       </FileUploader>
+      <NextFollowUp
+        :tasks="activities?.all_activities?.data?.tasks"
+        @open="(task) => activities.modalRef.showTask(task)"
+        @change="reloadActivities"
+      />
       <SLASection
         v-if="doc.sla_status"
         v-model="doc"
@@ -274,6 +286,8 @@ import ConvertToDealModal from '@/components/Modals/ConvertToDealModal.vue'
 import EnrichFromWebsite from '@/components/EnrichFromWebsite.vue'
 import CopyLeadButton from '@/components/CopyLeadButton.vue'
 import FileTextIcon from '@/components/Icons/FileTextIcon.vue'
+import FollowUpPopover from '@/components/FollowUp/FollowUpPopover.vue'
+import NextFollowUp from '@/components/FollowUp/NextFollowUp.vue'
 import {
   openWebsite,
   setupCustomizations,
@@ -305,9 +319,10 @@ import {
   usePageMeta,
   toast,
 } from 'frappe-ui'
-import { ref, computed, watch, nextTick, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useActiveTabManager } from '@/composables/useActiveTabManager'
+import { showActivitiesTab } from '@/utils/activitiesTab'
 import { useUnsavedChangesWarning } from '@/composables/useUnsavedChangesWarning'
 import { useVisitedRecords } from '@/composables/useVisitedRecords'
 
@@ -432,6 +447,16 @@ const title = computed(() =>
   ),
 )
 
+const followUpTitle = computed(() =>
+  __('Follow up with {0}', [
+    doc.value.lead_name || doc.value.organization || title.value,
+  ]),
+)
+
+function reloadActivities() {
+  activities.value?.all_activities?.reload()
+}
+
 const statuses = computed(() => {
   let customStatuses = document.statuses?.length
     ? document.statuses
@@ -468,6 +493,7 @@ function paletteContext() {
     group: 'Lead',
     assignees,
     tabs,
+    activeTab,
     changeTabTo,
     activities: () => activities.value,
     hasEmail: () => Boolean(doc.value?.email),
@@ -687,11 +713,12 @@ function deleteLead() {
   showDeleteLinkedDocModal.value = true
 }
 
-function openEmailBox() {
-  if (!['emails', 'comments', 'activities'].includes(activeTab.value)) {
-    activities.value.changeTabTo('emails')
-  }
-  nextTick(() => activities.value.emailBox?.openEmailBox())
+async function openEmailBox() {
+  const tab = ['emails', 'comments', 'activities'].includes(activeTab.value)
+    ? activeTab.value
+    : 'emails'
+  const shown = await showActivitiesTab(() => activities.value, activeTab, tab)
+  shown?.emailBox?.openEmailBox()
 }
 
 function statusLabel(status) {

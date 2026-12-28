@@ -54,11 +54,11 @@ export const PATCHES = [
   {
     // a Select's options are a newline-joined string; their labels go through the dictionary
     // like Frappe's own selects (the condition builder's Check value "Yes" read "Yes" in Hungarian)
-    file: 'framework/components/Fields/SelectField.vue',
+    file: 'framework/components/Fields/choices.ts',
     edits: [
       {
-        find: '.map((o) => ({ label: o, value: o }))',
-        replace: '.map((o) => ({ label: o ? __(o) : o, value: o }))',
+        find: '    label: value,\n',
+        replace: '    label: value ? __(value) : value,\n',
       },
     ],
   },
@@ -76,9 +76,10 @@ export const PATCHES = [
         replace: "if (CHECK_TYPES.includes(fieldtype)) return __('Yes');",
       },
       {
-        find: 'if (LINK_TYPES.includes(fieldtype)) return "Select a Value";',
-        replace:
-          "if (LINK_TYPES.includes(fieldtype)) return __('Select a Value');",
+        // the Link placeholder is a module constant, so it is translated where it is returned
+        find: 'return LINK_PLACEHOLDER;',
+        replace: "return __('Select a Value');",
+        count: 2,
       },
       {
         find: 'if (SELECT_TYPES.includes(fieldtype)) return "Select an Option";',

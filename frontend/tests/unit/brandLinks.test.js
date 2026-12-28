@@ -56,10 +56,10 @@ describe('no upstream links or product name in user-visible code', () => {
     expect(violations(files)).toEqual([])
   })
 
-  it('the AppSidebar Help item is gated on a configured help URL', () => {
+  it('the Documentation item of the app menu is gated on a configured help URL', () => {
+    const menu = readFileSync(join(root, 'src/composables/appMenu.js'), 'utf8')
+    expect(menu).toMatch(/function documentationOptions\(\) \{\s+if \(!hasHelp\.value\) return \[\]/)
     const sidebar = readFileSync(join(root, 'src/components/Layouts/AppSidebar.vue'), 'utf8')
-    expect(sidebar).toMatch(/v-if="isOnboardingStepsCompleted && hasHelp"\s+:label="__\('Help'\)"/)
     expect(sidebar).not.toContain('docsLink')
-    expect(sidebar).toContain("getHelpArticles()")
   })
 })

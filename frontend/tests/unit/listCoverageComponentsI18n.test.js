@@ -17,6 +17,7 @@ globalThis.__ = t
 
 const seen = vi.hoisted(() => ({ columnOptions: null, bulkFieldOptions: null, valueOptions: null, emitColumn: null, emitField: null }))
 
+vi.mock('@/utils/dialogs', () => ({ createDialog: () => ({}) }))
 vi.mock('@/utils', () => ({ isTouchScreenDevice: () => false, timeAgo: () => '1 perce', sanitizeHTML: (s) => s }))
 vi.mock('@/stores/meta', () => ({
   getMeta: () => ({
@@ -152,23 +153,6 @@ describe('EditValueModal (bulk edit)', () => {
       seen.emitColumn(options[2])
       await nextTick()
       expect(seen.valueOptions).toEqual([{ label: 'Igen', value: 'Yes' }, { label: 'Nem', value: 'No' }])
-    } finally { app.unmount() }
-  })
-})
-
-describe('Notifications', () => {
-  it('names the mentioned document type instead of the raw server key', async () => {
-    const Notifications = (await import('@/components/Notifications.vue')).default
-    const root = document.createElement('div')
-    const app = createApp(Notifications)
-    globals(app)
-    app.mount(root)
-    await nextTick()
-    try {
-      expect(root.textContent).toContain('megemlítette Önt itt: Érdeklődő')
-      expect(root.textContent).toContain('megemlítette Önt itt: Ügylet')
-      expect(root.textContent).not.toMatch(/ lead /)
-      expect(root.textContent).toContain('CRM-LEAD-2026-00002')
     } finally { app.unmount() }
   })
 })

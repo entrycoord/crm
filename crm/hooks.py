@@ -13,7 +13,6 @@ app_icon_route = "/crm"
 # Apps
 # ------------------
 
-# required_apps = []
 add_to_apps_screen = [
 	{
 		"name": "crm",
@@ -119,7 +118,7 @@ before_uninstall = "crm.uninstall.before_uninstall"
 # Name of the app being installed is passed as an argument
 
 # before_app_install = "crm.utils.before_app_install"
-# after_app_install = "crm.utils.after_app_install"
+after_app_install = "crm.install.after_app_install"
 
 # Integration Cleanup
 # -------------------
@@ -142,17 +141,26 @@ before_uninstall = "crm.uninstall.before_uninstall"
 permission_query_conditions = {
 	"CRM Lead": "crm.permissions.org_hierarchy.get_lead_permission_query_conditions",
 	"CRM Deal": "crm.permissions.org_hierarchy.get_deal_permission_query_conditions",
+	"FCRM Note": "crm.permissions.reference_records.get_note_permission_query_conditions",
+	"CRM Task": "crm.permissions.reference_records.get_task_permission_query_conditions",
+	"WA Message": "crm.permissions.reference_records.get_whatsapp_message_permission_query_conditions",
 	"CRM Notification": "crm.fcrm.doctype.crm_notification.crm_notification.get_permission_query_conditions",
 	"CRM Email Draft": "crm.fcrm.doctype.crm_email_draft.crm_email_draft.permission_query",
 	"CRM Enrichment Run": "crm.domain_enrichment.doctype.crm_enrichment_run.crm_enrichment_run.get_permission_query_conditions",
+	"Data Import": "crm.permissions.data_import.get_permission_query_conditions",
 }
 
 has_permission = {
 	"CRM Lead": "crm.permissions.org_hierarchy.has_lead_permission",
 	"CRM Deal": "crm.permissions.org_hierarchy.has_deal_permission",
+	"FCRM Note": "crm.permissions.reference_records.has_note_permission",
+	"CRM Task": "crm.permissions.reference_records.has_task_permission",
+	"WA Message": "crm.permissions.reference_records.has_whatsapp_message_permission",
 	"CRM Notification": "crm.fcrm.doctype.crm_notification.crm_notification.has_permission",
 	"CRM Email Draft": "crm.fcrm.doctype.crm_email_draft.crm_email_draft.has_permission",
 	"CRM Enrichment Run": "crm.domain_enrichment.doctype.crm_enrichment_run.crm_enrichment_run.has_permission",
+	"Data Import": "crm.permissions.data_import.has_permission",
+	"CRM View Settings": "crm.permissions.view_settings.has_permission",
 }
 
 # Automation Engine
@@ -243,6 +251,7 @@ override_doctype_class = {
 
 # Mixins stack with other apps' overrides, e.g. Helpdesk's Assignment Rule
 extend_doctype_class = {
+	"File": ["crm.overrides.file.CRMFile"],
 	"Data Import": ["crm.overrides.data_import.DataImportListView"],
 	"Assignment Rule": ["crm.overrides.assignment_rule.CRMAssignmentRule"],
 	# FCRM Settings "expose_recipients"; v15 has no extend_doctype_class, so it keeps Frappe's behaviour there
@@ -285,12 +294,25 @@ doc_events = {
 		"after_insert": ["crm.utils.on_comment_insert"],
 		"on_update": ["crm.api.comment.on_update"],
 	},
-	"WhatsApp Message": {
-		"validate": ["crm.api.whatsapp.validate"],
-		"on_update": [
-			"crm.api.whatsapp.on_update",
-			"crm.automation.events.on_whatsapp_message",
+	"WA Profile": {
+		"validate": [
+			"crm.permissions.reference_records.validate_profile_links",
+			"crm.api.whatsapp_conversation.refuse_second_holder",
 		],
+	},
+	"WA Message": {
+		"validate": ["crm.api.whatsapp.validate", "crm.permissions.reference_records.validate_reference"],
+		"on_submit": [
+			"crm.api.whatsapp.update_reference_modified",
+			"crm.api.whatsapp.record_interaction",
+		],
+		"on_update": ["crm.automation.events.on_whatsapp_message"],
+	},
+	"FCRM Note": {
+		"validate": ["crm.permissions.reference_records.validate_reference"],
+	},
+	"CRM Task": {
+		"validate": ["crm.permissions.reference_records.validate_reference"],
 	},
 	"CRM Deal": {
 		"on_update": [
@@ -349,12 +371,14 @@ doc_events = {
 		],
 	},
 	"Sales Order": {
+		"on_submit": ["crm.integrations.erpnext.deal_outcomes.sales_order_submitted"],
 		"before_validate": [
 			"crm.fcrm.doctype.erpnext_crm_settings.erpnext_crm_settings.create_customer_on_sales_order"
 		],
 	},
 	"Quotation": {
 		"validate": ["crm.integrations.erpnext.lead_quotations.set_lead_quotation_party"],
+		"on_change": ["crm.integrations.erpnext.deal_outcomes.quotation_changed"],
 		"after_insert": [
 			"crm.fcrm.doctype.erpnext_crm_settings.erpnext_crm_settings.notify_deal_quotation_change"
 		],
@@ -392,11 +416,22 @@ doc_events = {
 	},
 }
 
+# The whatsapp app has no role model of its own; this gates its whitelisted
+# endpoints on CRM's sales roles.
+whatsapp_access_guard = ["crm.api.whatsapp.validate_access"]
+
+# CRM creates these from new senders itself; their WA Account append action rows are the
+# switch set from CRM's WhatsApp account settings.
+whatsapp_managed_doctypes = ["CRM Lead", "CRM Deal"]
+
 # Scheduled Tasks
 # ---------------
 
 scheduler_events = {
-	"hourly": ["crm.automation.events.emit_overdue_tasks"],
+	"hourly": [
+		"crm.automation.events.emit_overdue_tasks",
+		"crm.api.digest.send_morning_digests",
+	],
 	"daily": [
 		"crm.fcrm.doctype.crm_invitation.crm_invitation.expire_invitations",
 		"crm.fcrm.doctype.crm_view_settings.crm_view_settings.clear_old_versions",
@@ -406,7 +441,10 @@ scheduler_events = {
 	"hourly_long": ["crm.lead_syncing.background_sync.sync_leads_from_sources_hourly"],
 	"monthly_long": ["crm.lead_syncing.background_sync.sync_leads_from_sources_monthly"],
 	"cron": {
-		"*/5 * * * *": ["crm.lead_syncing.background_sync.sync_leads_from_sources_5_minutes"],
+		"*/5 * * * *": [
+			"crm.lead_syncing.background_sync.sync_leads_from_sources_5_minutes",
+			"crm.fcrm.doctype.crm_task.reminders.send_follow_up_reminders",
+		],
 		"*/10 * * * *": ["crm.lead_syncing.background_sync.sync_leads_from_sources_10_minutes"],
 		"*/15 * * * *": ["crm.lead_syncing.background_sync.sync_leads_from_sources_15_minutes"],
 	},
@@ -483,8 +521,6 @@ ignore_links_on_delete = ["Failed Lead Sync Log"]
 # "crm.auth.validate"
 # ]
 
-on_session_creation = ["crm.api.onboarding.complete_setup_for_fc_site"]
-
 after_migrate = [
 	"crm.fcrm.doctype.fcrm_settings.fcrm_settings.after_migrate",
 	"crm.api.whatsapp.add_roles",
@@ -492,6 +528,7 @@ after_migrate = [
 	"crm.install.add_contact_label_custom_fields",
 	"crm.install.add_web_form_custom_fields",
 	"crm.domain_enrichment.install.seed_default_rules_and_mappings",
+	"crm.install.add_assignment_index",
 ]
 
 sqlite_search = ["crm.search_sqlite.CRMSearch"]
@@ -513,25 +550,26 @@ standard_dropdown_items = [
 		"is_standard": 1,
 	},
 	{
+		"name1": "help",
+		"label": "Help",
+		"type": "Route",
+		"icon": "circle-question-mark",
+		"route": "#",
+		"is_standard": 1,
+	},
+	{
 		"name1": "about",
 		"label": "About",
 		"type": "Route",
 		"icon": "info",
 		"route": "#",
+		"parent_submenu": "help",
 		"is_standard": 1,
 	},
 	{
 		"name1": "separator",
 		"label": "",
 		"type": "Separator",
-		"is_standard": 1,
-	},
-	{
-		"name1": "logout",
-		"label": "Log out",
-		"type": "Route",
-		"icon": "log-out",
-		"route": "#",
 		"is_standard": 1,
 	},
 ]

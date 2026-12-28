@@ -41,6 +41,10 @@ describe('settings navigation keys', () => {
     const body = settings.match(
       /function setActiveTab\(tabName\) \{([\s\S]*?)\n\}\n/,
     )[1]
+    // a page the user cannot see falls back to the next one they can see
+    const nextVisiblePage = settings.match(
+      /function nextVisiblePage\(tabName, pages\) \{[\s\S]*?\n\}\n/,
+    )[0]
     const tabs = {
       value: [
         {
@@ -52,17 +56,16 @@ describe('settings navigation keys', () => {
       ],
     }
     const activeTab = { value: null }
-    new Function('tabs', 'activeTab', 'tabName', body)(
-      tabs,
-      activeTab,
-      'Accounts',
+    const setActiveTab = new Function(
+      'tabs',
+      'activeTab',
+      'allTabs',
+      'tabName',
+      `${nextVisiblePage}${body}`,
     )
+    setActiveTab(tabs, activeTab, tabs, 'Accounts')
     expect(activeTab.value.label).toBe('Fiókok')
-    new Function('tabs', 'activeTab', 'tabName', body)(
-      tabs,
-      activeTab,
-      'Nincs ilyen',
-    )
+    setActiveTab(tabs, activeTab, tabs, 'Nincs ilyen')
     expect(activeTab.value.key).toBe('Profile')
   })
 

@@ -46,11 +46,15 @@
         v-if="column.key === 'due_date' && item"
         v-bind="phoneCell(column, row)"
       >
-        <Tooltip :text="item && formatUserDateTime(item, { weekday: true })">
+        <Tooltip
+          :text="
+            formatTaskDue({ due_date: item, all_day: row.all_day }, 'long')
+          "
+        >
           <div class="flex items-center gap-2 truncate text-base">
             <div><CalendarIcon /></div>
             <div class="truncate">
-              {{ formatUserDateTime(item, { seconds: false }) }}
+              {{ formatTaskDue({ due_date: item, all_day: row.all_day }) }}
             </div>
           </div>
         </Tooltip>
@@ -197,7 +201,7 @@ import RatingInput from '@/components/Controls/RatingInput.vue'
 import ListBulkActions from '@/components/ListBulkActions.vue'
 import ListRows from '@/components/ListViews/ListRows.vue'
 import { sanitizeHTML } from '@/utils'
-import { formatUserDateTime } from '@/utils/dateTime'
+import { formatTaskDue } from '@/utils/task'
 import { selectColumnLabel } from '@/translation'
 import { linkValueLabel } from '@/utils/linkValueLabel'
 import { formatDurationDisplay } from '@/utils/durationDisplay'
