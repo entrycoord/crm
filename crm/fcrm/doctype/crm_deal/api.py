@@ -10,6 +10,15 @@ def get_row_label(doctype, contact, value_field, value):
 	return frappe.db.get_value(doctype, {"parent": contact, value_field: value}, "label") or ""
 
 
+def get_contact_rows(rows, value_field, with_label):
+	"""A contact's emails or phones for the side panel dropdown, with their labels when those are on."""
+	return [
+		{"name": row.name, value_field: row.get(value_field)}
+		| ({"label": row.get("label") or ""} if with_label else {})
+		for row in rows
+	]
+
+
 @frappe.whitelist()
 def get_deal_contacts(name: str):
 	if not frappe.has_permission("CRM Deal", "read", name):
@@ -40,8 +49,8 @@ def get_deal_contacts(name: str):
 			"mobile_no": contact.mobile_no,
 			"is_primary": is_primary,
 			# Every email and phone, so the deal side panel can edit them in place
-			"email_ids": [{"name": e.name, "email_id": e.email_id} for e in contact.email_ids],
-			"phone_nos": [{"name": p.name, "phone": p.phone} for p in contact.phone_nos],
+			"email_ids": get_contact_rows(contact.email_ids, "email_id", support["email"]),
+			"phone_nos": get_contact_rows(contact.phone_nos, "phone", support["phone"]),
 			"can_write": can_write,
 		}
 		if support["email"]:

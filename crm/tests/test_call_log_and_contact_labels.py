@@ -201,6 +201,18 @@ class TestDealContactLabels(CRMContactLabelCase):
 			contact = get_deal_contacts(self.deal.name)[0]
 		self.assertNotIn("email_label", contact)
 		self.assertNotIn("mobile_label", contact)
+		self.assertFalse(any("label" in row for row in contact["email_ids"] + contact["phone_nos"]))
+
+	def test_every_row_of_the_dropdown_carries_its_label(self):
+		contact = get_deal_contacts(self.deal.name)[0]
+		self.assertEqual(
+			{row["email_id"]: row["label"] for row in contact["email_ids"]},
+			{"label.main@example.com": "", "label.books@example.com": "accounting"},
+		)
+		self.assertEqual(
+			{row["phone"]: row["label"] for row in contact["phone_nos"]},
+			{"+36301110000": "", "+36302220000": "wife"},
+		)
 
 
 class TestCallLogUserSearch(CRMTestCase):
