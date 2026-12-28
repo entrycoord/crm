@@ -4,6 +4,8 @@ import path from 'path'
 
 export default defineConfig({
   plugins: [vue()],
+  // the framework sources beside this app (apps/frappe) are loaded by frameworkFiltersI18n.test.ts
+  server: { fs: { allow: [path.resolve(import.meta.dirname, '../..')] } },
   test: {
     globals: true,
     environment: 'happy-dom',

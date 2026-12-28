@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   installFrameworkFiltersI18n,
   localizeFrameworkFilters,
@@ -7,29 +7,28 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 // The vitest alias points `@framework/ui` at stubs, so the real framework sources are loaded
-// by relative path: this is the check that fails when a framework update moves the operator
-// lists. Skipped where the frappe sources are not next to this app (the bench has them).
+// by path: this is the check that fails when a framework update moves the operator lists.
+// Skipped where the frappe app does not lie beside this one (a bench has it at apps/frappe).
 const FRAMEWORK = path.resolve(
   import.meta.dirname,
-  '../../../../../development/frappe-bench/apps/frappe/ui/src/components',
+  '../../../../frappe/ui/src/components',
 )
 const available = fs.existsSync(path.join(FRAMEWORK, 'Filter/operators.ts'))
 let real: any
 
 beforeAll(async () => {
   if (!available) return
-  const operators =
-    await import('../../../../../development/frappe-bench/apps/frappe/ui/src/components/Filter/operators.ts')
-  const control =
-    await import('../../../../../development/frappe-bench/apps/frappe/ui/src/components/Filter/valueControl.ts')
-  const condition =
-    await import('../../../../../development/frappe-bench/apps/frappe/ui/src/components/ConditionBuilder/internal/operators.ts')
+  // by variable path: a missing frappe checkout must skip the tests, not fail the file
+  const load = (file: string) => vi.importActual<any>(path.join(FRAMEWORK, file))
+  const operators = await load('Filter/operators.ts')
+  const control = await load('Filter/valueControl.ts')
+  const condition = await load('ConditionBuilder/internal/operators.ts')
   real = {
     getOperators: operators.getOperators,
     valueControl: control.valueControl,
     conditionOperators: condition.conditionOperators,
   }
-})
+}, 60000)
 
 const hu: Record<string, string> = {
   Equals: 'Egyenlő',
