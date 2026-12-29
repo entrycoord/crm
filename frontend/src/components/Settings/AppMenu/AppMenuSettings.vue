@@ -1,7 +1,7 @@
 <!-- Settings › App menu: order, hide and add the items of the menu under the app logo. -->
 <template>
-  <div class="flex h-full flex-col gap-6 p-8 text-ink-gray-8">
-    <div class="flex items-start justify-between gap-6">
+  <div class="flex h-full flex-col gap-6 p-4 md:p-8 text-ink-gray-8">
+    <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
       <div class="flex flex-col gap-1">
         <div class="flex h-5 items-center gap-2">
           <h2 class="text-2xl-semibold leading-none">{{ __('App menu') }}</h2>
@@ -32,8 +32,8 @@
       </div>
     </div>
 
-    <div class="flex min-h-0 flex-1 gap-10">
-      <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+    <div class="flex flex-col gap-6 md:flex-row md:min-h-0 md:flex-1 md:gap-10">
+      <div class="flex min-w-0 flex-col gap-3 md:min-h-0 md:flex-1">
         <Draggable
           v-model="tree"
           tag="ul"

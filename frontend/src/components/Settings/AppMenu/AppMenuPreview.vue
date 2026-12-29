@@ -1,6 +1,6 @@
 <!-- The App menu as people will see it, drawn from the unsaved rows. -->
 <template>
-  <aside :aria-label="__('Preview')" class="flex w-64 shrink-0 flex-col gap-3">
+  <aside :aria-label="__('Preview')" class="flex w-full md:w-64 shrink-0 flex-col gap-3">
     <div class="text-sm text-ink-gray-6">{{ __('Preview') }}</div>
     <div class="flex flex-col gap-1.5 rounded-6 bg-surface-gray-1 p-3">
       <div

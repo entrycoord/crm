@@ -2,10 +2,11 @@
   <div
     class="cursor-pointer flex flex-col rounded-5 shadow-sm bg-surface-elevation-1 px-3 py-1.5 text-base transition-all duration-300 ease-in-out"
   >
+    <!-- wraps on a narrow screen: the sender keeps room, the date and actions move below -->
     <div
-      class="-mb-0.5 flex items-center justify-between gap-2 truncate text-ink-gray-9"
+      class="-mb-0.5 flex flex-wrap items-center justify-between gap-x-2 text-ink-gray-9"
     >
-      <div class="flex min-w-0 items-center gap-2">
+      <div class="flex min-w-0 flex-1 basis-40 items-center gap-2">
         <!-- a long sender name ends in an ellipsis instead of being cut hard (phone) -->
         <span class="min-w-0 truncate">{{
           activity.data.sender_full_name
@@ -20,7 +21,7 @@
           theme="green"
         />
       </div>
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="ml-auto flex shrink-0 items-center gap-2">
         <Badge
           v-if="status.label"
           :label="__(status.label)"

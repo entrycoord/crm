@@ -21,17 +21,17 @@
         <div v-else class="truncate px-2.5 py-1.5">
           {{ contactDoc.doc[field.fieldname] }}
         </div>
+        <!-- the label of the shown address or number, when contact labels are on; it is edited in the dropdown -->
+        <ContactLabel
+          class="!ml-2.5 block"
+          :contact="contact.name"
+          :field="field.labelField"
+          :value="contactDoc.doc[field.fieldname]"
+          :label="field.valueLabel"
+          :supported="contactLabelSupport[field.labelField]"
+          :editable="false"
+        />
       </div>
-      <!-- the label of the shown address or number, when contact labels are on -->
-      <ContactLabel
-        :contact="contact.name"
-        :field="field.labelField"
-        :value="contactDoc.doc[field.fieldname]"
-        :label="field.valueLabel"
-        :supported="contactLabelSupport[field.labelField]"
-        :editable="Boolean(contact.can_write)"
-        @saved="reload()"
-      />
     </div>
     <div
       v-if="!visibleFields.length"

@@ -1,5 +1,5 @@
 <template>
-  <div class="flex items-center justify-between gap-2 px-4 pb-2">
+  <div class="flex flex-wrap items-center justify-between gap-2 px-4 pb-2">
     <TabButtons v-model="read" :options="readOptions" />
     <Dropdown :options="categoryOptions" align="end">
       <Button
