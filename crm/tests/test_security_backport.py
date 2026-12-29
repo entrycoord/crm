@@ -9,6 +9,7 @@ from frappe.client import get_list as client_get_list
 from frappe.client import insert as client_insert
 from frappe.client import set_value as client_set_value
 from frappe.handler import run_doc_method
+from frappe.utils import add_days, now
 from frappe.utils.nestedset import rebuild_tree
 
 from crm.tests import CRMTestCase
@@ -37,7 +38,7 @@ class SecurityTestCase(CRMTestCase):
 		# lead and deal hooks commit; without this the rollback below would not clean up
 		for target, name in ((frappe.db, "commit"), (frappe, "sendmail")):
 			patcher = patch.object(target, name)
-			patcher.start()
+			setattr(self, f"mock_{name}", patcher.start())
 			self.addCleanup(patcher.stop)
 		self.addCleanup(self.clean_up)
 		for email, roles in USERS.items():
@@ -61,9 +62,7 @@ class SecurityTestCase(CRMTestCase):
 		).insert(ignore_permissions=True)
 
 
-class TestInvitationEscalation(SecurityTestCase):
-	"""S1"""
-
+class InvitationTestCase(SecurityTestCase):
 	def invite(self, email, role="Sales User", by="Administrator"):
 		frappe.set_user(by)
 		invitation = frappe.get_doc(doctype="CRM Invitation", email=email, role=role).insert(
@@ -72,6 +71,26 @@ class TestInvitationEscalation(SecurityTestCase):
 		frappe.set_user("Administrator")
 		return invitation
 
+	def mailed_key(self):
+		"""The key as the invitee gets it: it exists nowhere but in the mail."""
+		return self.mock_sendmail.call_args.kwargs["args"]["invite_link"].split("key=")[1]
+
+	def follow_link(self, key, user="Guest"):
+		from crm.api import accept_invitation
+
+		self.act_as(user)
+		try:
+			accept_invitation(key=key)
+		finally:
+			frappe.set_user("Administrator")
+
+	def status(self, invitation):
+		return frappe.db.get_value("CRM Invitation", invitation.name, "status")
+
+
+class TestInvitationEscalation(InvitationTestCase):
+	"""S1: what each role can do with an invitation"""
+
 	def test_sales_manager_cannot_create_system_manager_invitation(self):
 		self.act_as(SALES_MANAGER)
 		with self.assertRaises(ATTACK_REFUSED):
@@ -79,44 +98,73 @@ class TestInvitationEscalation(SecurityTestCase):
 				{"doctype": "CRM Invitation", "email": "sec-evil@example.com", "role": "System Manager"}
 			)
 
-	def test_sales_manager_cannot_raise_the_role_of_a_pending_invitation(self):
+	def test_sales_manager_cannot_change_a_pending_invitation(self):
 		invitation = self.invite("sec-new@example.com")
 		self.act_as(SALES_MANAGER)
+		for field, value in (
+			("role", "System Manager"),
+			("invited_by", "Administrator"),
+			("status", "Expired"),
+		):
+			with self.assertRaises(ATTACK_REFUSED, msg=field):
+				client_set_value("CRM Invitation", invitation.name, field, value)
+
+	def test_sales_user_cannot_read_invitations(self):
+		invitation = self.invite("sec-new@example.com", "System Manager")
+		self.act_as(SALES_USER)
 		with self.assertRaises(ATTACK_REFUSED):
-			client_set_value("CRM Invitation", invitation.name, "role", "System Manager")
+			client_get_list("CRM Invitation", filters={"name": invitation.name})
+		with self.assertRaises(ATTACK_REFUSED):
+			client_get("CRM Invitation", invitation.name)
 
-	def test_sales_user_cannot_read_the_invitation_key(self):
-		invitation = self.invite("sec-new@example.com", "System Manager")
-		self.act_as(SALES_USER)
-		rows = client_get_list("CRM Invitation", fields=["name", "key"], filters={"name": invitation.name})
-		self.assertFalse([row.get("key") for row in rows if row.get("key")])
-		self.assertFalse(client_get("CRM Invitation", invitation.name).get("key"))
+	def test_sales_manager_sees_only_what_the_invitation_page_needs(self):
+		from crm.utils.settings_pages import collect_settings_access
 
-	def test_sales_user_cannot_probe_the_invitation_key_with_a_filter(self):
-		invitation = self.invite("sec-new@example.com", "System Manager")
-		key = frappe.db.get_value("CRM Invitation", invitation.name, "key")
-		self.act_as(SALES_USER)
-		try:
-			rows = client_get_list("CRM Invitation", filters={"key": ["like", key[:2] + "%"]})
-		except ATTACK_REFUSED:
-			return
-		self.assertFalse(rows)
+		invitation = self.invite("sec-new@example.com")
+		self.act_as(SALES_MANAGER)
+		# the invitation page stays, with its query
+		self.assertTrue(collect_settings_access()["Invite User"])
+		rows = client_get_list(
+			"CRM Invitation", filters={"status": "Pending"}, fields=["name", "email", "role"]
+		)
+		self.assertIn(invitation.name, [row["name"] for row in rows])
+		doc = client_get("CRM Invitation", invitation.name)
+		for field in ("key", "invited_by", "email_sent_at", "accepted_at"):
+			self.assertFalse(doc.get(field), field)
+		for ptype in ("share", "export", "report", "print", "email"):
+			self.assertFalse(frappe.has_permission("CRM Invitation", ptype), ptype)
+		frappe.delete_doc("CRM Invitation", invitation.name)
+
+	def test_only_a_hash_of_the_key_is_stored(self):
+		invitation = self.invite("sec-new@example.com")
+		key = self.mailed_key()
+		stored = frappe.db.get_value("CRM Invitation", invitation.name, "key")
+		self.assertNotEqual(stored, key)
+		self.assertEqual(stored, frappe.utils.sha256_hash(key))
+		self.assertGreaterEqual(len(key), 32)
+		# whoever reads the table gets nothing he can follow
+		with self.assertRaises(ATTACK_REFUSED):
+			self.follow_link(stored)
 
 	def test_invitation_link_does_not_log_in_an_existing_user(self):
 		from crm.api import accept_invitation
 
-		# whoever holds the key of an invitation for an existing account
 		invitation = self.invite(ADMIN_VICTIM)
-		key = frappe.db.get_value("CRM Invitation", invitation.name, "key")
 		self.act_as("Guest")
 		with patch.object(frappe.local, "login_manager", create=True) as login_manager:
-			accept_invitation(key=key)
+			accept_invitation(key=self.mailed_key())
 		login_manager.login_as.assert_not_called()
 		frappe.set_user("Administrator")
-		self.assertEqual(frappe.db.get_value("CRM Invitation", invitation.name, "status"), "Pending")
+		self.assertEqual(self.status(invitation), "Pending")
 
 	def test_sales_manager_cannot_accept_the_invitation_of_an_existing_user(self):
 		invitation = self.invite(ADMIN_VICTIM, "Sales User", by=SALES_MANAGER)
+		self.act_as(SALES_MANAGER)
+		with self.as_post_request(), self.assertRaises(ATTACK_REFUSED):
+			run_doc_method("accept_invitation", dt="CRM Invitation", dn=invitation.name)
+
+	def test_sales_manager_cannot_accept_a_system_manager_invitation(self):
+		invitation = self.invite("sec-new@example.com", "System Manager")
 		self.act_as(SALES_MANAGER)
 		with self.as_post_request(), self.assertRaises(ATTACK_REFUSED):
 			run_doc_method("accept_invitation", dt="CRM Invitation", dn=invitation.name)
@@ -125,6 +173,7 @@ class TestInvitationEscalation(SecurityTestCase):
 		invitation = self.invite("sec-new@example.com", "Sales User", by=SALES_MANAGER)
 		forged = invitation.reload().as_dict()
 		forged["role"] = "System Manager"
+		forged["invited_by"] = "Administrator"
 		self.act_as(SALES_MANAGER)
 		with self.as_post_request():
 			try:
@@ -135,65 +184,119 @@ class TestInvitationEscalation(SecurityTestCase):
 		frappe.set_user("Administrator")
 		self.assertNotIn("System Manager", frappe.get_roles("sec-new@example.com"))
 
+
+class TestInvitationAccept(InvitationTestCase):
+	"""S1: what is checked again when an invitation is accepted"""
+
+	def assert_refused(self, invitation, key):
+		with self.assertRaises(ATTACK_REFUSED):
+			self.follow_link(key)
+		self.assertFalse(frappe.db.exists("User", invitation.email))
+
+	def test_disabled_inviter(self):
+		invitation = self.invite("sec-new@example.com", by=SALES_MANAGER)
+		key = self.mailed_key()
+		frappe.db.set_value("User", SALES_MANAGER, "enabled", 0)
+		self.assert_refused(invitation, key)
+
+	def test_inviter_who_lost_the_role(self):
+		invitation = self.invite("sec-new@example.com", "System Manager", by=ADMIN_VICTIM)
+		key = self.mailed_key()
+		frappe.get_doc("User", ADMIN_VICTIM).remove_roles("System Manager")
+		self.assert_refused(invitation, key)
+
+	def test_old_invitation_still_marked_pending(self):
+		invitation = self.invite("sec-new@example.com")
+		key = self.mailed_key()
+		frappe.db.set_value(
+			"CRM Invitation",
+			invitation.name,
+			"creation",
+			add_days(now(), -4),
+			update_modified=False,
+		)
+		self.assert_refused(invitation, key)
+
+	def test_expired_invitation(self):
+		invitation = self.invite("sec-new@example.com")
+		key = self.mailed_key()
+		frappe.db.set_value("CRM Invitation", invitation.name, "status", "Expired")
+		self.assert_refused(invitation, key)
+
+	def test_existing_user_gets_no_higher_role_from_a_sales_manager(self):
+		user = frappe.get_doc("User", WEBSITE_USER)
+		invitation = self.invite(WEBSITE_USER, "Sales User", by=SALES_MANAGER)
+		key = self.mailed_key()
+		with self.assertRaises(ATTACK_REFUSED):
+			self.follow_link(key, user=WEBSITE_USER)
+		self.assertNotIn("Sales User", frappe.get_roles(WEBSITE_USER))
+		self.assertEqual(len(user.reload().block_modules), 0)
+		self.assertEqual(self.status(invitation), "Pending")
+
+	def test_existing_user_who_has_the_role_is_not_touched_for_a_sales_manager(self):
+		invitation = self.invite(ADMIN_VICTIM, "Sales User", by=SALES_MANAGER)
+		frappe.get_doc("User", ADMIN_VICTIM).add_roles("Sales User")
+		self.follow_link(self.mailed_key(), user=ADMIN_VICTIM)
+		self.assertEqual(self.status(invitation), "Accepted")
+		self.assertEqual(len(frappe.get_doc("User", ADMIN_VICTIM).block_modules), 0)
+
 	def test_allowed_invitation_flow_still_works(self):
-		from crm.api import accept_invitation, invite_by_email
+		from crm.api import invite_by_email
 
 		self.act_as(SALES_MANAGER)
 		result = invite_by_email("sec-hire@example.com", "Sales User")
 		self.assertEqual(result["to_invite"], ["sec-hire@example.com"])
-		frappe.set_user("Administrator")
-		key = frappe.db.get_value("CRM Invitation", {"email": "sec-hire@example.com"}, "key")
-		self.assertTrue(key)
-		self.act_as("Guest")
-		accept_invitation(key=key)
+		self.follow_link(self.mailed_key())
 		self.assertIn("/update-password?key=", frappe.local.response["location"])
+		self.assertIn("Sales User", frappe.get_roles("sec-hire@example.com"))
 
-		# an existing user logs in first, then the same link accepts the invitation
-		invitation = self.invite(OTHER_REP, "Sales Manager")
-		self.act_as(OTHER_REP)
-		accept_invitation(key=frappe.db.get_value("CRM Invitation", invitation.name, "key"))
-		frappe.set_user("Administrator")
+		# an existing user logs in first, then the same link accepts a System Manager's invitation
+		self.invite(OTHER_REP, "Sales Manager", by=ADMIN_VICTIM)
+		key = self.mailed_key()
+		self.follow_link(key)
+		self.assertTrue(frappe.local.response["location"].startswith("/login?redirect-to="))
+		self.follow_link(key, user=OTHER_REP)
 		self.assertIn("Sales Manager", frappe.get_roles(OTHER_REP))
 
+	def test_expired_invitation_can_be_sent_again(self):
+		from crm.api import invite_by_email
 
-class TestOpenInvitationPatch(SecurityTestCase):
+		invitation = self.invite("sec-hire@example.com")
+		frappe.db.set_value("CRM Invitation", invitation.name, "status", "Expired")
+		self.act_as(SALES_MANAGER)
+		self.assertEqual(
+			invite_by_email("sec-hire@example.com", "Sales User")["to_invite"], ["sec-hire@example.com"]
+		)
+		self.assertEqual(invite_by_email("sec-hire@example.com", "Sales User")["to_invite"], [])
+
+
+class TestPlainKeyPatch(InvitationTestCase):
 	"""S1, data already there"""
 
-	def test_patch_expires_only_invitations_beyond_the_inviters_rights(self):
-		from crm.patches.v1_0.expire_overreaching_invitations import execute
+	def test_patch_expires_open_invitations_with_a_readable_key(self):
+		from crm.patches.v1_0.expire_plain_key_invitations import execute
 
-		def pending(email, role, inviter, **changes):
-			invitation = frappe.get_doc(doctype="CRM Invitation", email=email, role=role).insert(
-				ignore_permissions=True
+		def stored(email, status, key):
+			name = self.invite(email).name
+			frappe.db.set_value("CRM Invitation", name, {"status": status, "key": key})
+			return name
+
+		open_one = stored("sec-a@example.com", "Pending", "0123456789ab")
+		closed = stored("sec-b@example.com", "Expired", "ba9876543210")
+		hashed = self.invite("sec-c@example.com")
+		hashed_key = self.mailed_key()
+
+		for _run in range(2):
+			execute()
+			self.assertEqual(
+				frappe.db.get_value("CRM Invitation", open_one, ["status", "key"]), ("Expired", None)
 			)
-			frappe.db.set_value(
-				"CRM Invitation",
-				invitation.name,
-				{"owner": inviter, "invited_by": inviter, "modified_by": inviter, **changes},
-				update_modified=False,
+			self.assertEqual(
+				frappe.db.get_value("CRM Invitation", closed, ["status", "key"]), ("Expired", None)
 			)
-			return invitation.name
-
-		bad = [
-			pending("sec-a@example.com", "System Manager", SALES_MANAGER),
-			pending("sec-b@example.com", "Sales Manager", SALES_MANAGER),
-			pending("sec-c@example.com", "Sales User", SALES_USER),
-			# an admin invited, a sales manager rewrote it afterwards
-			pending("sec-d@example.com", "System Manager", "Administrator", modified_by=SALES_MANAGER),
-		]
-		good = [
-			pending("sec-e@example.com", "System Manager", "Administrator"),
-			pending("sec-f@example.com", "Sales User", SALES_MANAGER),
-			pending("sec-g@example.com", "Sales Manager", ADMIN_VICTIM),
-		]
-
-		execute()
-
-		for name in bad:
-			self.assertEqual(frappe.db.get_value("CRM Invitation", name, "status"), "Expired", name)
-			self.assertFalse(frappe.db.get_value("CRM Invitation", name, "key"))
-		for name in good:
-			self.assertEqual(frappe.db.get_value("CRM Invitation", name, "status"), "Pending", name)
+			self.assertEqual(self.status(hashed), "Pending")
+		self.follow_link(hashed_key)
+		self.assertEqual(self.status(hashed), "Accepted")
 
 
 class TestRecordingProxy(SecurityTestCase):

@@ -44,7 +44,8 @@
    "fieldtype": "Link",
    "in_list_view": 1,
    "label": "Invited By",
-   "options": "User"
+   "options": "User",
+   "permlevel": 2
   },
   {
    "fieldname": "column_break_dsuz",
@@ -60,17 +61,19 @@
   {
    "fieldname": "email_sent_at",
    "fieldtype": "Datetime",
-   "label": "Email Sent At"
+   "label": "Email Sent At",
+   "permlevel": 2
   },
   {
    "fieldname": "accepted_at",
    "fieldtype": "Datetime",
-   "label": "Accepted At"
+   "label": "Accepted At",
+   "permlevel": 2
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-02 15:00:00.000000",
+ "modified": "2026-12-29 04:00:00.000000",
  "modified_by": "Administrator",
  "module": "FCRM",
  "name": "CRM Invitation",
@@ -91,23 +94,14 @@
   {
    "create": 1,
    "delete": 1,
-   "email": 1,
-   "export": 1,
-   "print": 1,
    "read": 1,
-   "report": 1,
    "role": "Sales Manager",
-   "share": 1,
    "write": 1
   },
   {
-   "email": 1,
-   "export": 1,
-   "print": 1,
+   "permlevel": 2,
    "read": 1,
-   "report": 1,
-   "role": "Sales User",
-   "share": 1
+   "role": "System Manager"
   }
  ],
  "row_format": "Dynamic",

@@ -85,7 +85,7 @@ class TestCRMInvitation(FrappeTestCase):
 
 		invitation = self.make_invitation(email="new-invitee@example.com")
 
-		accept_invitation(key=invitation.key)
+		accept_invitation(key=invitation.flags.key)
 
 		self.assertEqual(frappe.local.response["type"], "redirect")
 		self.assertIn("/update-password?key=", frappe.local.response["location"])
@@ -110,7 +110,7 @@ class TestCRMInvitation(FrappeTestCase):
 		invitation = self.make_invitation(email="existing-invitee@example.com")
 
 		with patch.object(frappe.local, "login_manager", create=True) as login_manager:
-			accept_invitation(key=invitation.key)
+			accept_invitation(key=invitation.flags.key)
 
 		login_manager.login_as.assert_not_called()
 		self.assertTrue(frappe.local.response["location"].startswith("/login?redirect-to="))
@@ -124,7 +124,7 @@ class TestCRMInvitation(FrappeTestCase):
 		frappe.set_user("self-invitee@example.com")
 		self.addCleanup(frappe.set_user, "Administrator")
 
-		accept_invitation(key=invitation.key)
+		accept_invitation(key=invitation.flags.key)
 
 		self.assertEqual(frappe.local.response["location"], "/crm")
 		self.assertEqual(frappe.db.get_value("CRM Invitation", invitation.name, "status"), "Accepted")
@@ -211,9 +211,11 @@ class TestCRMInvitation(FrappeTestCase):
 
 		invitation = frappe.get_doc("CRM Invitation", invitation.name)
 		invitation.role = "System Manager"
-		with self.assertRaises(frappe.CannotChangeConstantError):
+		# a Sales Manager changes nothing at all
+		with self.assertRaises(frappe.PermissionError):
 			invitation.save()
 
+		frappe.set_user("Administrator")
 		invitation.reload()
 		invitation.email = "other@example.com"
 		with self.assertRaises(frappe.CannotChangeConstantError):
@@ -230,7 +232,8 @@ class TestCRMInvitation(FrappeTestCase):
 
 		doc = frappe.get_doc("CRM Invitation", invitation.name)
 		doc.key = "changed"
-		doc.save()
+		with self.assertRaises(frappe.PermissionError):
+			doc.save()
 		self.assertEqual(frappe.db.get_value("CRM Invitation", invitation.name, "key"), key)
 
 	def test_guest_can_accept_system_manager_invite(self):
@@ -240,7 +243,7 @@ class TestCRMInvitation(FrappeTestCase):
 		frappe.set_user("Guest")
 		self.addCleanup(frappe.set_user, "Administrator")
 
-		accept_invitation(key=invitation.key)
+		accept_invitation(key=invitation.flags.key)
 
 		frappe.set_user("Administrator")
 		self.assertEqual(frappe.db.get_value("CRM Invitation", invitation.name, "status"), "Accepted")

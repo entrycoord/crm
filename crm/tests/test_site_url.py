@@ -56,7 +56,7 @@ class TestSiteUrl(CRMTestCase):
 	def test_invitation_uses_site_host(self):
 		invitation = frappe.new_doc("CRM Invitation")
 		invitation.email = "invitee@example.com"
-		invitation.key = "test-key"
+		invitation.flags.key = "test-key"
 		with request_from_other_host(), patch("frappe.sendmail") as send, patch.object(invitation, "db_set"):
 			invitation.invite_via_email()
 		url = urlparse(send.call_args.kwargs["args"]["invite_link"])

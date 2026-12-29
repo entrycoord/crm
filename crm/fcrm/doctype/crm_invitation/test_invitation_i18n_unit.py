@@ -34,7 +34,7 @@ class InvitationLanguageTest(unittest.TestCase):
             spec.loader.exec_module(mod)
             invitation = mod.CRMInvitation()
             invitation.email = "person@example.test"
-            invitation.key = "abc"
+            invitation.flags = types.SimpleNamespace(key="abc")
             invitation.db_set = lambda *args: None
             invitation.invite_via_email()
         self.assertEqual(sent[0][0], "hu")
@@ -72,7 +72,7 @@ class InvitationLanguageTest(unittest.TestCase):
             spec.loader.exec_module(mod)
             invitation = mod.CRMInvitation()
             invitation.email = "person@example.test"
-            invitation.key = "abc"
+            invitation.flags = types.SimpleNamespace(key="abc")
             invitation.db_set = lambda *args: None
             invitation.invite_via_email()
         self.assertEqual(sent[0]["subject"], "[hu] You have been invited to join CRM")

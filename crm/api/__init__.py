@@ -76,7 +76,11 @@ def accept_invitation(key: str | None = None):
 	if not key:
 		frappe.throw(_("Invalid or expired key"))
 
-	result = frappe.db.get_all("CRM Invitation", filters={"key": key}, pluck="name")
+	result = frappe.db.get_all(
+		"CRM Invitation",
+		filters={"key": frappe.utils.sha256_hash(key), "status": "Pending"},
+		pluck="name",
+	)
 	if not result:
 		frappe.throw(_("Invalid or expired key"))
 	invitation = frappe.get_doc("CRM Invitation", result[0])
