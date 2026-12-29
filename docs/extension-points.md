@@ -63,6 +63,8 @@ def settings_pages():
   the old role check. A group without a visible page disappears.
 * The browser checks the descriptor again (`src/extensions/settingsPages.js`); a key that a
   built-in page already uses is refused.
+  Settings opens from the menu behind the brand button; the page that edits that menu has the key
+  `App menu` (`Home Actions` before the upstream v16.10.0 merge).
 
 ### 1.2 The bundle (decision of the B1 spike)
 
