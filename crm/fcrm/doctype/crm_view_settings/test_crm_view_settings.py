@@ -104,17 +104,20 @@ class TestCRMViewSettings(FrappeTestCase):
 					[
 						{"name": "Qualification"},
 						{"name": "Deleted Status"},
+						{"name": "Negotiation", "delete": True},
 						{"name": "Hidden Gone", "delete": True},
 					]
 				),
 			}
 		).insert()
 
-		names = [column["name"] for column in json.loads(fetch_and_update_kanban_columns(view.name))]
+		columns = {c["name"]: c for c in json.loads(fetch_and_update_kanban_columns(view.name))}
 
-		self.assertIn("Qualification", names)
-		self.assertIn("Hidden Gone", names)
-		self.assertNotIn("Deleted Status", names)
+		self.assertIn("Qualification", columns)
+		self.assertTrue(columns["Negotiation"]["delete"])  # hidden by the user: stays hidden
+		self.assertNotIn("Deleted Status", columns)
+		# a status board holds only statuses that exist: a hidden dead one could never come back
+		self.assertNotIn("Hidden Gone", columns)
 
 
 class TestDefaultView(FrappeTestCase):
