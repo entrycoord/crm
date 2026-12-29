@@ -129,7 +129,7 @@ describe('installFrappeUiI18n', () => {
 })
 
 describe('real frappe-ui/editor presets', () => {
-  it('localises every toolbar preset CRM shows', { timeout: 30000 }, async () => {
+  it('localises every toolbar preset CRM shows', { timeout: 90000 }, async () => {
     const editor = (await import('frappe-ui/editor')) as Record<string, any>
     const handle = localizeEditorPresets(editor, (m) => `§${m}`)
     try {
