@@ -4,6 +4,7 @@ import frappe
 
 from crm.fcrm.doctype.erpnext_crm_settings.erpnext_crm_settings import get_crm_form_script
 from crm.patches.v1_0.add_icon_to_erpnext_form_script import SCRIPT_NAME, refresh_erpnext_form_script
+from crm.patches.v1_0.say_erp_in_erpnext_form_script import execute as say_erp
 from crm.tests import CRMTestCase
 
 OLD_SCRIPT = get_crm_form_script().replace('\t\t\t\ticon: "lucide-file-text",\n', "")
@@ -77,3 +78,18 @@ class TestErpnextFormScript(CRMTestCase):
 	def test_patch_without_stored_script_does_nothing(self):
 		frappe.delete_doc("CRM Form Script", SCRIPT_NAME, force=True)
 		self.assertFalse(refresh_erpnext_form_script())
+
+	def test_patch_replaces_the_product_name_in_the_toasts_of_a_stored_standard_script(self):
+		old = get_crm_form_script().replace("quotation in ERP", "quotation in ERPNext")
+		old = old.replace("Error log in ERP", "Error log in ERPNext").replace(
+			"error log in ERP", "error log in ERPNext"
+		).replace("link from ERP.", "link from ERPNext.")
+		self.assertNotEqual(old, get_crm_form_script())
+
+		self.store(old)
+		say_erp()
+		self.assertEqual(self.stored_script(), get_crm_form_script())
+
+		self.store(old, is_standard=0)
+		say_erp()
+		self.assertEqual(self.stored_script(), old)

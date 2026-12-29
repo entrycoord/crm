@@ -141,7 +141,7 @@ describe('QuotationsList', () => {
     resource.data = []
     await nextTick()
     expect(host.querySelector('[role="alert"]').textContent).toContain(
-      'Save the ERPNext settings again to repair it.',
+      'Save the ERP settings again to repair it.',
     )
     expect(host.querySelector('[data-empty]')).toBeNull()
   })
