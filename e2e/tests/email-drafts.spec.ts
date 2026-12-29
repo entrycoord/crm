@@ -299,7 +299,7 @@ test.describe('Email drafts', () => {
 		await setSettings(request, { enable_email_drafts: 0 })
 		await page.goto('/crm/leads/view/list')
 		await page.waitForLoadState('networkidle')
-		await page.locator('button.h-12').first().click()
+		await page.getByRole('navigation').first().getByRole('button').first().click()
 		await page.getByRole('menuitem', { name: /^Settings$/ }).click()
 		await page.locator('[data-page="Drafts"]').click()
 		const root = page.locator('[data-testid="email-draft-settings"]')

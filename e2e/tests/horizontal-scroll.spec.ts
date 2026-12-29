@@ -20,8 +20,8 @@ const WIDTHS = [1280, 1366, 1760]
 const SETTINGS = '[role="dialog"]'
 
 async function openSettings(page: Page) {
-	// the first sidebar button is the user/brand menu
-	await page.locator('button.h-12').first().click()
+	// the first sidebar button is the app (brand) menu
+	await page.getByRole('navigation').first().getByRole('button').first().click()
 	await page.getByRole('menuitem', { name: /^(Settings|Beállítások)$/ }).click()
 	await expect(page.locator('[data-page]').first()).toBeVisible()
 }
