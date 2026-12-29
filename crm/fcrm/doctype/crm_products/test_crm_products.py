@@ -138,6 +138,8 @@ class TestProductDetailsScript(unittest.TestCase):
 class TestProductRateAccess(FrappeTestCase):
 	def setUp(self):
 		self.addCleanup(frappe.set_user, frappe.session.user)
+		# products are made here directly, which the ERP integration refuses (other modules leave it on)
+		frappe.db.set_single_value("ERPNext CRM Settings", "enabled", 0)
 		frappe.set_user("crm.user1@example.com")
 
 	def test_sales_user_can_price_a_new_deal(self):

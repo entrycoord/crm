@@ -108,6 +108,7 @@ class TestItemHooks(FrappeTestCase):
 		enable_product_sync()
 		frappe.db.delete("CRM Product", {"product_code": ["like", "HOOK-%"]})
 		frappe.db.delete("Item", {"item_code": ["like", "HOOK-%"]})
+		frappe.db.delete("Item Price", {"item_code": ["like", "HOOK-%"]})
 
 	def test_item_insert_creates_linked_crm_product(self):
 		frappe.get_doc(
@@ -156,6 +157,7 @@ class TestReconcileJob(FrappeTestCase):
 		enable_product_sync()
 		frappe.db.delete("CRM Product", {"product_code": ["like", "JOB-%"]})
 		frappe.db.delete("Item", {"item_code": ["like", "JOB-%"]})
+		frappe.db.delete("Item Price", {"item_code": ["like", "JOB-%"]})
 		settings = frappe.get_single("ERPNext CRM Settings")
 		settings.sync_issues = []
 		settings.save(ignore_permissions=True)
@@ -235,6 +237,7 @@ class TestCRMToERPNextCreate(FrappeTestCase):
 		enable_product_sync()
 		frappe.db.delete("CRM Product", {"product_code": ["like", "PUSH-%"]})
 		frappe.db.delete("Item", {"item_code": ["like", "PUSH-%"]})
+		frappe.db.delete("Item Price", {"item_code": ["like", "PUSH-%"]})
 
 	def test_direct_crm_product_creation_is_blocked(self):
 		# ERPNext is the master: products must originate from an Item, not be created directly.
@@ -291,6 +294,7 @@ class TestUserPermissionMirror(FrappeTestCase):
 		frappe.db.delete("User Permission", {"for_value": ["like", "PERM-%"]})
 		frappe.db.delete("CRM Product", {"product_code": ["like", "PERM-%"]})
 		frappe.db.delete("Item", {"item_code": ["like", "PERM-%"]})
+		frappe.db.delete("Item Price", {"item_code": ["like", "PERM-%"]})
 		frappe.get_doc(
 			{"doctype": "Item", "item_code": "PERM-1", "item_name": "P", "item_group": ITEM_GROUP}
 		).insert(ignore_permissions=True)
@@ -356,6 +360,7 @@ class TestDocShareMirror(FrappeTestCase):
 		frappe.db.delete("DocShare", {"share_name": ["like", "SHARE-%"]})
 		frappe.db.delete("CRM Product", {"product_code": ["like", "SHARE-%"]})
 		frappe.db.delete("Item", {"item_code": ["like", "SHARE-%"]})
+		frappe.db.delete("Item Price", {"item_code": ["like", "SHARE-%"]})
 		frappe.get_doc(
 			{"doctype": "Item", "item_code": "SHARE-1", "item_name": "S", "item_group": ITEM_GROUP}
 		).insert(ignore_permissions=True)
