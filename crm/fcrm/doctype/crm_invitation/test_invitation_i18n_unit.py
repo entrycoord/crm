@@ -25,7 +25,10 @@ class InvitationLanguageTest(unittest.TestCase):
         document.Document = object
         api = types.ModuleType("crm.api.user")
         api.validate_no_role_profile = lambda user: None
-        with patch.dict(sys.modules, {"frappe": frappe, "frappe.model": model, "frappe.model.document": document, "crm.api.user": api}):
+        api.add_flow_role_on_joining = lambda user: None
+        site_url = types.ModuleType("crm.utils.site_url")
+        site_url.get_site_url = lambda path: path
+        with patch.dict(sys.modules, {"frappe": frappe, "frappe.model": model, "frappe.model.document": document, "crm.api.user": api, "crm.utils.site_url": site_url}):
             spec = importlib.util.spec_from_file_location("invitation_under_test", Path(__file__).with_name("crm_invitation.py"))
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
@@ -60,7 +63,10 @@ class InvitationLanguageTest(unittest.TestCase):
         document.Document = object
         api = types.ModuleType("crm.api.user")
         api.validate_no_role_profile = lambda user: None
-        with patch.dict(sys.modules, {"frappe": frappe, "frappe.model": model, "frappe.model.document": document, "crm.api.user": api}):
+        api.add_flow_role_on_joining = lambda user: None
+        site_url = types.ModuleType("crm.utils.site_url")
+        site_url.get_site_url = lambda path: path
+        with patch.dict(sys.modules, {"frappe": frappe, "frappe.model": model, "frappe.model.document": document, "crm.api.user": api, "crm.utils.site_url": site_url}):
             spec = importlib.util.spec_from_file_location("invitation_under_test", Path(__file__).with_name("crm_invitation.py"))
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
