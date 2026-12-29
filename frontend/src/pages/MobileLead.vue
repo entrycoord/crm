@@ -55,7 +55,7 @@
     </div>
     <Tooltip
       :disabled="!isLeadConversionDisabled"
-      :text="__('Cannot convert a lost lead to deal')"
+      :text="conversionBlock"
     >
       <div class="ml-auto inline-flex">
         <Button
@@ -168,6 +168,7 @@ import { globalStore } from '@/stores/global'
 import { statusesStore } from '@/stores/statuses'
 import { getMeta } from '@/stores/meta'
 import { useDocument } from '@/data/document'
+import { useLeadConversionBlock } from '@/composables/leadConversion'
 import { isMobileView } from '@/composables/settings'
 import { whatsappEnabled } from '@/composables/whatsapp'
 import { canViewLeadQuotations } from '@/composables/erpnext'
@@ -220,9 +221,11 @@ const headerActions = computed(() => [
   ...(document._actions || []),
   ...(document.actions || []),
 ])
-const isLeadConversionDisabled = computed(
+const conversionBlock = useLeadConversionBlock(
+  props.leadId,
   () => doc.value.status && getLeadStatus(doc.value.status)?.type === 'Lost',
 )
+const isLeadConversionDisabled = computed(() => !!conversionBlock.value)
 
 const { markVisited } = useVisitedRecords('CRM Lead')
 

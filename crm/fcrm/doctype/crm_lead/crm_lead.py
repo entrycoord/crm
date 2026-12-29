@@ -630,6 +630,15 @@ def existing_deal(lead: str) -> str | None:
 	return frappe.db.get_value("CRM Deal", {"lead": lead}, "name")
 
 
+@frappe.whitelist()
+def is_converted_to_deal(lead: str) -> bool:
+	"""Whether `convert_to_deal` would refuse the lead because it has a deal already.
+
+	True also when the caller cannot read that deal."""
+	frappe.has_permission("CRM Lead", "read", lead, throw=True)
+	return bool(existing_deal(lead))
+
+
 def settle_converted(lead, deal: str, if_converted: str) -> str:
 	if if_converted == "Fail":
 		frappe.throw(_("Lead {0} is already converted to Deal {1}").format(lead.name, deal))

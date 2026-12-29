@@ -8,7 +8,7 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.desk.form.assign_to import add as assign_add
 from frappe.desk.form.assign_to import remove as assign_remove
 
-from crm.fcrm.doctype.crm_lead.crm_lead import convert_to_deal
+from crm.fcrm.doctype.crm_lead.crm_lead import convert_to_deal, is_converted_to_deal
 from crm.tests import CRMTestCase as FrappeTestCase
 
 
@@ -467,6 +467,18 @@ class TestCRMLead(FrappeTestCase):
 			convert_to_deal(lead=lead.name)
 		self.assertEqual(convert_to_deal(lead=lead.name, if_converted="Return Existing"), deal)
 		self.assertEqual(frappe.db.count("CRM Deal", {"lead": lead.name}), 1)
+
+	def test_the_lead_page_learns_that_a_lead_is_converted(self):
+		"""`is_converted_to_deal` mirrors the refusal above, for whoever can read the lead."""
+		lead = create_lead(first_name="Once")
+		self.assertFalse(is_converted_to_deal(lead.name))
+		convert_to_deal(lead=lead.name)
+		self.assertTrue(is_converted_to_deal(lead.name))
+
+		frappe.set_user("Guest")
+		self.addCleanup(frappe.set_user, "Administrator")
+		with self.assertRaises(frappe.PermissionError):
+			is_converted_to_deal(lead.name)
 
 	def test_convert_to_deal_api_with_existing_records(self):
 		"""Test convert_to_deal API with existing contact and organization parameters"""

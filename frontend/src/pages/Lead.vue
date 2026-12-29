@@ -33,7 +33,7 @@
       </Dropdown>
       <Tooltip
         :disabled="!isLeadConversionDisabled"
-        :text="__('Cannot convert a lost lead to deal')"
+        :text="conversionBlock"
       >
         <div class="inline-flex">
           <Button
@@ -252,6 +252,7 @@
   />
 </template>
 <script setup>
+import { useLeadConversionBlock } from '@/composables/leadConversion'
 import { withExtensionTabs } from '@/composables/useRecordTabs'
 import { statusFilterLabel } from '@/components/ConditionsFilter/statusFilter'
 import DeleteLinkedDocModal from '@/components/DeleteLinkedDocModal.vue'
@@ -365,9 +366,11 @@ const headerActions = computed(() => [
   ...(document._actions || []),
   ...(document.actions || []),
 ])
-const isLeadConversionDisabled = computed(
+const conversionBlock = useLeadConversionBlock(
+  props.leadId,
   () => doc.value.status && getLeadStatus(doc.value.status)?.type === 'Lost',
 )
+const isLeadConversionDisabled = computed(() => !!conversionBlock.value)
 
 useUnsavedChangesWarning(() => document.isDirty)
 
