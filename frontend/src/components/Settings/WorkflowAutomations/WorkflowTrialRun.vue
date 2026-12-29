@@ -94,6 +94,7 @@
 
 <script setup>
 import Link from '@/components/Controls/Link.vue'
+import { htmlToText } from '@/utils'
 import { doctypeLabel } from '@/utils/doctypeLabel'
 import WorkflowFlow from './WorkflowFlow.vue'
 import { workflowEdges, workflowNodes } from './workflowGraph'
@@ -300,9 +301,7 @@ async function run({ keepOverrides = false } = {}) {
 
 /** Server messages carry markup - a doc link on the server-scripts error, say. */
 function plainText(message) {
-  const holder = document.createElement('div')
-  holder.innerHTML = String(message || '')
-  return holder.textContent.trim()
+  return htmlToText(String(message || '')).trim()
 }
 
 function clearOverrides() {

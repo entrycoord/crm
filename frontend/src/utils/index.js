@@ -311,9 +311,9 @@ export function website(url) {
 }
 
 export function htmlToText(html) {
-  const div = document.createElement('div')
-  div.innerHTML = html
-  return div.textContent || div.innerText || ''
+  // an inert document: an element of the live one would run the handlers of the HTML it is given
+  return new DOMParser().parseFromString(html || '', 'text/html').body
+    .textContent
 }
 
 export function isContentEmpty(html) {
