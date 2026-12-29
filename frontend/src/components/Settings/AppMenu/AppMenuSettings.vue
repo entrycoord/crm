@@ -93,7 +93,7 @@
             </li>
           </template>
         </Draggable>
-        <div class="flex shrink-0 gap-2">
+        <div class="flex shrink-0 flex-wrap gap-2">
           <Button
             :label="__('Add link')"
             icon-left="lucide-plus"

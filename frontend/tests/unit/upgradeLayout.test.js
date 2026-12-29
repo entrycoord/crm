@@ -13,6 +13,8 @@ describe('App menu settings on a phone', () => {
     expect(appMenuSettings).toContain('p-4 md:p-8')
     expect(appMenuSettings).toContain('flex-col gap-6 md:flex-row')
     expect(appMenuPreview).toContain('w-full md:w-64')
+    // the three "add" buttons wrap instead of pushing the page wider
+    expect(appMenuSettings).toContain('<div class="flex shrink-0 flex-wrap gap-2">')
   })
 })
 
