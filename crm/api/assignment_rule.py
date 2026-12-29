@@ -3,7 +3,9 @@ import frappe
 
 @frappe.whitelist()
 def get_assignment_rules_list():
-	frappe.has_permission("Assignment Rule", "read", throw=True)
+	# Sales Managers see the list in the CRM settings without a permission on Assignment Rule
+	if "Sales Manager" not in frappe.get_roles():
+		frappe.has_permission("Assignment Rule", "read", throw=True)
 	assignment_rules = []
 	for docname in frappe.get_all(
 		"Assignment Rule", filters={"document_type": ["in", ["CRM Lead", "CRM Deal"]]}
