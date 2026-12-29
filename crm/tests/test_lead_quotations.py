@@ -554,7 +554,10 @@ class TestCarryOnConversion(LeadQuotationsCase):
 		first = self.make_quotation(lead, submit=True)
 		deal_one = self.convert(lead)
 		later = self.make_quotation(lead, submit=True)
-		deal_two = self.convert(lead)
+		with self.assertRaises(frappe.ValidationError):
+			self.convert(lead)  # a second deal only on request
+		deal_two = self.convert(lead, if_converted="Create")
+		self.assertNotEqual(deal_two, deal_one)
 		self.assertEqual(frappe.db.get_value("Quotation", first.name, "crm_deal"), deal_one)
 		self.assertEqual(frappe.db.get_value("Quotation", later.name, "crm_deal"), deal_two)
 

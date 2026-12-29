@@ -174,7 +174,7 @@ class TestNotePermissions(ReferenceRecordTestCase):
 		call.save(ignore_permissions=True)
 		own = make_note(("CRM Lead", lead.name))
 
-		_, _, notes, tasks, _ = self.run_as(OUTSIDER, get_activities, lead.name)
+		_, _, notes, tasks, *_ = self.run_as(OUTSIDER, get_activities, lead.name)
 		self.assertIn(own.name, [row.name for row in notes])
 		self.assertNotIn(note.name, [row.name for row in notes])
 		self.assertNotIn(str(task.name), [str(row.name) for row in tasks])

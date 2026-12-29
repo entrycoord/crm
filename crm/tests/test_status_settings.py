@@ -659,9 +659,11 @@ class TestStatusSettings(CRMTestCase):
 		self.assertEqual(self.columns(board), order)
 		self.assertEqual(json.loads(result)[1]["delete"], True)  # a column the user hid stays hidden
 		self.assertTrue(all("delete" not in c for c in json.loads(result)[2:]))
-		# a board that is not about statuses keeps the old behaviour (new options come in hidden)
-		fetch_and_update_kanban_columns(other)
-		self.assertEqual(self.columns(other)[0], "Whatever")
+		# a board that is not about statuses: a column of a value that does not exist goes,
+		# existing values come in hidden
+		others = json.loads(fetch_and_update_kanban_columns(other))
+		self.assertNotIn("Whatever", [column["name"] for column in others])
+		self.assertTrue(others and all(column["delete"] for column in others))
 
 	def test_a_removed_column_field_or_doctype_is_not_the_status_business_of_a_board(self):
 		gone_field = frappe._dict(dt="CRM Lead", column_field="zz_removed_field")

@@ -592,12 +592,13 @@ class TestSendPathIsUntouched(EmailDraftCase):
 	def test_the_draft_feature_hooks_nothing_into_sending(self):
 		"""The email box sends through core `make` and deletes the draft afterwards (contract: the send path is not
 		touched). No hook of the app may put the draft code into the Communication or the send."""
+		# only CRM's own hooks: other apps on the site may override the framework's mail endpoints
 		hooked = [
 			handler
-			for events in (frappe.get_hooks("doc_events").get("Communication") or {}).values()
+			for events in (frappe.get_hooks("doc_events", app_name="crm").get("Communication") or {}).values()
 			for handler in ([events] if isinstance(events, str) else events)
 		]
 		self.assertEqual([h for h in hooked if "email_draft" in h], [])
 		self.assertEqual(
-			[m for m in frappe.get_hooks("override_whitelisted_methods") if "communication" in m], []
+			[m for m in frappe.get_hooks("override_whitelisted_methods", app_name="crm") if "communication" in m], []
 		)
