@@ -92,7 +92,7 @@
   {
    "fieldname": "insights_dashboards",
    "fieldtype": "Table",
-   "label": "Insights Dashboards",
+   "label": "CRM Dashboards",
    "options": "CRM Insights Dashboard"
   },
   {
@@ -385,7 +385,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-28 00:00:00.000000",
+ "modified": "2026-12-29 03:00:00.000000",
  "modified_by": "Administrator",
  "module": "FCRM",
  "name": "FCRM Settings",

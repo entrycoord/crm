@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-3 py-3 px-2">
     <div class="flex flex-col">
       <div class="text-p-base-medium text-ink-gray-7 truncate">
-        {{ __('Insights Dashboards') }}
+        {{ __('CRM Dashboards') }}
       </div>
       <div class="text-p-sm text-ink-gray-5">
         {{

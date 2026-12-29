@@ -341,7 +341,7 @@ const allTabs = computed(() => {
         },
         {
           key: 'ERPNext',
-          label: __('ERPNext'),
+          label: __('ERP'),
           icon: ERPNextIcon,
           component: markRaw(ERPNextSettings),
         },

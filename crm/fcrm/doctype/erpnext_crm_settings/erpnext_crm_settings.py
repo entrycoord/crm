@@ -38,7 +38,7 @@ def _log_and_throw(message: str, title: str | None = None):
 def _get_enabled_settings():
 	settings = frappe.get_single("ERPNext CRM Settings")
 	if not settings.enabled:
-		frappe.throw(_("ERPNext is not integrated with the CRM"))
+		frappe.throw(_("ERP is not integrated with the CRM"))
 	return settings
 
 
@@ -208,10 +208,10 @@ class ERPNextCRMSettings(Document):
 			frappe.msgprint(
 				_(
 					"Could not create the CRM custom fields on {0} automatically. "
-					"If it is running the latest ERPNext, enable the CRM data synchronization "
+					"If it is running the latest ERP, enable the CRM data synchronization "
 					"in its CRM Settings, Otherwise check the Error Log."
 				).format(self.erpnext_site_url),
-				title=_("ERPNext custom fields not created"),
+				title=_("ERP custom fields not created"),
 				indicator="orange",
 			)
 
@@ -287,7 +287,7 @@ class ERPNextCRMSettings(Document):
 	@frappe.whitelist()
 	def run_product_sync(self):
 		if not self.enabled or self.is_erpnext_in_different_site:
-			frappe.throw(_("ERPNext integration must be enabled on the same site"))
+			frappe.throw(_("ERP integration must be enabled on the same site"))
 		from crm.fcrm.doctype.crm_product.reconcile_job import enqueue_reconciliation
 
 		enqueue_reconciliation()
@@ -843,10 +843,10 @@ def get_crm_form_script():
 						if (quotation_url) {
 							window.open(quotation_url, '_blank');
 						} else {
-							toast.error(__("Error while creating quotation in ERPNext"));
+							toast.error(__("Error while creating quotation in ERP"));
 						}
 					}).catch((e) => {
-						toast.error(e.messages[0] || __("Error while creating quotation in ERPNext. Check error log in ERPNext for more details"));
+						toast.error(e.messages[0] || __("Error while creating quotation in ERP. Check error log in ERP for more details"));
 					});
 				}
 			})
@@ -864,7 +864,7 @@ def get_crm_form_script():
 				});
 			}
 		}).catch((e) => {
-			toast.error(e.messages[0] || __("Error while fetching customer link from ERPNext. Check error log in ERPNext for more details"));
+			toast.error(e.messages[0] || __("Error while fetching customer link from ERP. Check error log in ERP for more details"));
 		});
 	}
 }
@@ -895,10 +895,10 @@ def get_crm_lead_form_script():
 						if (quotation_url) {
 							window.open(quotation_url, '_blank');
 						} else {
-							toast.error(__("Error while creating quotation in ERPNext"));
+							toast.error(__("Error while creating quotation in ERP"));
 						}
 					}).catch((e) => {
-						toast.error(e.messages[0] || __("Error while creating quotation in ERPNext. Check error log in ERPNext for more details"));
+						toast.error(e.messages[0] || __("Error while creating quotation in ERP. Check error log in ERP for more details"));
 					});
 				}
 			})

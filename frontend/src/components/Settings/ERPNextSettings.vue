@@ -1,7 +1,7 @@
 <template>
   <SettingsLayoutBase
-    :title="__('ERPNext Settings')"
-    :description="__('Manage ERPNext integration settings.')"
+    :title="__('ERP Settings')"
+    :description="__('Manage ERP integration settings.')"
   >
     <template #title-suffix>
       <DocsLink />
@@ -154,7 +154,7 @@
                     v-truncate-tip
                     class="text-p-sm text-ink-gray-5 truncate"
                   >
-                    {{ __('Select your ERPNext company to connect with') }}
+                    {{ __('Select your ERP company to connect with') }}
                   </div>
                 </div>
                 <div class="w-48">
@@ -223,7 +223,7 @@
                   <div class="text-p-sm text-ink-gray-5">
                     {{
                       __(
-                        'ERPNext Items always sync into CRM Products. Turn this on to also sync CRM Product changes back to ERPNext Items.',
+                        'ERP Items always sync into CRM Products. Turn this on to also sync CRM Product changes back to ERP Items.',
                       )
                     }}
                   </div>
@@ -254,10 +254,10 @@
                     {{
                       erpnextCRMSettingsResource.doc.sync_products
                         ? __(
-                            'Run a manual bi-directional sync between ERPNext Items and CRM Products.',
+                            'Run a manual bi-directional sync between ERP Items and CRM Products.',
                           )
                         : __(
-                            'Run a manual synchronization to pull the latest Items from ERPNext.',
+                            'Run a manual synchronization to pull the latest Items from ERP.',
                           )
                     }}
                   </div>
@@ -288,7 +288,7 @@
                   >
                     {{
                       __(
-                        'Create customer in ERPNext when the deal status is changed',
+                        'Create customer in ERP when the deal status is changed',
                       )
                     }}
                   </div>
@@ -379,7 +379,7 @@
                     <div class="text-p-sm text-ink-gray-5">
                       {{
                         __(
-                          'Select the deal status to trigger the auto customer creation in ERPNext',
+                          'Select the deal status to trigger the auto customer creation in ERP',
                         )
                       }}
                     </div>
@@ -403,7 +403,7 @@
                 <div class="flex items-center justify-between gap-4 px-2 py-3">
                   <div>
                     <div class="text-p-base-medium text-ink-gray-7">
-                      {{ __('Close Deals from ERPNext') }}
+                      {{ __('Close Deals from ERP') }}
                     </div>
                     <div class="text-p-sm text-ink-gray-5">
                       {{
@@ -417,7 +417,7 @@
                     v-model="
                       erpnextCRMSettingsResource.doc.close_deals_from_erpnext
                     "
-                    :aria-label="__('Close Deals from ERPNext')"
+                    :aria-label="__('Close Deals from ERP')"
                     size="sm"
                   />
                 </div>
@@ -560,12 +560,12 @@
             <ERPNextIcon class="size-7.5 text-ink-gray-5" />
             <div class="flex flex-col items-center gap-1.5 text-center">
               <span class="text-lg-medium text-ink-gray-8">
-                {{ __('Connect ERPNext to CRM') }}
+                {{ __('Connect ERP to CRM') }}
               </span>
               <span class="text-center text-p-base text-ink-gray-6">
                 {{
                   __(
-                    'Enable the integration to create quotations and more in ERPNext.',
+                    'Enable the integration to create quotations and more in ERP.',
                   )
                 }}
               </span>
@@ -725,7 +725,7 @@ const productSyncSections = computed(() => {
   const data = productSyncStatus.data || {}
   return [
     getProductSyncSection('products', 'Products', 'No CRM Products'),
-    getProductSyncSection('items', 'Items', 'No synced ERPNext Items'),
+    getProductSyncSection('items', 'Items', 'No synced ERP Items'),
     getProductSyncSection('failed', 'Failed Logs', 'No failed syncs'),
   ].map((section) => ({
     ...section,
@@ -887,7 +887,7 @@ const saveSettings = async () => {
 const toggleEnable = (value) => {
   if (value) {
     $dialog({
-      title: __('Disable ERPNext Integration'),
+      title: __('Disable ERP Integration'),
       message: __(
         'Create quotation button on deal page and auto customer creation on deal status change will be disabled. Are you sure?',
       ),

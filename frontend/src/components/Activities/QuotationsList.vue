@@ -147,7 +147,7 @@ const gate = computed(() => quotationGates.value[props.doctype] || {})
 const problem = computed(() =>
   gate.value.problem
     ? __(
-        'Quotations on leads are not set up: the CRM Lead field of the quotation is missing. Save the ERPNext settings again to repair it.',
+        'Quotations on leads are not set up: the CRM Lead field of the quotation is missing. Save the ERP settings again to repair it.',
       )
     : '',
 )

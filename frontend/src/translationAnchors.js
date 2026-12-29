@@ -154,7 +154,7 @@ export function translationAnchors() {
   __("Assignment Rules")
   __("SLA Policies")
   __("Accounts")
-  __("ERPNext")
+  __("ERP")
   // product name; shown via __(brand.name || "CRM") in the user menu
   __("CRM")
   __("Lead Syncing")
@@ -176,9 +176,9 @@ export function translationAnchors() {
   // Stored CRM Form Script "Create Quotation from CRM Deal" (get_crm_form_script in erpnext_crm_settings.py)
   __("Create Quotation")
   __("View Customer")
-  __("Error while creating quotation in ERPNext")
-  __("Error while creating quotation in ERPNext. Check error log in ERPNext for more details")
-  __("Error while fetching customer link from ERPNext. Check error log in ERPNext for more details")
+  __("Error while creating quotation in ERP")
+  __("Error while creating quotation in ERP. Check error log in ERP for more details")
+  __("Error while fetching customer link from ERP. Check error log in ERP for more details")
   // Automation Flow editor: texts of the framework's registry and condition builder, which the
   // framework itself never wraps (see components/Settings/WorkflowAutomations/workflowCapabilities.js)
   __("Set Field Value")
