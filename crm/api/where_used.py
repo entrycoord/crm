@@ -106,43 +106,83 @@ def _may_read(doctype: str, name: str) -> bool:
 
 
 def _linked_records(doctype: str, name: str) -> list[dict]:
-	from frappe.desk.form.linked_with import get_linked_doctypes
-
 	rows = []
-	for linked, context in (get_linked_doctypes(doctype) or {}).items():
+	for linked, holders in _link_fields(doctype).items():
 		if linked in IGNORED_LINKED_DOCTYPES:
 			continue
 		try:
-			if frappe.get_meta(linked).issingle:
+			meta = frappe.get_meta(linked)
+			if meta.issingle or meta.is_virtual:
 				continue
-			count, names = _count_links(linked, context, doctype, name)
+			count, names = _count_links(linked, holders, doctype, name)
 		except Exception:
 			frappe.log_error(title=f"CRM where-used: {linked} not counted ({doctype} {name})")
 			continue
 		if count:
-			rows.append(_place(linked, count, names, fields=list(context.get("fieldname") or [])))
+			fields = sorted({fieldname for _table, fieldname, _doctype_fieldname in holders})
+			rows.append(_place(linked, count, names, fields=fields))
 	return sorted(rows, key=lambda row: row["label"])
 
 
-def _count_links(linked: str, context: dict, doctype: str, name: str) -> tuple[int, list[str]]:
+def _link_fields(doctype: str) -> dict[str, list[tuple[str, str, str | None]]]:
+	"""DocType -> every (table, fieldname, doctype fieldname) through which it can hold a `doctype` record.
+
+	Not Frappe's `get_linked_doctypes`: that keeps one entry per DocType, so a second Dynamic Link field, a
+	Link field beside a Dynamic Link or a second child table is not counted and a used record looks unused.
+	"""
+	from frappe.desk.form.linked_with import (
+		get_custom_fields_of_existing_doctypes,
+		get_parent_doctypes,
+		remove_excluded_doctypes,
+	)
+	from frappe.model.dynamic_links import get_dynamic_link_map
+
+	filters = [["fieldtype", "=", "Link"], ["options", "=", doctype]]
+	links = frappe.get_all("DocField", filters=filters, fields=["parent", "fieldname"])
+	links += get_custom_fields_of_existing_doctypes(filters, fields=["dt as parent", "fieldname"])
+	links = [(row.parent, row.fieldname, None) for row in links]
+	links += [(df.parent, df.fieldname, df.options) for df in get_dynamic_link_map().get(doctype, [])]
+
+	# a child table holds the record for every DocType that embeds it
+	parents = get_parent_doctypes({table for table, _, _ in links if frappe.get_meta(table).istable})
+	holders = {}
+	for table, fieldname, doctype_fieldname in links:
+		for linked in parents.get(table, [table]):
+			holders.setdefault(linked, []).append((table, fieldname, doctype_fieldname))
+	return remove_excluded_doctypes(holders)
+
+
+def _count_links(linked: str, holders: list, doctype: str, name: str) -> tuple[int, list[str]]:
+	"""How many `linked` documents hold the record, each counted once, and the first of their names."""
 	# frappe.qb, not get_all: counting needs an aggregate, and its string syntax differs per Frappe version
-	child = context.get("child_doctype")
-	table = frappe.qb.DocType(child or linked)
-	criterion = Criterion.any([table[fieldname] == name for fieldname in context.get("fieldname") or []])
-	if context.get("doctype_fieldname"):
-		criterion = criterion & (table[context["doctype_fieldname"]] == doctype)
+	criteria = {}
+	for table_name, fieldname, doctype_fieldname in holders:
+		table = frappe.qb.DocType(table_name)
+		criterion = table[fieldname] == name
+		if doctype_fieldname:
+			criterion &= table[doctype_fieldname] == doctype
+		criteria.setdefault(table_name, []).append(criterion)
 
-	if child:
-		criterion = criterion & (table.parenttype == linked)
-		parents = frappe.qb.from_(table).select(table.parent).distinct().where(criterion).run()
-		names = [row[0] for row in parents]
-		return len(names), names[:NAMES_LIMIT]
+	if list(criteria) == [linked]:
+		table = frappe.qb.DocType(linked)
+		criterion = Criterion.any(criteria[linked])
+		total = frappe.qb.from_(table).select(Count("*")).where(criterion).run()[0][0]
+		if not total:
+			return 0, []
+		rows = frappe.qb.from_(table).select(table.name).where(criterion).limit(NAMES_LIMIT).run()
+		return total, [row[0] for row in rows]
 
-	total = frappe.qb.from_(table).select(Count("*")).where(criterion).run()[0][0]
-	if not total:
-		return 0, []
-	rows = frappe.qb.from_(table).select(table.name).where(criterion).limit(NAMES_LIMIT).run()
-	return total, [row[0] for row in rows]
+	# several tables: the union of the documents found in each
+	names = set()
+	for table_name, table_criteria in criteria.items():
+		table = frappe.qb.DocType(table_name)
+		criterion = Criterion.any(table_criteria)
+		if table_name != linked:
+			criterion &= table.parenttype == linked
+		column = table.name if table_name == linked else table.parent
+		rows = frappe.qb.from_(table).select(column).distinct().where(criterion).run()
+		names.update(row[0] for row in rows)
+	return len(names), sorted(names)[:NAMES_LIMIT]
 
 
 def _like(text: str) -> str:

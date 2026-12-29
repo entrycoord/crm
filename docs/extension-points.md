@@ -211,6 +211,11 @@ in_use        anything beyond plain links depends on the name
 Counts are shown for doctypes the user cannot read (names are not): the merge decision must not depend
 on what this user may see.
 
+`records` holds every DocType with a Link or Dynamic Link field (its own or of a child table) that holds
+the name, each document counted once, whichever field holds it; `fields` names the fields. Single
+DocTypes are not listed. A provider therefore never adds documents for a Link or Dynamic Link field:
+the confirmation number would count them twice.
+
 ### 2.4 Provider hook `crm_where_used`
 
 For references the fork cannot see, such as a status name stored in a plain field of an Automation
